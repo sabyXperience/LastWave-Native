@@ -1,0 +1,102 @@
+name: Ma version TV
+
+# Fabrique l'appli TV perso a chaque envoi sur la branche "perso".
+# Le fichier d'installation est dans l'artefact "LastWave-Perso-TV".
+on:
+  push:
+    branches: [ perso ]
+  workflow_dispatch:
+
+concurrency:
+  group: tv-perso-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Tests TV
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          java-version: '17'
+          distribution: temurin
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Tests
+        run: >-
+          bash ./gradlew :app:testDebugUnitTest -PandroidTv=true
+          --tests 'com.lastwave.app.tv.*' --tests '*SpatialisationProcessorTest'
+          -Dorg.gradle.jvmargs="-Xmx6g -XX:+UseParallelGC -XX:MaxMetaspaceSize=1g"
+          -Dkotlin.daemon.jvmargs="-Xmx3g -XX:+UseParallelGC"
+          --build-cache --stacktrace
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: captures-ecrans-tv
+          path: app/build/tv-screenshots/
+          if-no-files-found: warn
+
+  apk:
+    name: Fichier d'installation TV
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+      RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+      RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS || 'release_key' }}
+      RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD || secrets.RELEASE_STORE_PASSWORD }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          java-version: '17'
+          distribution: temurin
+      - uses: gradle/actions/setup-gradle@v6
+      # Sans cle perso, une cle jetable signe l'appli : elle s'installe, mais il
+      # faudra la desinstaller avant d'installer la version suivante.
+      - name: Cle jetable si aucune cle perso
+        if: ${{ env.SIGNING_KEY == '' }}
+        run: |
+          pass="$(openssl rand -hex 24)"
+          echo "::add-mask::$pass"
+          keytool -genkeypair -keystore "$RUNNER_TEMP/jetable.p12" -storetype PKCS12 \
+            -alias release_key -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass "$pass" -keypass "$pass" -dname "CN=LastWave Perso"
+          {
+            echo "RELEASE_STORE_FILE=$RUNNER_TEMP/jetable.p12"
+            echo "RELEASE_STORE_PASSWORD=$pass"
+            echo "RELEASE_KEY_ALIAS=release_key"
+            echo "RELEASE_KEY_PASSWORD=$pass"
+          } >> "$GITHUB_ENV"
+          echo "::warning::Signature jetable : ajoute une cle perso pour pouvoir mettre l'appli a jour."
+      - name: Fabrication
+        run: >-
+          bash ./gradlew :app:assembleRelease -PandroidTv=true
+          -PtargetAbis=armeabi-v7a,arm64-v8a
+          -Dorg.gradle.jvmargs="-Xmx6g -XX:+UseParallelGC -XX:MaxMetaspaceSize=1g"
+          -Dkotlin.daemon.jvmargs="-Xmx4g -XX:+UseParallelGC"
+          --build-cache --stacktrace
+      - name: Controle sans traceur
+        run: |
+          apk=app/build/outputs/apk/release/app-release.apk
+          outil="$(find "$ANDROID_HOME/cmdline-tools" -name apkanalyzer | head -1)"
+          test -n "$outil"
+          "$outil" manifest print "$apk" > manifeste.xml
+          grep -q 'package="com.lastwaveperso.tv"' manifeste.xml
+          mkdir contenu && unzip -q "$apk" -d contenu
+          cat contenu/classes*.dex | strings -n 6 > textes.txt
+          test "$(wc -l < textes.txt)" -gt 10000
+          motifs='sentry\.io|io[./]sentry|/v1/collect|crashlytics|firebase-settings|app-measurement|google-analytics|appsflyer|mixpanel|posthog'
+          if grep -iE "$motifs" textes.txt manifeste.xml; then echo "::error::Traceur trouve"; exit 1; fi
+          if grep -E 'datatransport|AD_ID' manifeste.xml; then echo "::error::Statistiques Google trouvees"; exit 1; fi
+          echo "Aucun traceur trouve"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: LastWave-Perso-TV
+          path: app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          compression-level: 0
