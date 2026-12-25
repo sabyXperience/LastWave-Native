@@ -144,7 +144,7 @@ class YtMusicPreferences @Inject constructor(
      */
     val historySyncEnabled: Flow<Boolean> = dataStore.data
         .recoverPreferences("YtMusicPreferences")
-        .map { prefs -> prefs.readSafely(HISTORY_SYNC_ENABLED_KEY) ?: true }
+        .map { prefs -> prefs.readSafely(HISTORY_SYNC_ENABLED_KEY) ?: false }
 
     val lastSyncAt: Flow<Long> = dataStore.data
         .recoverPreferences("YtMusicPreferences")

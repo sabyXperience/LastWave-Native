@@ -111,7 +111,6 @@ import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material.icons.rounded.SignalCellularAlt
 import com.lastwave.app.util.BatteryOptimizationHelper
 import androidx.compose.material.icons.rounded.Code
-import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.CloudDownload
 import androidx.compose.material.icons.rounded.CloudSync
@@ -131,7 +130,6 @@ import androidx.compose.material.icons.rounded.BubbleChart
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.Lyrics
-import androidx.compose.material.icons.rounded.CloudUpload
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Waves
@@ -1883,7 +1881,7 @@ fun SettingsScreen(
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.translation_language"),
                             )
-                            7 -> SettingsToggleCard(
+                            else -> SettingsToggleCard(
                                 icon = Icons.Rounded.Language,
                                 iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -1897,21 +1895,6 @@ fun SettingsScreen(
                                 onCheckedChange = viewModel::setAlwaysRomanizeLyrics,
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.always_romanize_lyrics"),
-                            )
-                            else -> SettingsToggleCard(
-                                icon = Icons.Rounded.CloudUpload,
-                                iconContainer = MaterialTheme.colorScheme.secondaryContainer,
-                                iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
-                                title = textContext.getString(R.string.lyrics_contribute),
-                                subtitle = if (misc.contributeLyrics) {
-                                    textContext.getString(R.string.lyrics_contribute_on)
-                                } else {
-                                    textContext.getString(R.string.lyrics_contribute_off)
-                                },
-                                checked = misc.contributeLyrics,
-                                onCheckedChange = viewModel::setContributeLyrics,
-                                position = position,
-                                isHighlighted = (highlightedSettingId == "appearance.contribute_lyrics"),
                             )
                         }
                     }
@@ -2830,8 +2813,7 @@ fun SettingsScreen(
                         item {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     SectionLabel(stringResource(R.string.settings_section_about))
-                    var crashReporting by remember { mutableStateOf(com.lastwave.app.diagnostics.SentryReporting.isEnabled(context)) }
-                    SettingsGroup(rowCount = 5) { index, position ->
+                    SettingsGroup(rowCount = 4) { index, position ->
                         when (index) {
                             0 -> SettingsActionCard(
                                 icon = Icons.AutoMirrored.Rounded.Send,
@@ -2885,20 +2867,6 @@ fun SettingsScreen(
                                 onClick = { viewModel.exportDiagnostics() },
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "about.diagnostics"),
-                            )
-                            4 -> SettingsToggleCard(
-                                icon = Icons.Rounded.BugReport,
-                                iconContainer = MaterialTheme.colorScheme.errorContainer,
-                                iconTint = MaterialTheme.colorScheme.onErrorContainer,
-                                title = stringResource(R.string.settings_crash_reporting),
-                                subtitle = stringResource(R.string.settings_crash_reporting_sub),
-                                checked = crashReporting,
-                                onCheckedChange = { enabled ->
-                                    crashReporting = enabled
-                                    com.lastwave.app.diagnostics.SentryReporting.setEnabled(context, enabled)
-                                },
-                                position = position,
-                                isHighlighted = (highlightedSettingId == "about.crash_reporting"),
                             )
                         }
                     }

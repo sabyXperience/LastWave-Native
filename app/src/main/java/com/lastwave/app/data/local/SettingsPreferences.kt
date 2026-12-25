@@ -273,8 +273,6 @@ data class MiscSettings(
      *  never uploaded or saved as real word-synced data. Default on restores
      *  the v5.4.0 behaviour for line-synced sources. */
     val estimatedWordByWordLyrics: Boolean = true,
-    /** Share found ISRCs and synced lyrics with the LastWave lyrics catalogue. */
-    val contributeLyrics: Boolean = true,
     /** Preferred lyrics source (Settings -> Experimental -> Lyrics Provider).
      *  AUTO races all providers (fastest valid word-sync wins); an explicit
      *  pick is tried first with the rest as fallback. */
@@ -574,7 +572,6 @@ class SettingsPreferences @Inject constructor(
         val DSD_OUTPUT_MODE = stringPreferencesKey("lw_dsd_output_mode")
         val WORD_BY_WORD_LYRICS = booleanPreferencesKey("lw_word_by_word_lyrics")
         val ESTIMATED_WORD_BY_WORD_LYRICS = booleanPreferencesKey("lw_estimated_word_by_word_lyrics")
-        val CONTRIBUTE_LYRICS = booleanPreferencesKey("lw_contribute_lyrics")
         val LYRICS_PROVIDER = stringPreferencesKey("lw_lyrics_provider")
         val RECOMMENDATION_SOURCE = stringPreferencesKey("lw_recommendation_source")
         val STATS_PROVIDER = stringPreferencesKey("lw_stats_provider")
@@ -728,7 +725,6 @@ class SettingsPreferences @Inject constructor(
                 dsdOutputMode = DsdOutputMode.fromId(p.readSafely(Keys.DSD_OUTPUT_MODE)),
                 wordByWordLyrics = p.readSafely(Keys.WORD_BY_WORD_LYRICS) ?: true,
                 estimatedWordByWordLyrics = p.readSafely(Keys.ESTIMATED_WORD_BY_WORD_LYRICS) ?: true,
-                contributeLyrics = p.readSafely(Keys.CONTRIBUTE_LYRICS) ?: true,
                 lyricsProvider = LyricsProvider.fromId(p.readSafely(Keys.LYRICS_PROVIDER)),
                 recommendationSource = RecommendationSource.fromId(p.readSafely(Keys.RECOMMENDATION_SOURCE)),
                 statsProvider = p.readSafely(Keys.STATS_PROVIDER)?.takeIf { it.isNotBlank() },
@@ -1227,10 +1223,6 @@ class SettingsPreferences @Inject constructor(
 
     suspend fun setEstimatedWordByWordLyrics(enabled: Boolean) {
         dataStore.edit { it[Keys.ESTIMATED_WORD_BY_WORD_LYRICS] = enabled }
-    }
-
-    suspend fun setContributeLyrics(enabled: Boolean) {
-        dataStore.edit { it[Keys.CONTRIBUTE_LYRICS] = enabled }
     }
 
     suspend fun setLyricsProvider(provider: LyricsProvider) {

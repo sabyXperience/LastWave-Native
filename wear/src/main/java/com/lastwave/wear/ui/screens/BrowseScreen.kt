@@ -88,23 +88,10 @@ fun HomeScreen(
 fun SettingsScreen(
     newVersion: String?,
     onUpdate: () -> Unit,
-    sentryEnabled: Boolean = com.lastwave.wear.WearApp.instance.isSentryEnabled,
-    onToggleSentry: (Boolean) -> Unit = { com.lastwave.wear.WearApp.instance.setSentryEnabled(it) },
 ) {
     WatchList("Settings") { spec ->
         item {
             WatchAction("App update", newVersion?.let { "Version $it is out" } ?: "Version ${com.lastwave.wear.BuildConfig.VERSION_NAME}", spec, onUpdate)
-        }
-        item {
-            var reporting by remember(sentryEnabled) { mutableStateOf(sentryEnabled) }
-            WatchAction(
-                "Crash reporting",
-                if (reporting) "On: tap to turn off" else "Off: tap to turn on",
-                spec,
-            ) {
-                reporting = !reporting
-                onToggleSentry(reporting)
-            }
         }
     }
 }

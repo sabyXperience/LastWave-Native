@@ -354,16 +354,6 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
                 changed = true
             }
             if (changed) {
-                io.sentry.Sentry.addBreadcrumb(
-                    io.sentry.Breadcrumb().apply {
-                        category = "ui.display"
-                        message = "preferred display mode change"
-                        level = io.sentry.SentryLevel.INFO
-                        setData("from_mode_id", currentMode.modeId)
-                        setData("to_mode_id", highestMode.modeId)
-                        setData("refresh_rate", highestMode.refreshRate)
-                    },
-                )
                 window.attributes = attributes
             }
             appliedDisplayModeId = highestMode.modeId

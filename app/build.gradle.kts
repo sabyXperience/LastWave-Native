@@ -22,7 +22,6 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
-    alias(libs.plugins.sentry)
 }
 
 var nativeVaultCertPrefix = "PLACEHOLDER_REPLACE_WITH_YOUR_CERT_SHA256"
@@ -254,14 +253,6 @@ android {
         }
         buildConfigField("boolean", "VIVO_ORIGIN", vivoOrigin.toString())
         buildConfigField("boolean", "ANDROID_TV", androidTv.toString())
-        // Sentry project per app: the TV build reports to its own project. SENTRY_DSN overrides.
-        val sentryDsn = System.getenv("SENTRY_DSN")?.takeIf { it.isNotBlank() }
-            ?: if (androidTv) {
-                "" // Version perso : aucun rapport d'erreur envoye aux auteurs de LastWave.
-            } else {
-                "https://a963185e8e3e4de25d31bff6dc10b1c9@o4512566880501760.ingest.de.sentry.io/4512572919709776"
-            }
-        buildConfigField("String", "SENTRY_DSN", "\"$sentryDsn\"")
         minSdk = (project.findProperty("minSdk") as? String)?.toIntOrNull() ?: if (androidTv) 28 else 29
         targetSdk = 35
         versionCode = 43
@@ -505,7 +496,6 @@ dependencies {
     implementation(libs.hilt.navigation.compose)
 
     implementation(libs.kotlinx.coroutines.android)
-    implementation(libs.sentry.android)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.serialization.protobuf)
 
@@ -637,36 +627,4 @@ tasks.matching {
         it.name.startsWith("externalNativeBuild")
 }.configureEach {
     dependsOn(prepareNativeBridge)
-}
-
-// Sentry: with SENTRY_AUTH_TOKEN (CI secret) each release build uploads its R8 mapping,
-// source context and native symbols so crashes read as real code. Without it nothing uploads.
-sentry {
-    val sentryToken = System.getenv("SENTRY_AUTH_TOKEN")?.takeIf { it.isNotBlank() }
-    org.set("clash-projects")
-    projectName.set(if (androidTv) "lastwave-tv" else "lastwave-android")
-    authToken.set(sentryToken)
-    autoUploadProguardMapping.set(sentryToken != null)
-    includeSourceContext.set(sentryToken != null)
-    uploadNativeSymbols.set(sentryToken != null)
-    if (androidTv) {
-        additionalSourceDirsForSourceContext.set(setOf("../tv/main/java"))
-    }
-    autoInstallation { enabled.set(false) }
-    tracingInstrumentation {
-        enabled.set(true)
-        // No FILE_IO: one span per file read would eat the span quota at 50K users.
-        features.set(
-            setOf(
-                io.sentry.android.gradle.extensions.InstrumentationFeature.DATABASE,
-                io.sentry.android.gradle.extensions.InstrumentationFeature.OKHTTP,
-                io.sentry.android.gradle.extensions.InstrumentationFeature.COMPOSE,
-            ),
-        )
-        // Errors only: the app logs warnings constantly, which would fill the 5GB log quota.
-        logcat {
-            enabled.set(true)
-            minLevel.set(io.sentry.android.gradle.instrumentation.logcat.LogcatLevel.ERROR)
-        }
-    }
 }

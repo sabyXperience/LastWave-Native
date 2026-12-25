@@ -60,11 +60,6 @@ object PlaybackDiagnostics {
             events.addLast(Event(System.currentTimeMillis(), source, truncated))
         }
         if (debuggable == true) Log.d(TAG, "[$source] $truncated")
-        if (isHighSignalAudioEvent(truncated)) {
-            com.lastwave.app.diagnostics.SentryReporting.reportAudioAnomaly(source, truncated)
-        } else {
-            com.lastwave.app.diagnostics.SentryReporting.recordPlaybackBreadcrumb(source, truncated)
-        }
     }
 
     private val NON_EMPTY_ERROR_FIELD = Regex("""\berror=(?!null\b|none\b|\s|$)\S""")

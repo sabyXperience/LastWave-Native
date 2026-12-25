@@ -152,7 +152,6 @@ class LyricsRepository @Inject constructor(
     private val settingsPreferences: com.lastwave.app.data.local.SettingsPreferences,
     private val downloadedTrackDao: dagger.Lazy<com.lastwave.app.data.local.db.DownloadedTrackDao>,
     private val networkMonitor: com.lastwave.app.data.network.NetworkMonitor,
-    private val lyricsCollector: LyricsCollector,
 ) {
     private val cache = ConcurrentHashMap<String, LyricsResult>()
     private val probeCache = ConcurrentHashMap<String, ConcurrentHashMap<com.lastwave.app.data.local.LyricsProvider, LyricsSyncType>>()
@@ -327,16 +326,10 @@ class LyricsRepository @Inject constructor(
         excludedProviders: Set<com.lastwave.app.data.local.LyricsProvider> = emptySet(),
         onPartialResult: suspend (LyricsResult.Success) -> Unit = {},
     ): LyricsResult {
-        val result = getLyricsFromProviders(
+        return getLyricsFromProviders(
             title, artist, album, durationSeconds, forceRefresh, wordByWord, videoId, isrc,
             localLrcPath, localAudioUrl, overrideProvider, excludedProviders, onPartialResult,
         )
-        // Local songs' lyrics are the user's own files: never shared.
-        if (localLrcPath.isNullOrBlank() && localAudioUrl.isNullOrBlank()) {
-            val knownIsrc = isrc ?: videoId?.let { synchronized(isrcCache) { isrcCache[it] } }
-            lyricsCollector.offer(title, artist, album, durationSeconds, knownIsrc, result)
-        }
-        return result
     }
 
     private suspend fun getLyricsFromProviders(

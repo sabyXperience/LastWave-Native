@@ -7,8 +7,7 @@ package com.lastwave.app.data.lyrics
  *
  * Estimation never touches results from providers that already reported word
  * sync — those keep their exact syllables. Estimation also never writes into
- * [LyricsRepository] results: [LyricsCollector] uploads word timings whenever
- * `LyricsResult.Success.isWordSynced` is true, provider short-circuiting keys
+ * [LyricsRepository] results: provider short-circuiting keys
  * off `isWordSynced`, and downloads serialize syllables via `toLrc()`. All of
  * that must stay on real provider data.
  *

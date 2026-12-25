@@ -24,8 +24,16 @@
         android:roundIcon="@drawable/tv_launcher_icon"
         android:label="LastWave Perso"
         tools:replace="android:icon,android:roundIcon,android:label">
-        <!-- Sentry starts from the Application so it can honour the Settings switch. -->
-        <meta-data android:name="io.sentry.auto-init" android:value="false" />
+        <!-- Version perso : coupe l'envoi de statistiques Google (datatransport) livre avec Cast. -->
+        <service
+            android:name="com.google.android.datatransport.runtime.backends.TransportBackendDiscovery"
+            tools:node="remove" />
+        <service
+            android:name="com.google.android.datatransport.runtime.scheduling.jobscheduling.JobInfoSchedulerService"
+            tools:node="remove" />
+        <receiver
+            android:name="com.google.android.datatransport.runtime.scheduling.jobscheduling.AlarmManagerSchedulerBroadcastReceiver"
+            tools:node="remove" />
         <meta-data android:name="com.lastwave.app.TV_BUILD" android:value="true" />
         <activity android:name=".MainShellActivity">
             <intent-filter tools:node="removeAll" />

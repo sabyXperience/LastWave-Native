@@ -51,7 +51,7 @@ import kotlinx.coroutines.withContext
  *
  * Account & privacy rules:
  * - Submissions require the "Sync playback to YouTube Music history" switch
- *   (default ON) AND a currently connected account. The pending job captures
+ *   (default OFF) AND a currently connected account. The pending job captures
  *   the account snapshot at eligibility and aborts if the live connection no
  *   longer equals it — one account's listens are never written to another.
  * - Disabling the switch or disconnecting/switching accounts cancels
@@ -87,7 +87,7 @@ class YtMusicHistorySyncManager @Inject constructor(
     private var listenedMs = 0L
     private var submittedSessionId: String? = null
 
-    private var historyEnabled = true
+    private var historyEnabled = false
     private var activeAccount = YtConnection.DISCONNECTED
     private var lastSampleMs = 0L
     private var wasPlaying = false
