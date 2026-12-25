@@ -52,7 +52,7 @@ class TvBrowsingTest {
 
     @Test fun groupsOpenWithTheirOwnSongs() {
         val albums = view("Albums")
-        assertThat(albums.groups!!.map { it.title }).containsExactly("Tides · Nova", "Unknown album · Kite")
+        assertThat(albums.groups!!.map { it.title }).containsExactly("Tides · Nova", "Album inconnu · Kite")
         val tides = view("Albums", albums.groups!!.first { it.title == "Tides · Nova" }.id)
         assertThat(tides.groups).isNull()
         assertThat(tides.names()).containsExactly("Amber", "Coast").inOrder()
