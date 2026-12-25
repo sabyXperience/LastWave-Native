@@ -52,7 +52,7 @@ internal fun TvDetailLayout(
             Spacer(Modifier.height(14.dp))
             Text(title, style = type.titleLarge, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (!subtitle.isNullOrBlank()) Text(subtitle, Modifier.padding(top = 2.dp), style = type.bodySmall, color = colors.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            TvButton("Play", onPlay, Modifier.padding(top = 14.dp).fillMaxWidth(), Icons.Rounded.PlayArrow, selected = true)
+            TvButton("Lire", onPlay, Modifier.padding(top = 14.dp).fillMaxWidth(), Icons.Rounded.PlayArrow, selected = true)
             Row(Modifier.padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 actions.forEach { action ->
                     TvIconButton(

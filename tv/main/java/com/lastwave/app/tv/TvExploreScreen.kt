@@ -37,18 +37,18 @@ import com.lastwave.app.ui.navigation.Screen
 private class TvDestination(val title: String, val detail: String, val icon: ImageVector, val route: String)
 
 private val tvDestinations = listOf(
-    TvDestination("Moods & genres", "For every moment", Icons.Rounded.Mood, MoodsRoutes.GROUPS),
-    TvDestination("Discover", "Songs picked for you", Icons.Rounded.AutoAwesome, Screen.Discover.route),
-    TvDestination("New releases", "From your artists", Icons.Rounded.NewReleases, Screen.NewReleases.route),
-    TvDestination("Podcasts", "Shows and episodes", Icons.Rounded.Podcasts, Screen.Podcasts.route),
-    TvDestination("Your genres", "What you play most", Icons.Rounded.Category, Screen.Genres.route),
-    TvDestination("Listen Together", "Same song, together", Icons.Rounded.Groups, Screen.Jam.createRoute()),
-    TvDestination("Identify music", "Name that song", Icons.Rounded.TravelExplore, "tv_recognition"),
-    TvDestination("History", "What you played", Icons.Rounded.History, "tv_history"),
-    TvDestination("Listening stats", "Your time with music", Icons.Rounded.BarChart, Screen.ListeningStats.route),
-    TvDestination("Import playlists", "From other apps", Icons.Rounded.LibraryAdd, Screen.ExternalPlaylistImport.route),
-    TvDestination("Home sections", "Arrange your Home", Icons.Rounded.Dashboard, Screen.HomeSections.route),
-    TvDestination("Excluded songs", "Never played", Icons.Rounded.Block, Screen.ExcludedSongs.route),
+    TvDestination("Ambiances et genres", "Pour chaque moment", Icons.Rounded.Mood, MoodsRoutes.GROUPS),
+    TvDestination("Découvrir", "Des titres choisis pour toi", Icons.Rounded.AutoAwesome, Screen.Discover.route),
+    TvDestination("Nouveautés", "De tes artistes", Icons.Rounded.NewReleases, Screen.NewReleases.route),
+    TvDestination("Podcasts", "Émissions et épisodes", Icons.Rounded.Podcasts, Screen.Podcasts.route),
+    TvDestination("Tes genres", "Ce que tu écoutes le plus", Icons.Rounded.Category, Screen.Genres.route),
+    TvDestination("Écouter ensemble", "Le même titre, en même temps", Icons.Rounded.Groups, Screen.Jam.createRoute()),
+    TvDestination("Reconnaître un titre", "Quel est ce titre ?", Icons.Rounded.TravelExplore, "tv_recognition"),
+    TvDestination("Historique", "Ce que tu as écouté", Icons.Rounded.History, "tv_history"),
+    TvDestination("Statistiques d'écoute", "Ton temps en musique", Icons.Rounded.BarChart, Screen.ListeningStats.route),
+    TvDestination("Importer des playlists", "Depuis d'autres applis", Icons.Rounded.LibraryAdd, Screen.ExternalPlaylistImport.route),
+    TvDestination("Sections de l'accueil", "Organise ton accueil", Icons.Rounded.Dashboard, Screen.HomeSections.route),
+    TvDestination("Titres exclus", "Jamais proposés", Icons.Rounded.Block, Screen.ExcludedSongs.route),
 )
 
 @Composable
@@ -59,7 +59,7 @@ internal fun TvExploreScreen(onNavigate: (String) -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(14.dp),
         contentPadding = PaddingValues(start = 4.dp, end = 4.dp, bottom = 40.dp),
     ) {
-        item(key = "title", span = { GridItemSpan(maxLineSpan) }) { TvHeading("Explore") }
+        item(key = "title", span = { GridItemSpan(maxLineSpan) }) { TvHeading("Explorer") }
         items(tvDestinations, key = { it.route }) { place ->
             TvAction(
                 place.title, { onNavigate(place.route) }, Modifier.fillMaxWidth().height(128.dp), shape = RoundedCornerShape(20.dp), focusScale = 1.05f,

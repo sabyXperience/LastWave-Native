@@ -137,7 +137,7 @@ internal fun TvEmptyPage(
 /** A whole page that could not be loaded. */
 @Composable
 internal fun TvErrorPage(text: String, onRetry: () -> Unit) = Box(Modifier.fillMaxSize().tvPage(), contentAlignment = Alignment.Center) {
-    TvEmptyPage(Icons.Rounded.CloudOff, text, action = "Try again", onAction = onRetry)
+    TvEmptyPage(Icons.Rounded.CloudOff, text, action = "Réessayer", onAction = onRetry)
 }
 
 /** Reaches 8 dp past both sides of its place, so a highlight is not clipped and what is in it stays lined up. */

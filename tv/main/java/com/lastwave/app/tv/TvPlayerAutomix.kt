@@ -51,23 +51,23 @@ fun TvAutomixScreen(onNavigate: (String) -> Unit, viewModel: TvPlayerViewModel =
         item { TvHeading("Automix") }
         item { TvSettingRow("Automix", enabled(mix.autoMixEnabled), { viewModel.setAutoMix(!mix.autoMixEnabled) }) }
         item {
-            TvSettingRow("Transition length", if (mix.durationMode == TransitionDurationMode.AUTO) "Automatic" else "Set by you", {
+            TvSettingRow("Durée de la transition", if (mix.durationMode == TransitionDurationMode.AUTO) "Automatique" else "Choisie par toi", {
                 viewModel.setDurationMode(if (mix.durationMode == TransitionDurationMode.AUTO) TransitionDurationMode.MANUAL else TransitionDurationMode.AUTO)
             })
         }
         if (mix.durationMode == TransitionDurationMode.MANUAL) item {
-            TvSliderRow("Length", mix.targetDurationSeconds.toFloat(), 12f..30f, 1f, "${mix.targetDurationSeconds} s") { viewModel.setDuration(it.toInt()) }
+            TvSliderRow("Durée", mix.targetDurationSeconds.toFloat(), 12f..30f, 1f, "${mix.targetDurationSeconds} s") { viewModel.setDuration(it.toInt()) }
         }
-        item { TvSettingRow("Spectral sweeps", enabled(mix.spectralFilterSweepsEnabled), { viewModel.setSweeps(!mix.spectralFilterSweepsEnabled) }) }
-        item { TvSettingRow("Thermal profile", mix.thermalProfile.name.tvLabel(), { choosing = true }) }
-        item { TvSettingRow("Crossfade", enabled(settings.crossfadeEnabled), { viewModel.setCrossfade(!settings.crossfadeEnabled) }) }
+        item { TvSettingRow("Balayages spectraux", enabled(mix.spectralFilterSweepsEnabled), { viewModel.setSweeps(!mix.spectralFilterSweepsEnabled) }) }
+        item { TvSettingRow("Profil thermique", mix.thermalProfile.name.tvLabel(), { choosing = true }) }
+        item { TvSettingRow("Fondu enchaîné", enabled(settings.crossfadeEnabled), { viewModel.setCrossfade(!settings.crossfadeEnabled) }) }
         if (settings.crossfadeEnabled) item {
-            TvSliderRow("Crossfade length", settings.crossfadeSeconds.toFloat(), 1f..12f, 1f, "${settings.crossfadeSeconds} s") { viewModel.setCrossfadeSeconds(it.toInt()) }
+            TvSliderRow("Durée du fondu", settings.crossfadeSeconds.toFloat(), 1f..12f, 1f, "${settings.crossfadeSeconds} s") { viewModel.setCrossfadeSeconds(it.toInt()) }
         }
         item { TvMixTelemetry(playerViewModel.player) }
         error?.let { item { Text(it, style = MaterialTheme.typography.bodyLarge) } }
     }
-    if (choosing) TvOptionsDialog("Thermal profile", ThermalProfile.entries.map { profile ->
+    if (choosing) TvOptionsDialog("Profil thermique", ThermalProfile.entries.map { profile ->
         TvOption(profile.name.tvLabel(), profile == mix.thermalProfile) { viewModel.setThermalProfile(profile) }
     }) { choosing = false }
 }
@@ -85,23 +85,23 @@ private fun TvMixTelemetry(player: MusicPlayer) {
             .focusable().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        TvHeading("Live transition")
-        Text("Phase: ${telemetry.phase.name.lowercase().replace('_', ' ')}", style = MaterialTheme.typography.titleMedium)
-        Text("Transition: ${telemetry.activeTransitionStyle.name.lowercase().replace('_', ' ')}", style = MaterialTheme.typography.titleMedium)
-        telemetry.syncedBpm?.let { Text("Tempo: %.1f BPM".format(it), style = MaterialTheme.typography.titleMedium) }
-        telemetry.harmonicKeyPair?.let { Text("Harmonic keys: $it", style = MaterialTheme.typography.titleMedium) }
+        TvHeading("Transition en direct")
+        Text("Phase : ${telemetry.phase.name.lowercase().replace('_', ' ')}", style = MaterialTheme.typography.titleMedium)
+        Text("Transition : ${telemetry.activeTransitionStyle.name.lowercase().replace('_', ' ')}", style = MaterialTheme.typography.titleMedium)
+        telemetry.syncedBpm?.let { Text("Tempo : %.1f BPM".format(it), style = MaterialTheme.typography.titleMedium) }
+        telemetry.harmonicKeyPair?.let { Text("Tonalités : $it", style = MaterialTheme.typography.titleMedium) }
         telemetry.incomingTrackPreview?.let { incoming ->
-            Text("Incoming: ${incoming.title} · ${incoming.artist}", style = MaterialTheme.typography.titleMedium)
+            Text("À venir : ${incoming.title} · ${incoming.artist}", style = MaterialTheme.typography.titleMedium)
         }
         if (telemetry.isArmedOrBlending) {
             LinearProgressIndicator(progress = { telemetry.clampedProgress }, modifier = Modifier.fillMaxWidth())
-            Text("Vocal protection: ${if (telemetry.isVocalProtected) "Active" else "Inactive"}", style = MaterialTheme.typography.bodyLarge)
+            Text("Protection des voix : ${if (telemetry.isVocalProtected) "active" else "inactive"}", style = MaterialTheme.typography.bodyLarge)
         }
         val view = telemetry.view
         if (view != null) {
             TvMixDecks(player, telemetry)
         } else if (telemetry.phase == BlendPhase.IDLE) {
-            Text("Queue two songs to see the engine's next transition here.", style = MaterialTheme.typography.bodyLarge)
+            Text("Mets deux titres en file d'attente pour voir ici la prochaine transition.", style = MaterialTheme.typography.bodyLarge)
         }
     }
 }

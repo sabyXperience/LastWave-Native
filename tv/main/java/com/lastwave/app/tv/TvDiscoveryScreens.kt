@@ -45,10 +45,10 @@ internal fun TvMoodsScreen(onNavigate: (String) -> Unit, viewModel: MoodsViewMod
         verticalArrangement = Arrangement.spacedBy(24.dp),
         contentPadding = PaddingValues(start = 4.dp, end = 4.dp, bottom = 40.dp),
     ) {
-        item(key = "title") { TvHeading("Moods & Genres") }
-        if (state.isLoading) item(key = "loading") { TvLoading("Loading moods", TvLoadingShape.SHELVES) }
-        if (state.failed) item(key = "error") { TvEmptyPage(Icons.Rounded.CloudOff, "Moods could not be loaded", action = "Try again", onAction = viewModel::refresh) }
-        if (!state.isLoading && !state.failed && state.groups.isEmpty()) item(key = "empty") { TvEmptyPage(Icons.Rounded.Mood, "No moods right now", action = "Try again", onAction = viewModel::refresh) }
+        item(key = "title") { TvHeading("Ambiances et genres") }
+        if (state.isLoading) item(key = "loading") { TvLoading("Chargement des ambiances", TvLoadingShape.SHELVES) }
+        if (state.failed) item(key = "error") { TvEmptyPage(Icons.Rounded.CloudOff, "Impossible de charger les ambiances", action = "Réessayer", onAction = viewModel::refresh) }
+        if (!state.isLoading && !state.failed && state.groups.isEmpty()) item(key = "empty") { TvEmptyPage(Icons.Rounded.Mood, "Aucune ambiance pour l'instant", action = "Réessayer", onAction = viewModel::refresh) }
         state.groups.forEachIndexed { index, group ->
             tvBrowseRow(group.title, group.tiles.map { tile ->
                 TvBrowseCard(tile.label) { onNavigate(MoodsRoutes.category(tile)) }
@@ -70,10 +70,10 @@ internal fun TvMoodCategoryScreen(
         contentPadding = PaddingValues(start = 4.dp, end = 4.dp, bottom = 40.dp),
     ) {
         item(key = "title") { TvHeading(state.category?.title?.ifBlank { viewModel.fallbackTitle } ?: viewModel.fallbackTitle) }
-        if (state.isLoading) item(key = "loading") { TvLoading("Loading playlists", TvLoadingShape.SHELVES) }
-        if (state.failed) item(key = "error") { TvEmptyPage(Icons.Rounded.CloudOff, "This mood could not be loaded", action = "Try again", onAction = viewModel::refresh) }
+        if (state.isLoading) item(key = "loading") { TvLoading("Chargement des playlists", TvLoadingShape.SHELVES) }
+        if (state.failed) item(key = "error") { TvEmptyPage(Icons.Rounded.CloudOff, "Impossible de charger cette ambiance", action = "Réessayer", onAction = viewModel::refresh) }
         if (!state.isLoading && !state.failed && state.category?.shelves.isNullOrEmpty()) {
-            item(key = "empty") { TvEmptyPage(Icons.Rounded.Mood, "No playlists for this mood", action = "Try again", onAction = viewModel::refresh) }
+            item(key = "empty") { TvEmptyPage(Icons.Rounded.Mood, "Aucune playlist pour cette ambiance", action = "Réessayer", onAction = viewModel::refresh) }
         }
         state.category?.shelves?.forEachIndexed { index, shelf ->
             tvBrowseRow(shelf.title, tvHomeShelfCards(shelf, feedViewModel, onNavigate), "category:$index:${shelf.title}", tvShelfStyle(shelf))
@@ -86,7 +86,7 @@ fun TvPodcastsScreen(onNavigate: (String) -> Unit, viewModel: PodcastsViewModel 
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     if (!state.enabled) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            TvEmptyPage(Icons.Rounded.Podcasts, "Podcasts are turned off", action = "Open settings", onAction = { onNavigate(Screen.Settings.route) })
+            TvEmptyPage(Icons.Rounded.Podcasts, "Les podcasts sont désactivés", action = "Ouvrir les paramètres", onAction = { onNavigate(Screen.Settings.route) })
         }
         return
     }
@@ -102,22 +102,22 @@ fun TvPodcastsScreen(onNavigate: (String) -> Unit, viewModel: PodcastsViewModel 
             item(key = "title") { TvHeading("Podcasts") }
             item(key = "search") {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    TvTextField(state.query, viewModel::onQueryChange, "Search podcasts", Modifier.weight(1f), Icons.Rounded.Search, action = ImeAction.Search)
-                    TvIconButton(Icons.Rounded.Refresh, "Refresh", viewModel::refresh, size = 56.dp, filled = true)
+                    TvTextField(state.query, viewModel::onQueryChange, "Rechercher des podcasts", Modifier.weight(1f), Icons.Rounded.Search, action = ImeAction.Search)
+                    TvIconButton(Icons.Rounded.Refresh, "Actualiser", viewModel::refresh, size = 56.dp, filled = true)
                 }
             }
             // What is on screen stays while new results or shelves load.
-            if (state.query.isBlank() && state.isLoading && state.shelves.isEmpty()) item(key = "loading") { TvLoading("Loading podcasts", TvLoadingShape.SHELVES) }
-            if (state.query.isNotBlank() && state.isSearching && state.searchResults.isEmpty()) item(key = "searching") { TvLoading("Searching") }
-            state.error?.let { error -> item(key = "error") { TvEmptyPage(Icons.Rounded.CloudOff, error, action = "Try again", onAction = viewModel::refresh) } }
+            if (state.query.isBlank() && state.isLoading && state.shelves.isEmpty()) item(key = "loading") { TvLoading("Chargement des podcasts", TvLoadingShape.SHELVES) }
+            if (state.query.isNotBlank() && state.isSearching && state.searchResults.isEmpty()) item(key = "searching") { TvLoading("Recherche en cours") }
+            state.error?.let { error -> item(key = "error") { TvEmptyPage(Icons.Rounded.CloudOff, error, action = "Réessayer", onAction = viewModel::refresh) } }
             if (state.query.isNotBlank()) {
-                if (settled && !state.isSearching && state.searchResults.isEmpty()) item(key = "no_results") { TvEmptyPage(Icons.Rounded.Podcasts, "No episodes found") }
+                if (settled && !state.isSearching && state.searchResults.isEmpty()) item(key = "no_results") { TvEmptyPage(Icons.Rounded.Podcasts, "Aucun épisode trouvé") }
                 itemsIndexed(state.searchResults, key = { index, _ -> index }, contentType = { _, _ -> "episode" }) { _, episode ->
                     TvTrackRow(episode.title, episode.showTitle, episode.artworkUrl, {
                         viewModel.playEpisode(episode, state.searchResults)
                         onNavigate("tv_player")
                     }, trailing = {
-                        episode.showId?.let { id -> TvButton("Show", { onNavigate(Screen.PodcastShow.createRoute(id)) }) }
+                        episode.showId?.let { id -> TvButton("Émission", { onNavigate(Screen.PodcastShow.createRoute(id)) }) }
                     })
                 }
             } else {
@@ -148,14 +148,14 @@ fun TvPodcastShowScreen(showId: String, onNavigate: (String) -> Unit, viewModel:
         contentPadding = PaddingValues(start = 4.dp, end = 4.dp, bottom = 40.dp),
     ) {
         item(key = "title") { TvHeading(state.show?.title ?: "Podcast") }
-        if (state.isLoading && state.episodes.isEmpty()) item(key = "loading") { TvLoading("Loading episodes") }
-        state.error?.let { error -> item(key = "error") { TvEmptyPage(Icons.Rounded.CloudOff, error, action = "Try again") { viewModel.load(showId, true) } } }
-        if (!state.isLoading && state.error == null && state.episodes.isEmpty()) item(key = "empty") { TvEmptyPage(Icons.Rounded.Podcasts, "No episodes yet") }
+        if (state.isLoading && state.episodes.isEmpty()) item(key = "loading") { TvLoading("Chargement des épisodes") }
+        state.error?.let { error -> item(key = "error") { TvEmptyPage(Icons.Rounded.CloudOff, error, action = "Réessayer") { viewModel.load(showId, true) } } }
+        if (!state.isLoading && state.error == null && state.episodes.isEmpty()) item(key = "empty") { TvEmptyPage(Icons.Rounded.Podcasts, "Pas encore d'épisode") }
         itemsIndexed(state.episodes, key = { index, _ -> index }, contentType = { _, _ -> "episode" }) { _, episode ->
             val progress = state.progress[episode.videoId]
             val subtitle = when {
-                progress?.completed == true -> "Played"
-                progress != null && progress.positionMs > 0L -> "Resume at ${progress.positionMs / 60_000} min"
+                progress?.completed == true -> "Écouté"
+                progress != null && progress.positionMs > 0L -> "Reprendre à ${progress.positionMs / 60_000} min"
                 else -> episode.publishedLabel ?: episode.showTitle
             }
             TvTrackRow(episode.title, subtitle, episode.artworkUrl, {
@@ -163,7 +163,7 @@ fun TvPodcastShowScreen(showId: String, onNavigate: (String) -> Unit, viewModel:
                 onNavigate("tv_player")
             })
         }
-        if (state.isLoadingMore) item(key = "paging") { TvLoading("Loading more episodes", TvLoadingShape.LINE) }
-        if (state.hasMore) item(key = "more") { TvButton("More episodes", viewModel::loadMore) }
+        if (state.isLoadingMore) item(key = "paging") { TvLoading("Chargement d'autres épisodes", TvLoadingShape.LINE) }
+        if (state.hasMore) item(key = "more") { TvButton("Plus d'épisodes", viewModel::loadMore) }
     }
 }

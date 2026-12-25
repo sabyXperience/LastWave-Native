@@ -38,7 +38,7 @@ internal enum class TvLoginProvider(val title: String, val loginUrl: String) {
     YOUTUBE("YouTube Music", "https://accounts.google.com/ServiceLogin?service=youtube&uilel=3&passive=true&continue=https%3A%2F%2Fwww.youtube.com%2Fsignin%3Faction_handle_signin%3Dtrue%26app%3Ddesktop%26hl%3Den%26next%3Dhttps%253A%252F%252Fmusic.youtube.com%252F&hl=en"),
 }
 
-private const val NO_WEBVIEW = "This TV has no web page viewer (Android System WebView). Install or update it from the app store, or close this window and paste cookies instead."
+private const val NO_WEBVIEW = "Cette télé n'a pas de lecteur de pages web (Android System WebView). Installe-le ou mets-le à jour depuis la boutique d'applis, ou ferme cette fenêtre et colle des cookies à la place."
 
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
@@ -61,7 +61,7 @@ internal fun TvBrowserLoginDialog(
         if (busyNow) return
         val cookie = runCatching { provider.readSession(browser?.url) }.getOrNull()
         if (cookie == null) {
-            if (explicit) error = "Not signed in yet. Finish the steps on the page first."
+            if (explicit) error = "Pas encore connecté. Termine d'abord les étapes sur la page."
         } else if (explicit || cookie != attemptedCookie) {
             attemptedCookie = cookie
             error = null
@@ -89,23 +89,23 @@ internal fun TvBrowserLoginDialog(
         val ready = browser != null
         Surface(Modifier.fillMaxSize().padding(horizontal = 48.dp, vertical = 27.dp), shape = MaterialTheme.shapes.large, color = colors.surfaceContainer) {
             Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Sign in to ${provider.title}", Modifier.padding(horizontal = 6.dp), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text("Se connecter à ${provider.title}", Modifier.padding(horizontal = 6.dp), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 // Not a lazy row: Back must always find its first button, also when that is scrolled away.
                 Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 6.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     if (ready) {
-                        TvButton("Use the page", { browser?.requestFocus() }, Modifier.focusRequester(controls))
-                        TvButton("Next field", { browser?.traverseLoginField(false) })
-                        TvButton("Previous field", { browser?.traverseLoginField(true) })
-                        TvButton("Page before", { browser?.let { if (it.canGoBack()) it.goBack() } })
-                        TvButton("Reload", { if (!busy) { error = null; browser?.reload() } })
-                        TvButton("I'm signed in", { capture(true) })
+                        TvButton("Utiliser la page", { browser?.requestFocus() }, Modifier.focusRequester(controls))
+                        TvButton("Champ suivant", { browser?.traverseLoginField(false) })
+                        TvButton("Champ précédent", { browser?.traverseLoginField(true) })
+                        TvButton("Page précédente", { browser?.let { if (it.canGoBack()) it.goBack() } })
+                        TvButton("Recharger", { if (!busy) { error = null; browser?.reload() } })
+                        TvButton("Je suis connecté", { capture(true) })
                     }
-                    TvButton("Close", onDismiss, if (ready) Modifier else Modifier.focusRequester(controls))
+                    TvButton("Fermer", onDismiss, if (ready) Modifier else Modifier.focusRequester(controls))
                 }
                 Text(
                     when {
-                        busy -> "Connecting your account…"
-                        else -> error ?: status ?: if (loading) "Loading the sign-in page…" else "Press Back to leave the page and return to these buttons."
+                        busy -> "Connexion de ton compte…"
+                        else -> error ?: status ?: if (loading) "Chargement de la page de connexion…" else "Appuie sur Retour pour quitter la page et revenir à ces boutons."
                     },
                     Modifier.padding(horizontal = 6.dp), style = MaterialTheme.typography.bodyLarge,
                     color = if (!busy && error != null) colors.error else colors.onSurfaceVariant,
@@ -140,13 +140,13 @@ internal fun TvBrowserLoginDialog(
                                     override fun onReceivedError(view: WebView?, request: WebResourceRequest?, failure: WebResourceError?) {
                                         if (request?.isForMainFrame == true) {
                                             loading = false
-                                            error = "The page did not load. Check the internet connection, then choose Reload."
+                                            error = "La page ne s'est pas chargée. Vérifie la connexion internet, puis choisis Recharger."
                                         }
                                     }
                                     override fun onReceivedSslError(view: WebView?, handler: SslErrorHandler?, failure: SslError?) {
                                         handler?.cancel()
                                         loading = false
-                                        error = "No safe connection. Check that the TV's date and time are right, then choose Reload."
+                                        error = "Pas de connexion sécurisée. Vérifie la date et l'heure de la télé, puis choisis Recharger."
                                     }
                                     override fun onRenderProcessGone(view: WebView?, detail: RenderProcessGoneDetail?): Boolean {
                                         val active = view != null && browser === view
@@ -154,7 +154,7 @@ internal fun TvBrowserLoginDialog(
                                         view?.releaseLoginBrowser(rendererGone = true)
                                         if (active) {
                                             loading = false
-                                            error = "The sign-in page stopped. Close this window and try again."
+                                            error = "La page de connexion s'est arrêtée. Ferme cette fenêtre et réessaie."
                                         }
                                         return true
                                     }
@@ -174,7 +174,7 @@ internal fun TvBrowserLoginDialog(
                                             browser = null
                                             view.releaseLoginBrowser()
                                             loading = false
-                                            error = "Could not start the sign-in page. Close this window and try again."
+                                            error = "Impossible d'ouvrir la page de connexion. Ferme cette fenêtre et réessaie."
                                         }
                                     }
                                 }

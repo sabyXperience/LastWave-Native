@@ -43,11 +43,11 @@ class TvBrowsingTest {
     }
 
     @Test fun songsAreSortedFilteredAndLiked() {
-        assertThat(view("Songs").names()).containsExactly("Amber", "Bright", "Coast").inOrder()
-        assertThat(view("Songs", ascending = false).names()).containsExactly("Coast", "Bright", "Amber").inOrder()
-        assertThat(view("Songs", query = "kite").names()).containsExactly("Bright")
-        assertThat(view("Liked").names()).containsExactly("Bright")
-        assertThat(view("Songs").groups).isNull()
+        assertThat(view("Titres").names()).containsExactly("Amber", "Bright", "Coast").inOrder()
+        assertThat(view("Titres", ascending = false).names()).containsExactly("Coast", "Bright", "Amber").inOrder()
+        assertThat(view("Titres", query = "kite").names()).containsExactly("Bright")
+        assertThat(view("Aimés").names()).containsExactly("Bright")
+        assertThat(view("Titres").groups).isNull()
     }
 
     @Test fun groupsOpenWithTheirOwnSongs() {
@@ -57,7 +57,7 @@ class TvBrowsingTest {
         assertThat(tides.groups).isNull()
         assertThat(tides.names()).containsExactly("Amber", "Coast").inOrder()
         assertThat(view("Playlists", "p").group!!.tracks.map { it.name }).containsExactly("Bright", "Coast").inOrder()
-        assertThat(view("Folders").groups!!.map { it.title }).containsExactly("a", "b", "Empty")
+        assertThat(view("Dossiers").groups!!.map { it.title }).containsExactly("a", "b", "Empty")
     }
 
     @Test fun aGroupThatIsGoneShowsTheGroupsAgain() {

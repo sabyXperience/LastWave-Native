@@ -43,7 +43,7 @@ internal fun TvNoticeDialog(message: String, onDismiss: () -> Unit) {
 internal fun TvConfirmDialog(question: String, detail: String?, action: String, onDismiss: () -> Unit, onConfirm: () -> Unit) =
     TvPlayerDialog(question, onDismiss) {
         if (detail != null) item { Text(detail, Modifier.padding(bottom = 8.dp), style = MaterialTheme.typography.bodyLarge) }
-        item { TvButton("Cancel", onDismiss, Modifier.fillMaxWidth()) }
+        item { TvButton("Annuler", onDismiss, Modifier.fillMaxWidth()) }
         item { TvButton(action, { onConfirm(); onDismiss() }, Modifier.fillMaxWidth()) }
     }
 

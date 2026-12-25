@@ -327,9 +327,9 @@ private fun LaunchGate() {
                 tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(72.dp),
             )
             Spacer(Modifier.height(18.dp))
-            Text("LastWave", style = MaterialTheme.typography.headlineSmall)
+            Text("LastWave Perso", style = MaterialTheme.typography.headlineSmall)
             Spacer(Modifier.height(20.dp))
-            ExpressiveLoadingIndicator(message = "Preparing your music")
+            ExpressiveLoadingIndicator(message = "Préparation de ta musique")
         }
     }
 }

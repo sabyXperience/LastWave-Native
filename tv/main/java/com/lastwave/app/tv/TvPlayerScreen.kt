@@ -124,26 +124,26 @@ private fun TvPlayerMore(
     val preferences by viewModel.settings.collectAsStateWithLifecycle()
     val wide = Modifier.fillMaxWidth()
     var pick by remember { mutableStateOf<Pair<String, List<TvOption>>?>(null) }
-    TvPlayerDialog("Player options", onDismiss) {
-        item { TvButton("Song options", { open(TvPlayerPanelDialog.SONG) }, wide, Icons.Rounded.MoreHoriz) }
-        item { TvButton("Add to playlist", { open(TvPlayerPanelDialog.PLAYLIST) }, wide, Icons.AutoMirrored.Rounded.PlaylistAdd) }
-        item { TvButton("Lyrics options", { open(TvPlayerPanelDialog.LYRICS) }, wide, Icons.Rounded.Lyrics) }
-        if (preferences.musicVideoEnabled) item { TvButton("Music video", { open(TvPlayerPanelDialog.VIDEO) }, wide, Icons.Rounded.MusicVideo) }
+    TvPlayerDialog("Options du lecteur", onDismiss) {
+        item { TvButton("Options du titre", { open(TvPlayerPanelDialog.SONG) }, wide, Icons.Rounded.MoreHoriz) }
+        item { TvButton("Ajouter à une playlist", { open(TvPlayerPanelDialog.PLAYLIST) }, wide, Icons.AutoMirrored.Rounded.PlaylistAdd) }
+        item { TvButton("Options des paroles", { open(TvPlayerPanelDialog.LYRICS) }, wide, Icons.Rounded.Lyrics) }
+        if (preferences.musicVideoEnabled) item { TvButton("Clip vidéo", { open(TvPlayerPanelDialog.VIDEO) }, wide, Icons.Rounded.MusicVideo) }
         item { TvButton("Automix", { onDismiss(); onNavigate("tv_automix") }, wide, Icons.Rounded.GraphicEq) }
-        item { TvButton("Audio settings", { onDismiss(); onNavigate("tv_audio_settings") }, wide, Icons.Rounded.Tune) }
+        item { TvButton("Réglages audio", { onDismiss(); onNavigate("tv_audio_settings") }, wide, Icons.Rounded.Tune) }
         item { TvButton(
             when {
-                state.sleepTimerMode == SleepTimerMode.END_OF_TRACK -> "Sleep at end of track"
-                state.sleepTimerRemainingMs != null -> "Sleep in ${tvTime(state.sleepTimerRemainingMs ?: 0L)}"
-                else -> "Sleep timer: Off"
+                state.sleepTimerMode == SleepTimerMode.END_OF_TRACK -> "Arrêt à la fin du titre"
+                state.sleepTimerRemainingMs != null -> "Arrêt dans ${tvTime(state.sleepTimerRemainingMs ?: 0L)}"
+                else -> "Minuterie de sommeil : désactivée"
             },
             {
-                pick = "Sleep timer" to listOf(0, 15, 30, 45, 60, 90).map { minutes ->
+                pick = "Minuterie de sommeil" to listOf(0, 15, 30, 45, 60, 90).map { minutes ->
                     TvOption(
-                        if (minutes == 0) "Off" else "$minutes minutes",
+                        if (minutes == 0) "Désactivé" else "$minutes minutes",
                         minutes == 0 && state.sleepTimerMode == SleepTimerMode.OFF && state.sleepTimerRemainingMs == null,
                     ) { player.setSleepTimerMinutes(minutes) }
-                } + TvOption("End of track", state.sleepTimerMode == SleepTimerMode.END_OF_TRACK) {
+                } + TvOption("Fin du titre", state.sleepTimerMode == SleepTimerMode.END_OF_TRACK) {
                     player.setSleepTimerEndOfTrack()
                 }
             },
@@ -151,10 +151,10 @@ private fun TvPlayerMore(
             Icons.Rounded.Bedtime,
         ) }
         item { TvSliderRow("Volume", state.appVolume, 0f..1f, 0.05f, "${(state.appVolume * 100).roundToInt()}%", onChange = player::setAppVolume) }
-        item { TvButton("Speed: ${state.speed}×", {
-            pick = "Speed" to listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f).map { TvOption("$it×", it == state.speed) { player.setSpeed(it) } }
+        item { TvButton("Vitesse : ${state.speed}×", {
+            pick = "Vitesse" to listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f).map { TvOption("$it×", it == state.speed) { player.setSpeed(it) } }
         }, wide, Icons.Rounded.Speed) }
-        item { TvButton(if (state.pitch != 1f) "Reset speed and pitch" else "Reset speed", player::resetPlaybackParameters, wide, Icons.Rounded.RestartAlt) }
+        item { TvButton(if (state.pitch != 1f) "Réinitialiser vitesse et hauteur" else "Réinitialiser la vitesse", player::resetPlaybackParameters, wide, Icons.Rounded.RestartAlt) }
     }
     // Over the panel, not in place of it: closing the list leads back to the row that opened it.
     pick?.let { (title, options) -> TvOptionsDialog(title, options) { pick = null } }

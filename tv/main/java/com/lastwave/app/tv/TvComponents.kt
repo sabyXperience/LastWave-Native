@@ -380,7 +380,7 @@ fun TvHeading(text: String) {
 fun TvMessage(text: String, onRetry: (() -> Unit)? = null) {
     Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text(text, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        if (onRetry != null) TvButton("Retry", onRetry)
+        if (onRetry != null) TvButton("Réessayer", onRetry)
     }
 }
 
@@ -508,7 +508,7 @@ fun TvTrackRow(
                         maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                 }
-                if (focused && hold != null) Icon(Icons.Rounded.MoreVert, contentDescription = "Hold OK for options", tint = colors.onSurfaceVariant)
+                if (focused && hold != null) Icon(Icons.Rounded.MoreVert, contentDescription = "Maintiens OK pour les options", tint = colors.onSurfaceVariant)
             }
         }
         trailing?.invoke()

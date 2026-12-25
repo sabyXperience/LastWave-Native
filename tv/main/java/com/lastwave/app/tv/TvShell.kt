@@ -53,11 +53,11 @@ internal const val TV_PLAYER_ROUTE = "tv_player"
 private data class TvMenuItem(val label: String, val icon: ImageVector, val route: String)
 
 private val tvMenu = listOf(
-    TvMenuItem("Search", Icons.Rounded.Search, Screen.Search.createRoute()),
-    TvMenuItem("Home", Icons.Rounded.Home, Screen.MainShell.route),
-    TvMenuItem("Explore", Icons.Rounded.Explore, "tv_explore"),
-    TvMenuItem("Library", Icons.Rounded.LibraryMusic, Screen.Playlist.route),
-    TvMenuItem("Settings", Icons.Rounded.Settings, Screen.Settings.route),
+    TvMenuItem("Recherche", Icons.Rounded.Search, Screen.Search.createRoute()),
+    TvMenuItem("Accueil", Icons.Rounded.Home, Screen.MainShell.route),
+    TvMenuItem("Explorer", Icons.Rounded.Explore, "tv_explore"),
+    TvMenuItem("Bibliothèque", Icons.Rounded.LibraryMusic, Screen.Playlist.route),
+    TvMenuItem("Paramètres", Icons.Rounded.Settings, Screen.Settings.route),
 )
 
 /** The menu entry [route] belongs to, or null for pages opened from another page. */
@@ -120,7 +120,7 @@ internal fun TvShell(
                     if (LocalTvTouch.current && !atHome) TvBackButton(44.dp)
                     else Icon(painterResource(R.drawable.ic_lastwave_logo_mono), contentDescription = null, tint = colors.primary, modifier = Modifier.size(32.dp))
                 }
-                Text("LastWave", Modifier.tvMenuLabel(open), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text("LastWave Perso", Modifier.tvMenuLabel(open), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 1)
             }
             Spacer(Modifier.height(12.dp))
             tvMenu.forEach { item ->
@@ -135,7 +135,7 @@ internal fun TvShell(
                 }
             }
             if (playing != null) {
-                TvMenuButton(playing.title, open, false, { menu.reached = false; onNavigate(TV_PLAYER_ROUTE) }, Modifier, "Now playing: ${playing.title}", playing.artist) {
+                TvMenuButton(playing.title, open, false, { menu.reached = false; onNavigate(TV_PLAYER_ROUTE) }, Modifier, "En lecture : ${playing.title}", playing.artist) {
                     TvArtwork(rememberTvCover(playing), Modifier.size(36.dp), RoundedCornerShape(8.dp), sizePx = 128)
                 }
             }
@@ -147,7 +147,7 @@ internal fun TvShell(
 @Composable
 internal fun TvBackButton(size: Dp, modifier: Modifier = Modifier) {
     val back = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
-    TvIconButton(Icons.AutoMirrored.Rounded.ArrowBack, "Back", { back?.onBackPressed() }, modifier, size)
+    TvIconButton(Icons.AutoMirrored.Rounded.ArrowBack, "Retour", { back?.onBackPressed() }, modifier, size)
 }
 
 /** Names are always laid out, so opening the menu measures no text: they only fade and slide in. */

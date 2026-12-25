@@ -62,7 +62,7 @@ fun TvLibraryScreen(onNavigate: (String) -> Unit, viewModel: PlaylistViewModel =
     val cards = remember(state.playlists) {
         state.playlists.map { playlist ->
             TvLibraryCard(
-                "playlist:${playlist.id}", playlist.title, "${playlist.remoteTrackCount ?: playlist.tracks.size} songs",
+                "playlist:${playlist.id}", playlist.title, "${playlist.remoteTrackCount ?: playlist.tracks.size} titres",
                 playlist.customCoverUri ?: playlist.remoteArtworkUrl ?: playlist.tracks.firstOrNull()?.artworkUrl,
                 { selected = playlist },
             ) { onNavigate(Screen.PlaylistDetail.createRoute(playlist.id)) }
@@ -70,14 +70,14 @@ fun TvLibraryScreen(onNavigate: (String) -> Unit, viewModel: PlaylistViewModel =
     }
     TvLibraryLayout(
         cards = cards,
-        message = if (!state.isLoading && state.playlists.isEmpty()) "Create or import a playlist to start your library" else null,
+        message = if (!state.isLoading && state.playlists.isEmpty()) "Crée ou importe une playlist pour commencer ta bibliothèque" else null,
         loading = state.isLoading && state.playlists.isEmpty(),
         actions = listOf(
-            TvPageAction("Downloads", Icons.Rounded.Download) { onNavigate(Screen.Downloads.route) },
-            TvPageAction("Device music", Icons.Rounded.FolderOpen) { onNavigate("tv_local_music") },
-            TvPageAction("New playlist", Icons.Rounded.Add) { viewModel.openCreateDialog() },
-            TvPageAction("Import", Icons.AutoMirrored.Rounded.Input) { onNavigate(Screen.ExternalPlaylistImport.route) },
-            TvPageAction("Refresh", Icons.Rounded.Refresh) { viewModel.load() },
+            TvPageAction("Téléchargements", Icons.Rounded.Download) { onNavigate(Screen.Downloads.route) },
+            TvPageAction("Musique de l'appareil", Icons.Rounded.FolderOpen) { onNavigate("tv_local_music") },
+            TvPageAction("Nouvelle playlist", Icons.Rounded.Add) { viewModel.openCreateDialog() },
+            TvPageAction("Importer", Icons.AutoMirrored.Rounded.Input) { onNavigate(Screen.ExternalPlaylistImport.route) },
+            TvPageAction("Actualiser", Icons.Rounded.Refresh) { viewModel.load() },
         ),
         sorts = PlaylistSortMode.entries.map { mode -> TvOption(mode.tvName(), state.sortMode == mode) { viewModel.setSortMode(mode) } },
     )
@@ -87,10 +87,10 @@ fun TvLibraryScreen(onNavigate: (String) -> Unit, viewModel: PlaylistViewModel =
 }
 
 private fun PlaylistSortMode.tvName(): String = when (this) {
-    PlaylistSortMode.DATE_DESC -> "Newest"
-    PlaylistSortMode.DATE_ASC -> "Oldest"
-    PlaylistSortMode.NAME -> "Name"
-    PlaylistSortMode.TRACK_COUNT -> "Most songs"
+    PlaylistSortMode.DATE_DESC -> "Plus récentes"
+    PlaylistSortMode.DATE_ASC -> "Plus anciennes"
+    PlaylistSortMode.NAME -> "Nom"
+    PlaylistSortMode.TRACK_COUNT -> "Plus de titres"
 }
 
 /** Says for a moment what was just done to a playlist, over the page, so nothing on it moves. */
@@ -101,7 +101,7 @@ internal fun TvPlaylistNotice(message: String?, viewModel: PlaylistViewModel) {
     val colors = MaterialTheme.colorScheme
     Box(Modifier.fillMaxSize().padding(bottom = 32.dp), contentAlignment = Alignment.BottomCenter) {
         Text(
-            message,
+            tvFr(message),
             Modifier.semantics { liveRegion = LiveRegionMode.Polite }.background(colors.inverseSurface, RoundedCornerShape(24.dp)).padding(horizontal = 24.dp, vertical = 12.dp),
             style = MaterialTheme.typography.labelLarge, color = colors.inverseOnSurface,
         )
@@ -129,7 +129,7 @@ internal fun TvLibraryLayout(cards: List<TvLibraryCard>, message: String?, actio
     ) {
         item(key = "top", span = { GridItemSpan(maxLineSpan) }, contentType = "top") {
             Column(Modifier.padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                TvHeading("Library")
+                TvHeading("Bibliothèque")
                 TvButtonRow {
                     items(actions, key = { it.label }) { action -> TvButton(action.label, action.onClick, icon = action.icon) }
                 }
@@ -138,10 +138,10 @@ internal fun TvLibraryLayout(cards: List<TvLibraryCard>, message: String?, actio
                     TvButtonRow(Modifier.weight(1f)) {
                         items(sorts, key = { it.label }) { sort -> TvButton(sort.label, sort.choose, selected = sort.selected) }
                     }
-                    if (cards.isNotEmpty()) Text("Hold OK for options", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (cards.isNotEmpty()) Text("Maintiens OK pour les options", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 if (message != null) TvEmptyPage(Icons.Rounded.LibraryMusic, message)
-                if (loading) TvLoading("Loading library", TvLoadingShape.CARDS)
+                if (loading) TvLoading("Chargement de la bibliothèque", TvLoadingShape.CARDS)
             }
         }
         // Cards are known by their place: after one is deleted or the order changes, the focus stays where it is.
@@ -160,23 +160,23 @@ internal fun TvPlaylistActions(
 ) {
     val wide = Modifier.fillMaxWidth()
     TvPlayerDialog(playlist.title, onDismiss) {
-        item { TvButton(if (playlist.isPinned) "Unpin" else "Pin", { viewModel.togglePinned(playlist.id); onDismiss() }, wide) }
+        item { TvButton(if (playlist.isPinned) "Désépingler" else "Épingler", { viewModel.togglePinned(playlist.id); onDismiss() }, wide) }
         if (!playlist.isYouTubeOnly) {
             if (playlist.mode != LIKED_SONGS_MODE) {
-                item { TvButton("Rename", { viewModel.requestRename(playlist.id); onDismiss() }, wide) }
+                item { TvButton("Renommer", { viewModel.requestRename(playlist.id); onDismiss() }, wide) }
             }
             if (!playlist.customCoverUri.isNullOrBlank()) item {
-                TvButton("Use automatic cover", { viewModel.setCustomCover(playlist.id, null); onDismiss() }, wide)
+                TvButton("Utiliser la pochette automatique", { viewModel.setCustomCover(playlist.id, null); onDismiss() }, wide)
             }
         }
-        item { TvButton("Download", { viewModel.downloadPlaylist(playlist.id); onDismiss() }, wide) }
-        item { TvButton("Cancel downloads", { viewModel.cancelPlaylistDownloads(playlist.id); onDismiss() }, wide) }
+        item { TvButton("Télécharger", { viewModel.downloadPlaylist(playlist.id); onDismiss() }, wide) }
+        item { TvButton("Annuler les téléchargements", { viewModel.cancelPlaylistDownloads(playlist.id); onDismiss() }, wide) }
         if (playlist.isYouTubeOnly) {
-            item { TvButton("Make local", { viewModel.makeLocal(playlist.id); onDismiss() }, wide) }
+            item { TvButton("Rendre locale", { viewModel.makeLocal(playlist.id); onDismiss() }, wide) }
         } else {
-            item { TvButton("Toggle YouTube sync", { viewModel.toggleYtSync(playlist.id); onDismiss() }, wide) }
+            item { TvButton("Activer ou couper la synchro YouTube", { viewModel.toggleYtSync(playlist.id); onDismiss() }, wide) }
         }
-        item { TvButton("Delete", { viewModel.requestDelete(playlist.id); onDismiss() }, wide) }
+        item { TvButton("Supprimer", { viewModel.requestDelete(playlist.id); onDismiss() }, wide) }
     }
 }
 
@@ -189,18 +189,18 @@ internal fun TvPlaylistDialogs(viewModel: PlaylistViewModel) {
             ?: state.detailPlaylist?.takeIf { it.id == renameId }?.title.orEmpty()
         var title by remember(state.createDialogVisible, renameId) { mutableStateOf(if (renameId == null) "" else initialTitle) }
         val dismiss = { if (renameId == null) viewModel.dismissCreateDialog() else viewModel.dismissRename() }
-        TvPlayerDialog(if (renameId == null) "New playlist" else "Rename playlist", dismiss) {
-            item { TvTextField(title, { title = it }, "Playlist name") }
+        TvPlayerDialog(if (renameId == null) "Nouvelle playlist" else "Renommer la playlist", dismiss) {
+            item { TvTextField(title, { title = it }, "Nom de la playlist") }
             if (title.isNotBlank()) item {
-                TvButton("Save", { if (renameId == null) viewModel.createCustomPlaylist(title) else viewModel.renamePlaylist(title) }, Modifier.fillMaxWidth())
+                TvButton("Enregistrer", { if (renameId == null) viewModel.createCustomPlaylist(title) else viewModel.renamePlaylist(title) }, Modifier.fillMaxWidth())
             }
         }
     }
     if (state.deleteConfirmForPlaylistId != null) {
-        TvPlayerDialog("Delete playlist?", viewModel::dismissDeleteConfirm) {
-            item { Text("This removes the playlist from your library.", style = MaterialTheme.typography.bodyLarge) }
-            item { TvButton("Keep it", viewModel::dismissDeleteConfirm, Modifier.fillMaxWidth()) }
-            item { TvButton("Delete playlist", viewModel::confirmDelete, Modifier.fillMaxWidth()) }
+        TvPlayerDialog("Supprimer la playlist ?", viewModel::dismissDeleteConfirm) {
+            item { Text("La playlist sera retirée de ta bibliothèque.", style = MaterialTheme.typography.bodyLarge) }
+            item { TvButton("La garder", viewModel::dismissDeleteConfirm, Modifier.fillMaxWidth()) }
+            item { TvButton("Supprimer la playlist", viewModel::confirmDelete, Modifier.fillMaxWidth()) }
         }
     }
 }

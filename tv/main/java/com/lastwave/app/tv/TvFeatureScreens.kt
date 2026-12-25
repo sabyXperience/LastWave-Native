@@ -55,19 +55,19 @@ internal fun TvDiscoverScreen(onNavigate: (String) -> Unit, viewModel: DiscoverV
         onNavigate("tv_player")
     }
     LazyColumn(Modifier.fillMaxSize().focusRestorer(), verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(start = 6.dp, end = 6.dp, bottom = 40.dp)) {
-        item("title") { TvHeading("Discover") }
+        item("title") { TvHeading("Découvrir") }
         item("actions") {
-            TvPillRow((if (queue.isEmpty()) emptyList<TvOption>() else listOf(tvAction("Play all") { play(0) }, tvAction("Save as playlist") { viewModel.saveAsPlaylist() })) + listOf(
-                tvAction("Surprise me") { viewModel.surpriseMe() },
-                tvAction(if (state.isRefreshing) "Refreshing…" else "Refresh") { if (!state.isRefreshing) viewModel.refresh() },
+            TvPillRow((if (queue.isEmpty()) emptyList<TvOption>() else listOf(tvAction("Tout lire") { play(0) }, tvAction("Enregistrer en playlist") { viewModel.saveAsPlaylist() })) + listOf(
+                tvAction("Surprends-moi") { viewModel.surpriseMe() },
+                tvAction(if (state.isRefreshing) "Actualisation…" else "Actualiser") { if (!state.isRefreshing) viewModel.refresh() },
             ))
         }
         val error = state.error
         if (state.tracks.isEmpty()) item("status") {
             when {
-                state.isLoading || state.isRefreshing -> TvLoading("Loading recommendations")
+                state.isLoading || state.isRefreshing -> TvLoading("Chargement des recommandations")
                 error != null -> TvMessage(error, viewModel::loadInitial)
-                else -> TvMessage("No recommendations yet.", viewModel::refresh)
+                else -> TvMessage("Pas encore de recommandations.", viewModel::refresh)
             }
         }
         featureTracks(state.tracks, play)
@@ -96,17 +96,17 @@ internal fun TvGenresScreen(onNavigate: (String) -> Unit, viewModel: GenresViewM
     val places = rememberSaveableStateHolder()
     places.SaveableStateProvider(genre ?: "") {
         LazyColumn(Modifier.fillMaxSize().focusRestorer(), verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(start = 6.dp, end = 6.dp, bottom = 40.dp)) {
-            item("title") { TvHeading(genre ?: "Your genres") }
+            item("title") { TvHeading(genre ?: "Tes genres") }
             val error = state.error
             if (genre == null) {
                 item("periods") {
-                    TvPillRow(GENRE_PERIODS.map { (period, label) -> TvOption(label, period == state.period) { viewModel.setPeriod(period) } })
+                    TvPillRow(GENRE_PERIODS.map { (period, label) -> TvOption(tvFr(label), period == state.period) { viewModel.setPeriod(period) } })
                 }
                 if (state.stats.isEmpty()) item("status") {
                     when {
-                        state.isLoading -> TvLoading("Loading your genres")
+                        state.isLoading -> TvLoading("Chargement de tes genres")
                         error != null -> TvMessage(error, viewModel::retryGenres)
-                        else -> TvMessage("No genres for this time yet. Pick another one, or listen to more music.")
+                        else -> TvMessage("Pas encore de genres pour cette période. Choisis-en une autre, ou écoute plus de musique.")
                     }
                 }
                 itemsIndexed(state.stats, key = { index, _ -> index }) { _, stat ->
@@ -115,14 +115,14 @@ internal fun TvGenresScreen(onNavigate: (String) -> Unit, viewModel: GenresViewM
             } else {
                 item("actions") {
                     TvPillRow(listOf(
-                        tvAction("Start mix") { if (!state.detailLoading) viewModel.startMix(genre) },
-                        tvAction(if (state.isDiscoverMode) "Songs you know" else "Find new songs") {
+                        tvAction("Lancer un mix") { if (!state.detailLoading) viewModel.startMix(genre) },
+                        tvAction(if (state.isDiscoverMode) "Titres que tu connais" else "Découvrir des titres") {
                             if (state.isDiscoverMode) viewModel.showYourTracks() else viewModel.discoverMore(genre)
                         },
-                    ) + tvChoices(GenreDetailSort.entries, state.detailSort, { if (it == GenreDetailSort.AZ) "A to Z" else "Popular" }) { viewModel.setDetailSort(it) })
+                    ) + tvChoices(GenreDetailSort.entries, state.detailSort, { if (it == GenreDetailSort.AZ) "De A à Z" else "Populaires" }) { viewModel.setDetailSort(it) })
                 }
                 if (state.detailTracks.isEmpty()) item("status") {
-                    if (state.detailLoading) TvLoading("Loading songs") else TvMessage("No songs found.") { viewModel.loadDetailPage(reset = true) }
+                    if (state.detailLoading) TvLoading("Chargement des titres") else TvMessage("Aucun titre trouvé.") { viewModel.loadDetailPage(reset = true) }
                 }
                 featureTracks(state.detailTracks) { index ->
                     player.playQueue(state.detailTracks.map { it.toPlayableTrack() }, startIndex = index, sourceLabel = genre)
@@ -142,19 +142,19 @@ internal fun TvGenresScreen(onNavigate: (String) -> Unit, viewModel: GenresViewM
 internal fun TvNewReleasesScreen(onNavigate: (String) -> Unit, viewModel: NewReleasesViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     LazyColumn(Modifier.fillMaxSize().focusRestorer(), verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(start = 6.dp, end = 6.dp, bottom = 40.dp)) {
-        item("title") { TvHeading("New releases") }
+        item("title") { TvHeading("Nouveautés") }
         item("actions") {
             TvPillRow((if (state.tracks.isEmpty()) emptyList<TvOption>() else listOf(
-                tvAction("Play all") { viewModel.playAll(); onNavigate("tv_player") },
-                tvAction("Shuffle") { viewModel.shuffle(); onNavigate("tv_player") },
-            )) + tvAction(if (state.isRefreshing) "Refreshing…" else "Refresh") { if (!state.isRefreshing) viewModel.refresh() })
+                tvAction("Tout lire") { viewModel.playAll(); onNavigate("tv_player") },
+                tvAction("Aléatoire") { viewModel.shuffle(); onNavigate("tv_player") },
+            )) + tvAction(if (state.isRefreshing) "Actualisation…" else "Actualiser") { if (!state.isRefreshing) viewModel.refresh() })
         }
         val error = state.error
         if (state.tracks.isEmpty()) item("status") {
             when {
-                state.isLoading || state.isRefreshing -> TvLoading("Loading new releases")
+                state.isLoading || state.isRefreshing -> TvLoading("Chargement des nouveautés")
                 error != null -> TvMessage(error, viewModel::refresh)
-                else -> TvMessage("No new releases right now.", viewModel::refresh)
+                else -> TvMessage("Aucune nouveauté pour l'instant.", viewModel::refresh)
             }
         }
         itemsIndexed(state.tracks, key = { index, _ -> index }) { index, track ->
@@ -175,55 +175,55 @@ internal fun TvNewReleasesScreen(onNavigate: (String) -> Unit, viewModel: NewRel
 internal fun TvStatsScreen(onNavigate: (String) -> Unit, viewModel: ListeningStatsViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val player = LocalMusicPlayer.current
-    var section by rememberSaveable { mutableStateOf("Overview") }
+    var section by rememberSaveable { mutableStateOf("Aperçu") }
     var metricDetail by remember { mutableStateOf<String?>(null) }
     val inspect: (String) -> Unit = { metricDetail = it }
     LazyVerticalGrid(
         GridCells.Fixed(3), Modifier.fillMaxSize().focusRestorer(),
         horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(14.dp), contentPadding = PaddingValues(start = 6.dp, end = 6.dp, bottom = 40.dp),
     ) {
-        wide("title") { TvHeading("Listening stats") }
+        wide("title") { TvHeading("Statistiques d'écoute") }
         wide("ranges") {
-            TvPillRow(tvChoices(StatsTimeRange.entries, state.selectedRange, { it.label }) { viewModel.setTimeRange(it) } +
-                tvAction(if (state.isRefreshing) "Refreshing…" else "Refresh") { if (!state.isRefreshing) viewModel.refresh() })
+            TvPillRow(tvChoices(StatsTimeRange.entries, state.selectedRange, { tvFr(it.label) }) { viewModel.setTimeRange(it) } +
+                tvAction(if (state.isRefreshing) "Actualisation…" else "Actualiser") { if (!state.isRefreshing) viewModel.refresh() })
         }
-        wide("sections") { TvPillRow(tvChoices(listOf("Overview", "Timeline", "Rankings", "Habits", "Activity"), section, { it }) { section = it }) }
+        wide("sections") { TvPillRow(tvChoices(listOf("Aperçu", "Chronologie", "Classement", "Habitudes", "Activité"), section, { it }) { section = it }) }
         if (state.totalPlays == 0) wide("status") {
-            if (state.isLoading) TvLoading("Loading listening stats", TvLoadingShape.CARDS)
-            else TvMessage("Nothing played in this time yet. Pick another one, or play some music first.")
+            if (state.isLoading) TvLoading("Chargement des statistiques", TvLoadingShape.CARDS)
+            else TvMessage("Rien d'écouté pendant cette période. Choisis-en une autre, ou lance d'abord de la musique.")
         } else when (section) {
-            "Overview" -> {
-                featureStat("listening", "Listening time", state.totalListeningLabel, inspect)
-                featureStat("plays", "Plays", state.totalPlays.toString(), inspect)
+            "Aperçu" -> {
+                featureStat("listening", "Temps d'écoute", state.totalListeningLabel, inspect)
+                featureStat("plays", "Écoutes", state.totalPlays.toString(), inspect)
                 state.consistency?.let { consistency ->
-                    featureStat("consistency", "Consistency", "${consistency.score}/100 · ${consistency.rating} · ${consistency.subtitle}", inspect)
-                    featureStat("session", "Average session", "${consistency.avgSessionMinutes} min", inspect)
-                    featureStat("active_days", "Active days this week", consistency.activeDaysThisWeek.toString(), inspect)
-                    featureStat("streak", "Current streak", "${consistency.streakDays} days", inspect)
+                    featureStat("consistency", "Régularité", "${consistency.score}/100 · ${tvFr(consistency.rating)} · ${consistency.activeDaysThisWeek} jours actifs cette semaine", inspect)
+                    featureStat("session", "Session moyenne", "${consistency.avgSessionMinutes} min", inspect)
+                    featureStat("active_days", "Jours actifs cette semaine", consistency.activeDaysThisWeek.toString(), inspect)
+                    featureStat("streak", "Série en cours", "${consistency.streakDays} jours", inspect)
                 }
                 state.stages?.let { stages ->
                     listOf(stages.deepFocus, stages.flowState, stages.discovery).forEachIndexed { index, stage ->
-                        featureStat("stage:$index", stage.name, "${stage.percent}% · ${stage.durationLabel} · ${stage.description}", inspect)
+                        featureStat("stage:$index", tvFr(stage.name), "${stage.percent}% · ${stage.durationLabel} · ${tvFr(stage.description)}", inspect)
                     }
                 }
                 state.weeklyRhythm?.let { rhythm ->
-                    featureStat("weekday", "Weekday average", rhythm.weekdayAvgLabel, inspect)
-                    featureStat("weekend", "Weekend average", rhythm.weekendAvgLabel, inspect)
+                    featureStat("weekday", "Moyenne en semaine", rhythm.weekdayAvgLabel, inspect)
+                    featureStat("weekend", "Moyenne le week-end", rhythm.weekendAvgLabel, inspect)
                 }
                 state.monthComparison?.let { months ->
-                    featureStat("this_month", "This month", months.thisMonthLabel, inspect)
-                    featureStat("last_month", "Last month", months.lastMonthLabel, inspect)
+                    featureStat("this_month", "Ce mois-ci", months.thisMonthLabel, inspect)
+                    featureStat("last_month", "Le mois dernier", months.lastMonthLabel, inspect)
                 }
                 state.records?.let { records ->
-                    featureStat("best_day", "Best day", "${records.bestDayDate} · ${records.bestDayPlays} plays · ${records.bestDayDurationLabel}", inspect)
-                    featureStat("best_week", "Best week", "${records.bestWeekPlays} plays · ${records.bestWeekDurationLabel}", inspect)
-                    featureStat("best_month", "Best month", "${records.bestMonthPlays} plays · ${records.bestMonthDurationLabel}", inspect)
-                    featureStat("longest_streak", "Longest streak", "${records.longestStreakDays} days", inspect)
+                    featureStat("best_day", "Meilleur jour", "${records.bestDayDate} · ${records.bestDayPlays} écoutes · ${records.bestDayDurationLabel}", inspect)
+                    featureStat("best_week", "Meilleure semaine", "${records.bestWeekPlays} écoutes · ${records.bestWeekDurationLabel}", inspect)
+                    featureStat("best_month", "Meilleur mois", "${records.bestMonthPlays} écoutes · ${records.bestMonthDurationLabel}", inspect)
+                    featureStat("longest_streak", "Plus longue série", "${records.longestStreakDays} jours", inspect)
                 }
             }
-            "Timeline" -> {
-                wide("metrics") { TvPillRow(tvChoices(TimelineMetric.entries, state.selectedTimelineMetric, { it.label }) { viewModel.setTimelineMetric(it) }) }
-                featureStat("peak", "Peak", "${state.peakSegmentName} · ${state.peakSegmentDuration}", inspect)
+            "Chronologie" -> {
+                wide("metrics") { TvPillRow(tvChoices(TimelineMetric.entries, state.selectedTimelineMetric, { tvFr(it.label) }) { viewModel.setTimelineMetric(it) }) }
+                featureStat("peak", "Pic", "${state.peakSegmentName} · ${state.peakSegmentDuration}", inspect)
                 if (state.timelineBars.isNotEmpty()) wide("timeline") {
                     // Kept, or every redraw of the page would move the choice back to the peak.
                     TvBars(remember(state.timelineBars) {
@@ -232,44 +232,44 @@ internal fun TvStatsScreen(onNavigate: (String) -> Unit, viewModel: ListeningSta
                     })
                 }
             }
-            "Rankings" -> {
-                wide("categories") { TvPillRow(tvChoices(CategoryFilter.entries, state.selectedCategory, { it.label }) { viewModel.setCategory(it) }) }
+            "Classement" -> {
+                wide("categories") { TvPillRow(tvChoices(CategoryFilter.entries, state.selectedCategory, { tvFr(it.label) }) { viewModel.setCategory(it) }) }
                 state.categoryItems.forEachIndexed { index, ranked ->
                     featureStat("category:$index", "${ranked.rank}. ${ranked.title}", "${ranked.subtitle} · ${ranked.durationLabel}", inspect)
                 }
-                wide("tracks_title") { TvHeading("Tracks in this period") }
+                wide("tracks_title") { TvHeading("Titres de cette période") }
                 itemsIndexed(state.tracksInRange, span = { _, _ -> GridItemSpan(maxLineSpan) }, key = { index, _ -> "rank:$index" }) { _, track ->
                     val playable = PlayableTrack(track.title, track.artist, artworkUrl = track.artworkUrl)
-                    TvTrackRow(track.title, "${track.artist} · ${track.playCount} plays · ${track.durationLabel}", track.artworkUrl, {
+                    TvTrackRow(track.title, "${track.artist} · ${track.playCount} écoutes · ${track.durationLabel}", track.artworkUrl, {
                         player.play(playable)
                         onNavigate("tv_player")
                     }, track = playable)
                 }
             }
-            "Habits" -> {
+            "Habitudes" -> {
                 state.habits?.let { habits ->
                     featureStat("sessions", "Sessions", habits.totalSessions.toString(), inspect)
-                    featureStat("average", "Average session", habits.avgSessionLabel, inspect)
-                    featureStat("longest", "Longest session", habits.longestSessionLabel, inspect)
-                    featureStat("per_day", "Sessions per day", habits.sessionsPerDay, inspect)
-                    featureStat("most_active", "Most active day", habits.mostActiveDay, inspect)
-                    featureStat("peak_slot", "Peak listening period", habits.peakTimelineSlot, inspect)
+                    featureStat("average", "Session moyenne", habits.avgSessionLabel, inspect)
+                    featureStat("longest", "Session la plus longue", habits.longestSessionLabel, inspect)
+                    featureStat("per_day", "Sessions par jour", habits.sessionsPerDay, inspect)
+                    featureStat("most_active", "Jour le plus actif", tvFr(habits.mostActiveDay), inspect)
+                    featureStat("peak_slot", "Moment d'écoute favori", habits.peakTimelineSlot, inspect)
                 }
                 state.concentration?.let { concentration ->
-                    featureStat("top3", "Top three share", "${concentration.top3SharePercent}%", inspect)
-                    featureStat("avg_plays", "Average plays per track", concentration.avgPlaysPerTrack, inspect)
-                    featureStat("unique", "Unique tracks", concentration.uniqueTracksCount.toString(), inspect)
-                    featureStat("top1", "Top track", "${concentration.top1Percent}% · ${concentration.top1DurationLabel}", inspect)
-                    featureStat("top23", "Tracks two and three", "${concentration.top2To3Percent}% · ${concentration.top2To3DurationLabel}", inspect)
-                    featureStat("others", "Other tracks", "${concentration.othersPercent}% · ${concentration.othersDurationLabel}", inspect)
+                    featureStat("top3", "Part des trois premiers", "${concentration.top3SharePercent}%", inspect)
+                    featureStat("avg_plays", "Écoutes moyennes par titre", concentration.avgPlaysPerTrack, inspect)
+                    featureStat("unique", "Titres différents", concentration.uniqueTracksCount.toString(), inspect)
+                    featureStat("top1", "Titre numéro un", "${concentration.top1Percent}% · ${concentration.top1DurationLabel}", inspect)
+                    featureStat("top23", "Titres deux et trois", "${concentration.top2To3Percent}% · ${concentration.top2To3DurationLabel}", inspect)
+                    featureStat("others", "Autres titres", "${concentration.othersPercent}% · ${concentration.othersDurationLabel}", inspect)
                 }
             }
-            "Activity" -> {
-                wide("hourly_title") { TvHeading("Hourly rhythm") }
+            "Activité" -> {
+                wide("hourly_title") { TvHeading("Rythme par heure") }
                 if (state.hourlyRhythm.isNotEmpty()) wide("hourly") {
-                    TvBars(remember(state.hourlyRhythm) { state.hourlyRhythm.map { TvBar("${it.label}:00", tvCount(it.count, "play"), it.fraction, it.isPeak) } })
+                    TvBars(remember(state.hourlyRhythm) { state.hourlyRhythm.map { TvBar("${it.label}:00", tvCount(it.count, "écoute"), it.fraction, it.isPeak) } })
                 }
-                wide("daily_title") { TvHeading("Listening activity") }
+                wide("daily_title") { TvHeading("Activité d'écoute") }
                 state.activityHeatmap.forEachIndexed { index, day -> featureStat("day:$index", day.dateString, day.durationLabel, inspect) }
             }
         }
@@ -352,5 +352,5 @@ private fun TvMoreSongs(count: Int, loading: Boolean, load: () -> Unit) {
     // Once for each length, or a page that fails would be asked for again and again.
     var asked by rememberSaveable { mutableIntStateOf(-1) }
     LaunchedEffect(count) { if (asked != count) { asked = count; load() } }
-    TvButton(if (loading) "Loading more songs…" else "Load more songs", { if (!loading) load() })
+    TvButton(if (loading) "Chargement d'autres titres…" else "Charger plus de titres", { if (!loading) load() })
 }

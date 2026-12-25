@@ -107,23 +107,23 @@ internal fun TvHomeLayout(
             ) {
                 item(key = "chips", contentType = "chips") {
                     TvButtonRow(Modifier.tvWholeInView(), edge = 48.dp) {
-                        item(key = "all") { TvButton("For you", { onChip(null) }, selected = selectedChip == null) }
+                        item(key = "all") { TvButton("Pour toi", { onChip(null) }, selected = selectedChip == null) }
                         itemsIndexed(chips, key = { index, _ -> chipKeys[index] }) { _, chip ->
-                            TvButton(chip.title, { onChip(chip) }, selected = chip.title == selectedChip?.title)
+                            TvButton(tvFr(chip.title), { onChip(chip) }, selected = chip.title == selectedChip?.title)
                         }
-                        item(key = "radio") { TvButton("Infinite radio", onRadio, icon = Icons.Rounded.Radio) }
-                        item(key = "refresh") { TvIconButton(Icons.Rounded.Refresh, "Refresh", onRefresh, size = 48.dp, filled = true) }
+                        item(key = "radio") { TvButton("Radio infinie", onRadio, icon = Icons.Rounded.Radio) }
+                        item(key = "refresh") { TvIconButton(Icons.Rounded.Refresh, "Actualiser", onRefresh, size = 48.dp, filled = true) }
                     }
                 }
                 if (error != null) item(key = "error") { Box(Modifier.tvWholeInView().padding(end = 40.dp)) { TvMessage(error, onRefresh) } }
                 rows.forEachIndexed { index, row ->
-                    tvBrowseRow(row.title, row.cards, keys[index], row.style, { pointed.value = it.toBanner() }, edge = 48.dp)
+                    tvBrowseRow(tvFr(row.title), row.cards, keys[index], row.style, { pointed.value = it.toBanner() }, edge = 48.dp)
                 }
                 if (status != null && error == null) item(key = "status") {
-                    TvEmptyPage(Icons.Rounded.LibraryMusic, status, Modifier.tvWholeInView().padding(end = 40.dp), action = "Try again", onAction = onRefresh)
+                    TvEmptyPage(Icons.Rounded.LibraryMusic, status, Modifier.tvWholeInView().padding(end = 40.dp), action = "Réessayer", onAction = onRefresh)
                 }
-                if (onMore != null) item(key = "more") { TvButton("Load more", onMore) }
-                if (loading) item(key = "loading") { TvLoading("Loading music", if (rows.isEmpty()) TvLoadingShape.SHELVES else TvLoadingShape.LINE) }
+                if (onMore != null) item(key = "more") { TvButton("Charger plus", onMore) }
+                if (loading) item(key = "loading") { TvLoading("Chargement de la musique", if (rows.isEmpty()) TvLoadingShape.SHELVES else TvLoadingShape.LINE) }
             }
         }
     }
@@ -142,7 +142,7 @@ private fun TvHomeBanner(shown: State<TvBanner?>, opening: TvBanner?) {
         val artwork = banner?.artwork
         Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(32.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(banner?.title ?: "Good to see you", style = type.headlineLarge, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(banner?.title ?: "Content de te revoir", style = type.headlineLarge, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (!subtitle.isNullOrBlank()) Text(subtitle, style = type.titleMedium, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             if (artwork != null) TvArtwork(artwork, Modifier.size(96.dp), RoundedCornerShape(12.dp), sizePx = 256)

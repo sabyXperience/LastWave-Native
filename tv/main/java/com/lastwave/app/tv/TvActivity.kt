@@ -54,7 +54,7 @@ class TvActivity : FragmentActivity() {
     private var touch by mutableStateOf(false)
 
     private val permission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        systemMessage = if (granted) "Permission granted" else "Permission was not granted. Streaming remains available. You can change this in Android Settings."
+        systemMessage = if (granted) "Autorisation accordée" else "Autorisation refusée. L'écoute en ligne reste possible. Tu peux changer cela dans les paramètres Android."
         if (granted && ContextCompat.checkSelfPermission(this, TrackDownloadManager.getRequiredAudioPermission()) == PackageManager.PERMISSION_GRANTED) {
             lifecycleScope.launch(Dispatchers.IO) {
                 try { downloads.get().restoreDownloadsAfterReinstall() }
@@ -146,19 +146,19 @@ class TvActivity : FragmentActivity() {
     private fun startVoiceSearch() {
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
             .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            .putExtra(RecognizerIntent.EXTRA_PROMPT, "Search LastWave")
+            .putExtra(RecognizerIntent.EXTRA_PROMPT, "Rechercher dans LastWave")
         runCatching { voiceSearch.launch(intent) }.onFailure {
-            systemMessage = "Voice input is unavailable on this device. Use Search with the remote or a keyboard."
+            systemMessage = "La saisie vocale n'est pas disponible sur cet appareil. Utilise la recherche avec la télécommande ou un clavier."
         }
     }
 
     private fun requestOptionalPermission(name: String) {
         if (name == Manifest.permission.POST_NOTIFICATIONS && Build.VERSION.SDK_INT < 33) {
-            systemMessage = "Notification permission is not needed on this Android version."
+            systemMessage = "Cette version d'Android n'a pas besoin de l'autorisation des notifications."
             return
         }
         runCatching { permission.launch(name) }.onFailure {
-            systemMessage = "This permission cannot be requested on this device. Streaming remains available."
+            systemMessage = "Cette autorisation ne peut pas être demandée sur cet appareil. L'écoute en ligne reste possible."
         }
     }
 

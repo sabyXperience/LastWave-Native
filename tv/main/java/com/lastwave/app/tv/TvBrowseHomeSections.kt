@@ -28,22 +28,22 @@ fun TvHomeSectionsScreen(viewModel: HomeSectionsViewModel = hiltViewModel()) {
         verticalArrangement = Arrangement.spacedBy(8.dp),
         contentPadding = PaddingValues(start = 4.dp, end = 4.dp, bottom = 40.dp),
     ) {
-        item(key = "title") { TvHeading("Home sections") }
-        if (!state.isLoaded) item(key = "loading") { TvLoading("Loading home preferences") }
+        item(key = "title") { TvHeading("Sections de l'accueil") }
+        if (!state.isLoaded) item(key = "loading") { TvLoading("Chargement des préférences de l'accueil") }
         if (state.isLoaded) {
             item(key = "controls") {
                 TvButtonRow {
-                    item { TvButton("Show all", viewModel::showAll) }
-                    item { TvButton("Reset order and visibility", viewModel::resetAll) }
+                    item { TvButton("Tout afficher", viewModel::showAll) }
+                    item { TvButton("Réinitialiser l'ordre et l'affichage", viewModel::resetAll) }
                 }
             }
-            item(key = "hint") { Text("OK shows or hides a section. Hold OK to pin or move it.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            item(key = "hint") { Text("OK affiche ou masque une section. Maintiens OK pour l'épingler ou la déplacer.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             items(state.sections, key = { it.id }, contentType = { "section" }) { section ->
-                val title = section.titleRes?.let { stringResource(it) } ?: section.rawTitle ?: section.id
+                val title = section.titleRes?.let { stringResource(it) } ?: section.rawTitle?.let(::tvFr) ?: section.id
                 val visible = section.id !in state.hiddenSections
                 val pinned = section.id in state.pinnedSections
                 TvSettingRow(
-                    if (pinned) "$title · Pinned" else title, enabled(visible), { viewModel.toggleVisibility(section.id, !visible) },
+                    if (pinned) "$title · Épinglée" else title, enabled(visible), { viewModel.toggleVisibility(section.id, !visible) },
                     onHold = { editing = section.id },
                 )
             }
@@ -53,9 +53,9 @@ fun TvHomeSectionsScreen(viewModel: HomeSectionsViewModel = hiltViewModel()) {
     val section = state.sections.getOrNull(index) ?: return
     val close = { editing = null }
     val wide = Modifier.fillMaxWidth()
-    TvPlayerDialog(section.titleRes?.let { stringResource(it) } ?: section.rawTitle ?: section.id, close) {
-        item { TvButton(if (section.id in state.pinnedSections) "Unpin" else "Pin to the top", { viewModel.togglePin(section.id); close() }, wide) }
-        if (index > 0) item { TvButton("Move up", { viewModel.moveSection(index, index - 1) }, wide) }
-        if (index < state.sections.lastIndex) item { TvButton("Move down", { viewModel.moveSection(index, index + 1) }, wide) }
+    TvPlayerDialog(section.titleRes?.let { stringResource(it) } ?: section.rawTitle?.let(::tvFr) ?: section.id, close) {
+        item { TvButton(if (section.id in state.pinnedSections) "Désépingler" else "Épingler en haut", { viewModel.togglePin(section.id); close() }, wide) }
+        if (index > 0) item { TvButton("Monter", { viewModel.moveSection(index, index - 1) }, wide) }
+        if (index < state.sections.lastIndex) item { TvButton("Descendre", { viewModel.moveSection(index, index + 1) }, wide) }
     }
 }

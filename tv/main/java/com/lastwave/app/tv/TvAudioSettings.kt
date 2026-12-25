@@ -60,10 +60,10 @@ fun TvAudioSettingsScreen(
     val firstTab = remember { FocusRequester() }
     BackHandler(equalizer && !LocalTvMenu.current.inUse) { equalizer = false; firstTab.requestFocus() }
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Box(Modifier.padding(horizontal = 6.dp)) { TvHeading("Sound") }
+        Box(Modifier.padding(horizontal = 6.dp)) { TvHeading("Son") }
         Row(Modifier.padding(horizontal = 6.dp).focusRestorer(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            TvButton("Effects and loudness", { equalizer = false }, Modifier.focusRequester(firstTab), selected = !equalizer)
-            TvButton("Equalizer", { equalizer = true }, selected = equalizer)
+            TvButton("Effets et volume sonore", { equalizer = false }, Modifier.focusRequester(firstTab), selected = !equalizer)
+            TvButton("Égaliseur", { equalizer = true }, selected = equalizer)
         }
         if (equalizer) TvGraphicEqualizer(viewModel) else TvSoundPanel(viewModel, autoEq, onNavigate)
     }
@@ -76,39 +76,39 @@ private fun TvSoundPanel(viewModel: SettingsViewModel, autoEq: AutoEqViewModel, 
     val correction by autoEq.enabled.collectAsStateWithLifecycle()
     val loudness by viewModel.loudness.collectAsStateWithLifecycle()
     LazyColumn(Modifier.fillMaxSize().focusRestorer(), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(start = 6.dp, end = 6.dp, bottom = 40.dp)) {
-        item { TvHeading("Effects") }
+        item { TvHeading("Effets") }
         item {
-            TvPreferenceRow(tvToggle("Spatialisation", misc.spatialisation, "Music opens up around you. Voices stay in front.") { viewModel.setSpatialisation(it) })
+            TvPreferenceRow(tvToggle("Spatialisation", misc.spatialisation, "La musique s'ouvre autour de toi. Les voix restent devant.") { viewModel.setSpatialisation(it) })
         }
         item {
-            TvPreferenceRow(tvToggle("Studio Master clarity", misc.isStudioMasterClarityEnabled, "Clearer voices and more detail.") { viewModel.setStudioMasterClarity(it) })
+            TvPreferenceRow(tvToggle("Clarté Studio Master", misc.isStudioMasterClarityEnabled, "Des voix plus claires et plus de détails.") { viewModel.setStudioMasterClarity(it) })
         }
         item {
-            TvPreferenceRow(tvToggle("Use the TV's own sound effects", misc.systemEffectsMode, "Turns this app's equalizer and effects off.") { viewModel.setSystemEffectsMode(it) })
+            TvPreferenceRow(tvToggle("Utiliser les effets sonores de la télé", misc.systemEffectsMode, "Désactive l'égaliseur et les effets de l'appli.") { viewModel.setSystemEffectsMode(it) })
         }
         // The TV has no AutoEQ editor, but a restored phone backup can bring a correction along.
-        if (correction) item { TvPreferenceRow(tvToggle("Headphone correction from your phone", true) { autoEq.setEnabled(false) }) }
-        item { TvHeading("Loudness") }
+        if (correction) item { TvPreferenceRow(tvToggle("Correction du casque venant de ton téléphone", true) { autoEq.setEnabled(false) }) }
+        item { TvHeading("Volume sonore") }
         item {
-            TvPreferenceRow(tvChoice("Even out loudness", loudness.mode, LoudnessMode.entries, ::tvLoudnessLabel) { viewModel.setLoudnessMode(it) })
+            TvPreferenceRow(tvChoice("Égaliser le volume", loudness.mode, LoudnessMode.entries, ::tvLoudnessLabel) { viewModel.setLoudnessMode(it) })
         }
         if (loudness.mode != LoudnessMode.OFF) item {
-            TvSavedSlider("Louder or quieter", loudness.preampDb, 12f) { viewModel.setLoudnessPreamp(it) }
+            TvSavedSlider("Plus fort ou moins fort", loudness.preampDb, 12f) { viewModel.setLoudnessPreamp(it) }
         }
-        item { TvHeading("Between songs") }
-        item { TvPreferenceRow(tvToggle("Crossfade", misc.crossfadeEnabled) { viewModel.setCrossfadeEnabled(it) }) }
+        item { TvHeading("Entre les titres") }
+        item { TvPreferenceRow(tvToggle("Fondu enchaîné", misc.crossfadeEnabled) { viewModel.setCrossfadeEnabled(it) }) }
         if (misc.crossfadeEnabled) item {
-            TvPreferenceRow(tvChoice("Crossfade length", misc.crossfadeSeconds, (1..12).toList(), { "$it s" }) { viewModel.setCrossfadeSeconds(it) })
+            TvPreferenceRow(tvChoice("Durée du fondu", misc.crossfadeSeconds, (1..12).toList(), { "$it s" }) { viewModel.setCrossfadeSeconds(it) })
         }
-        item { TvPreferenceRow(tvLink("Automix", hint = "Blends one song into the next like a DJ.") { onNavigate("tv_automix") }) }
+        item { TvPreferenceRow(tvLink("Automix", hint = "Enchaîne les titres comme un DJ.") { onNavigate("tv_automix") }) }
     }
 }
 
 // Never "Off": a row shows that word as a switch, and this one opens a list.
 private fun tvLoudnessLabel(mode: LoudnessMode): String = when (mode) {
-    LoudnessMode.OFF -> "No change"
-    LoudnessMode.TRACK -> "Every song alike"
-    LoudnessMode.ALBUM -> "Every album alike"
+    LoudnessMode.OFF -> "Sans changement"
+    LoudnessMode.TRACK -> "Tous les titres au même niveau"
+    LoudnessMode.ALBUM -> "Tous les albums au même niveau"
 }
 
 @Composable
@@ -122,51 +122,51 @@ private fun TvGraphicEqualizer(viewModel: SettingsViewModel) {
     val problem = eqPresetNameProblem(name, eq, renaming = oldName.takeIf { presetDialog == TvEqPresetAction.RENAME })
     LazyColumn(Modifier.fillMaxSize().focusRestorer(), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(start = 6.dp, end = 6.dp, bottom = 40.dp)) {
         item {
-            TvPreferenceRow(tvToggle("Equalizer", eq.enabled, if (eq.enabled) null else "Turn it on to hear the changes below.") { viewModel.setEqualizerEnabled(it) })
+            TvPreferenceRow(tvToggle("Égaliseur", eq.enabled, if (eq.enabled) null else "Active-le pour entendre les réglages ci-dessous.") { viewModel.setEqualizerEnabled(it) })
         }
-        item { TvSettingRow("Preset", if (eq.presetName == EqualizerPresets.FLAT.name) "Flat" else eq.presetName, { picking = true }) }
+        item { TvSettingRow("Préréglage", if (eq.presetName == EqualizerPresets.FLAT.name) "Neutre" else eq.presetName, { picking = true }) }
         EQ_BAND_FREQS_HZ.forEachIndexed { index, frequency ->
             tvBandHeading(index)?.let { heading -> item(key = heading) { TvHeading(heading) } }
             item(key = "band:$index") {
                 TvSavedSlider(tvBandName(frequency), eq.gainsDb.getOrElse(index) { 0f }, EQ_MAX_GAIN_DB, { viewModel.previewEqBandGain(index, it) }) { viewModel.setEqBandGain(index, it) }
             }
         }
-        item { TvHeading("This curve") }
+        item { TvHeading("Cette courbe") }
         if (eq.userPresets.size < MAX_USER_EQ_PRESETS) item {
-            TvSettingRow("Save it as a preset", "", { name = ""; presetDialog = TvEqPresetAction.SAVE })
+            TvSettingRow("Enregistrer comme préréglage", "", { name = ""; presetDialog = TvEqPresetAction.SAVE })
         }
-        item { TvSettingRow("Make it flat again", "", { viewModel.applyEqPreset(EqualizerPresets.FLAT.name) }) }
+        item { TvSettingRow("Remettre à plat", "", { viewModel.applyEqPreset(EqualizerPresets.FLAT.name) }) }
     }
-    if (picking) TvPlayerDialog("Preset", { picking = false }, (eq.userPresets + EqualizerPresets.ALL).indexOfFirst { it.name == eq.presetName }.coerceAtLeast(0)) {
+    if (picking) TvPlayerDialog("Préréglage", { picking = false }, (eq.userPresets + EqualizerPresets.ALL).indexOfFirst { it.name == eq.presetName }.coerceAtLeast(0)) {
         val wide = Modifier.fillMaxWidth()
         fun pick(preset: String) { viewModel.applyEqPreset(preset); picking = false }
         items(eq.userPresets, key = { "own:${it.name}" }) { preset ->
             TvAction(preset.name, { pick(preset.name) }, wide, onHold = { managing = preset.name; picking = false }, shape = RoundedCornerShape(24.dp)) {
                 Row(Modifier.heightIn(min = 48.dp).padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(preset.name, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(if (preset.name == eq.presetName) "In use · Hold OK to edit" else "Hold OK to edit", style = MaterialTheme.typography.labelSmall)
+                    Text(if (preset.name == eq.presetName) "Utilisé · Maintiens OK pour modifier" else "Maintiens OK pour modifier", style = MaterialTheme.typography.labelSmall)
                 }
             }
         }
         items(EqualizerPresets.ALL, key = { "built:${it.name}" }) { preset ->
             TvButton(
-                if (preset === EqualizerPresets.FLAT) "Flat" else preset.name, { pick(preset.name) }, wide,
+                if (preset === EqualizerPresets.FLAT) "Neutre" else preset.name, { pick(preset.name) }, wide,
                 Icons.Rounded.Check.takeIf { preset.name == eq.presetName }, preset.name == eq.presetName,
             )
         }
     }
     managing?.let { preset -> TvPlayerDialog(preset, { managing = null }) {
-        item { TvButton("Rename", { name = preset; oldName = preset; presetDialog = TvEqPresetAction.RENAME; managing = null }, Modifier.fillMaxWidth()) }
-        item { TvButton("Delete", { oldName = preset; presetDialog = TvEqPresetAction.DELETE; managing = null }, Modifier.fillMaxWidth()) }
+        item { TvButton("Renommer", { name = preset; oldName = preset; presetDialog = TvEqPresetAction.RENAME; managing = null }, Modifier.fillMaxWidth()) }
+        item { TvButton("Supprimer", { oldName = preset; presetDialog = TvEqPresetAction.DELETE; managing = null }, Modifier.fillMaxWidth()) }
     } }
     when (val action = presetDialog) {
         null -> Unit
-        TvEqPresetAction.DELETE -> TvConfirmDialog("Delete “$oldName”?", null, "Delete preset", { presetDialog = null }) { viewModel.deleteEqPreset(oldName) }
-        else -> TvPlayerDialog(if (action == TvEqPresetAction.SAVE) "Save preset" else "Rename preset", { presetDialog = null }) {
-            item { TvTextField(name, { name = it }, "Preset name", error = problem != null && name.isNotEmpty()) }
+        TvEqPresetAction.DELETE -> TvConfirmDialog("Supprimer « $oldName » ?", null, "Supprimer le préréglage", { presetDialog = null }) { viewModel.deleteEqPreset(oldName) }
+        else -> TvPlayerDialog(if (action == TvEqPresetAction.SAVE) "Enregistrer le préréglage" else "Renommer le préréglage", { presetDialog = null }) {
+            item { TvTextField(name, { name = it }, "Nom du préréglage", error = problem != null && name.isNotEmpty()) }
             if (problem != null && name.isNotEmpty()) item { Text(problem, style = MaterialTheme.typography.bodyLarge) }
             if (problem == null) item {
-                TvButton("Save", {
+                TvButton("Enregistrer", {
                     if (action == TvEqPresetAction.SAVE) viewModel.saveEqPreset(name) else viewModel.renameEqPreset(oldName, name)
                     presetDialog = null
                 }, Modifier.fillMaxWidth())
@@ -206,8 +206,8 @@ internal fun tvBandName(hz: Int): String = when {
 
 /** What the bands from [index] on are heard as. */
 private fun tvBandHeading(index: Int): String? = when (EQ_BAND_FREQS_HZ[index]) {
-    25 -> "Bass"
-    250 -> "Voices"
-    4000 -> "Treble"
+    25 -> "Basses"
+    250 -> "Voix"
+    4000 -> "Aigus"
     else -> null
 }

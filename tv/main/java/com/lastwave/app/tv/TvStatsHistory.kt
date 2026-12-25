@@ -72,18 +72,18 @@ internal fun TvHistoryScreen(onNavigate: (String) -> Unit, viewModel: HomeViewMo
         verticalArrangement = Arrangement.spacedBy(6.dp),
         contentPadding = PaddingValues(start = 4.dp, end = 4.dp, bottom = 40.dp),
     ) {
-        item("title") { TvHeading("History & top music") }
+        item("title") { TvHeading("Historique et favoris") }
         item("actions") {
             TvButtonRow {
-                item { TvButton("Refresh", viewModel::refresh) }
-                item { TvButton("Listening stats", { onNavigate(Screen.ListeningStats.route) }) }
+                item { TvButton("Actualiser", viewModel::refresh) }
+                item { TvButton("Statistiques d'écoute", { onNavigate(Screen.ListeningStats.route) }) }
                 item { TvButton("Genres", { onNavigate(Screen.Genres.route) }) }
             }
         }
         state.stats?.let { stats -> item("stats") {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("${stats.scrobbles} plays", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                Text("${stats.trackCount} songs · ${stats.artistCount} artists · ${stats.albumCount} albums", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("${stats.scrobbles} écoutes", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                Text("${stats.trackCount} titres · ${stats.artistCount} artistes · ${stats.albumCount} albums", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 TvHistoryTimer(stats.timerBaseSeconds, viewModel)
             }
         } }
@@ -91,14 +91,14 @@ internal fun TvHistoryScreen(onNavigate: (String) -> Unit, viewModel: HomeViewMo
         item("sort") {
             TvButtonRow {
                 items(HomeSortMode.entries, key = { it.name }) { mode ->
-                    TvButton(sortModeLabel(mode), { if (state.sortMode != mode) viewModel.setSortMode(mode) }, selected = state.sortMode == mode)
+                    TvButton(tvFr(sortModeLabel(mode)), { if (state.sortMode != mode) viewModel.setSortMode(mode) }, selected = state.sortMode == mode)
                 }
             }
         }
-        state.error?.let { error -> item("error") { TvEmptyPage(Icons.Rounded.CloudOff, error, action = "Try again", onAction = viewModel::refresh) } }
-        if (keyedRows.isEmpty() && (state.isLoading || state.isRefreshing)) item("loading") { TvLoading("Loading listening history") }
+        state.error?.let { error -> item("error") { TvEmptyPage(Icons.Rounded.CloudOff, error, action = "Réessayer", onAction = viewModel::refresh) } }
+        if (keyedRows.isEmpty() && (state.isLoading || state.isRefreshing)) item("loading") { TvLoading("Chargement de l'historique") }
         else {
-            if (keyedRows.isEmpty() && state.error == null) item("empty") { TvEmptyPage(Icons.Rounded.History, "Nothing here yet", detail = "Songs you play show up here.") }
+            if (keyedRows.isEmpty() && state.error == null) item("empty") { TvEmptyPage(Icons.Rounded.History, "Rien ici pour l'instant", detail = "Les titres que tu écoutes apparaissent ici.") }
             items(keyedRows, key = { it.key }, contentType = { item ->
                 when (item.row) {
                     is HomeRow.DateHeader -> "date"
@@ -108,29 +108,29 @@ internal fun TvHistoryScreen(onNavigate: (String) -> Unit, viewModel: HomeViewMo
                 }
             }) { item ->
                 when (val row = item.row) {
-                    is HomeRow.DateHeader -> TvHeading(row.label)
+                    is HomeRow.DateHeader -> TvHeading(tvFr(row.label))
                     is HomeRow.Track -> TvTrackRow(
-                        (if (row.track.isNowPlaying) "Now playing · " else "") + row.track.name,
+                        (if (row.track.isNowPlaying) "En lecture · " else "") + row.track.name,
                         listOfNotNull(row.track.artist, row.badge).joinToString(" · "),
                         row.track.artworkUrl,
                         {
                             if (item.queueIndex in queue.indices) {
-                                player.playQueue(queue, item.queueIndex, sourceLabel = "History")
+                                player.playQueue(queue, item.queueIndex, sourceLabel = "Historique")
                                 onNavigate("tv_player")
                             }
                         },
                         track = remember(row) { row.track.historyPlayable() },
                     )
-                    is HomeRow.Album -> TvTrackRow(row.album.name, "${row.album.artist} · ${row.album.playCount} plays", row.album.artworkUrl, {
+                    is HomeRow.Album -> TvTrackRow(row.album.name, "${row.album.artist} · ${row.album.playCount} écoutes", row.album.artworkUrl, {
                         onNavigate(Screen.AlbumDetail.createRoute(row.album.name, row.album.artist))
                     })
-                    is HomeRow.Artist -> TvTrackRow(row.artist.name, "${row.artist.playCount} plays", row.artist.artworkUrl, {
+                    is HomeRow.Artist -> TvTrackRow(row.artist.name, "${row.artist.playCount} écoutes", row.artist.artworkUrl, {
                         onNavigate(Screen.ArtistDetail.createRoute(row.artist.name))
                     })
                 }
             }
             if (state.sortMode == HomeSortMode.RECENT && state.page < state.totalPages) item("more") {
-                TvButton("Load older history", viewModel::loadNextPage)
+                TvButton("Charger l'historique plus ancien", viewModel::loadNextPage)
             }
         }
     }
@@ -139,7 +139,7 @@ internal fun TvHistoryScreen(onNavigate: (String) -> Unit, viewModel: HomeViewMo
 @Composable
 private fun TvHistoryTimer(baseSeconds: Long, viewModel: HomeViewModel) {
     val elapsed by viewModel.listenElapsedSeconds.collectAsStateWithLifecycle()
-    Text("Estimated lifetime listening · ${formatTimer(baseSeconds + elapsed)}", style = MaterialTheme.typography.bodyLarge)
+    Text("Temps d'écoute total estimé · ${formatTimer(baseSeconds + elapsed)}", style = MaterialTheme.typography.bodyLarge)
 }
 
 private data class HistoryRowItem(
@@ -159,17 +159,17 @@ internal fun TvExcludedSongsScreen(viewModel: ExcludedSongsViewModel = hiltViewM
         verticalArrangement = Arrangement.spacedBy(6.dp),
         contentPadding = PaddingValues(start = 4.dp, end = 4.dp, bottom = 40.dp),
     ) {
-        item("title") { TvHeading("Excluded songs") }
-        if (exclusions.isEmpty()) item("empty") { TvEmptyPage(Icons.Rounded.Block, "No excluded songs", detail = "Songs you mark “Don't recommend again” show up here.") }
+        item("title") { TvHeading("Titres exclus") }
+        if (exclusions.isEmpty()) item("empty") { TvEmptyPage(Icons.Rounded.Block, "Aucun titre exclu", detail = "Les titres que tu ne veux plus voir recommandés apparaissent ici.") }
         else item("summary") {
-            Text("These songs are never recommended. OK on a song allows it again.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Ces titres ne sont jamais recommandés. OK sur un titre l'autorise à nouveau.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         // Rows are known by their place: after a song leaves the list, the focus is on the next one.
         itemsIndexed(exclusions, key = { index, _ -> index }, contentType = { _, _ -> "track" }) { _, exclusion ->
             val legacy = exclusion.trackKey.split('|', limit = 2)
-            val title = exclusion.trackName.ifBlank { legacy.firstOrNull().orEmpty().historyDisplayName("Unknown song") }
-            val artist = exclusion.artistName.ifBlank { legacy.getOrNull(1).orEmpty().historyDisplayName("Unknown artist") }
-            TvTrackRow(title, "$artist · Excluded ${dateFormat.format(Date(exclusion.excludedAtMillis))}", null, {
+            val title = exclusion.trackName.ifBlank { legacy.firstOrNull().orEmpty().historyDisplayName("Titre inconnu") }
+            val artist = exclusion.artistName.ifBlank { legacy.getOrNull(1).orEmpty().historyDisplayName("Artiste inconnu") }
+            TvTrackRow(title, "$artist · Exclu le ${dateFormat.format(Date(exclusion.excludedAtMillis))}", null, {
                 viewModel.allowAgain(exclusion.trackKey)
             })
         }

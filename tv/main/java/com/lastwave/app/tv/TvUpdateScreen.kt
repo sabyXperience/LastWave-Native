@@ -42,10 +42,10 @@ internal fun TvUpdateLayout(info: UpdateInfo, onCheck: () -> Unit, onInstall: ()
     val colors = MaterialTheme.colorScheme
     val notes = remember(info.releaseNotes) { tvReleaseNotes(info.releaseNotes) }
     LazyColumn(Modifier.fillMaxSize().focusRestorer(), verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(start = 6.dp, end = 6.dp, bottom = 40.dp)) {
-        item(key = "title") { TvHeading("App updates") }
+        item(key = "title") { TvHeading("Mises à jour de l'appli") }
         item(key = "versions") {
             Text(
-                "This TV has version ${info.currentVersion}" + if (info.isUpdateAvailable) " · Version ${info.latestVersion} is out" else "",
+                "Cette télé a la version ${info.currentVersion}" + if (info.isUpdateAvailable) " · La version ${info.latestVersion} est sortie" else "",
                 style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant,
             )
         }
@@ -54,7 +54,7 @@ internal fun TvUpdateLayout(info: UpdateInfo, onCheck: () -> Unit, onInstall: ()
         }
         item(key = "action") { TvUpdateAction(info, onCheck, onInstall, onCancel, Modifier.padding(vertical = 8.dp)) }
         if (info.isUpdateAvailable && notes.isNotEmpty()) {
-            item(key = "news") { TvHeading("What's new") }
+            item(key = "news") { TvHeading("Nouveautés de la version") }
             itemsIndexed(notes, key = { index, _ -> "note:$index" }) { index, note ->
                 // Focusable lines, so the arrow keys can scroll a long text.
                 TvAction(
@@ -80,11 +80,11 @@ private fun TvUpdateState(info: UpdateInfo) {
 @Composable
 private fun TvUpdateAction(info: UpdateInfo, onCheck: () -> Unit, onInstall: () -> Unit, onCancel: () -> Unit, modifier: Modifier) {
     val (label, run) = when {
-        info.isInstalling -> "Installing…" to {}
-        info.downloadProgress != null -> "Cancel download" to onCancel
-        info.isChecking -> "Checking…" to {}
-        tvCanInstall(info) -> (if (info.readyToInstall) "Install" else if (info.installError != null) "Try again" else "Download and install") to onInstall
-        else -> "Check for updates" to onCheck
+        info.isInstalling -> "Installation…" to {}
+        info.downloadProgress != null -> "Annuler le téléchargement" to onCancel
+        info.isChecking -> "Vérification…" to {}
+        tvCanInstall(info) -> (if (info.readyToInstall) "Installer" else if (info.installError != null) "Réessayer" else "Télécharger et installer") to onInstall
+        else -> "Chercher une mise à jour" to onCheck
     }
     TvButton(label, run, modifier)
 }
@@ -113,12 +113,12 @@ internal fun TvUpdateOffer(mayShow: Boolean, viewModel: AppUpdateDialogViewModel
 @Composable
 internal fun TvUpdatePrompt(info: UpdateInfo, onInstall: () -> Unit, onCancel: () -> Unit, onDismiss: () -> Unit) {
     val notes = remember(info.releaseNotes) { tvReleaseNotes(info.releaseNotes).take(4) }
-    TvPlayerDialog("New version is out", onDismiss) {
+    TvPlayerDialog("Une nouvelle version est sortie", onDismiss) {
         item(key = "status") { TvUpdateState(info) }
         items(notes) { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis) }
         item(key = "action") { TvUpdateAction(info, {}, onInstall, onCancel, Modifier.padding(top = 12.dp).fillMaxWidth()) }
         // Closing the panel does not stop a download.
-        item(key = "later") { TvButton(if (info.downloadProgress != null || info.isInstalling) "Hide" else "Later", onDismiss, Modifier.fillMaxWidth()) }
+        item(key = "later") { TvButton(if (info.downloadProgress != null || info.isInstalling) "Masquer" else "Plus tard", onDismiss, Modifier.fillMaxWidth()) }
     }
 }
 
@@ -134,17 +134,17 @@ internal fun tvUpdateCheckDue(info: UpdateInfo, sinceMs: Long): Boolean =
 internal fun tvCanInstall(info: UpdateInfo): Boolean = info.isUpdateAvailable && info.downloadFileName != null && info.downloadDigest != null
 
 internal fun tvUpdateStatus(info: UpdateInfo): String = when {
-    info.isInstalling -> "Installing. The TV may ask you to confirm, then the app restarts."
-    info.downloadProgress != null -> "Downloading version ${info.latestVersion} · ${info.downloadProgress}%"
-    info.isChecking -> "Looking for a new version"
-    info.installError?.startsWith("Allow LastWave") == true -> "Allow LastWave to install apps in the TV's settings, then press Try again."
+    info.isInstalling -> "Installation en cours. La télé peut te demander de confirmer, puis l'appli redémarre."
+    info.downloadProgress != null -> "Téléchargement de la version ${info.latestVersion} · ${info.downloadProgress} %"
+    info.isChecking -> "Recherche d'une nouvelle version"
+    info.installError?.startsWith("Allow LastWave") == true -> "Autorise LastWave à installer des applis dans les paramètres de la télé, puis appuie sur Réessayer."
     info.installError != null -> info.installError.orEmpty()
-    tvCanInstall(info) -> "Version ${info.latestVersion} is ready" + if (info.downloadSizeBytes > 0) " · ${info.downloadSizeBytes / 1_000_000} MB" else ""
-    info.isUpdateAvailable -> "Version ${info.latestVersion} is not ready for TV yet. This app keeps working; look again later."
+    tvCanInstall(info) -> "La version ${info.latestVersion} est prête" + if (info.downloadSizeBytes > 0) " · ${info.downloadSizeBytes / 1_000_000} MB" else ""
+    info.isUpdateAvailable -> "La version ${info.latestVersion} n'est pas encore prête pour la télé. Cette appli continue de marcher ; regarde plus tard."
     info.message?.startsWith("Check failed") == true || info.message?.startsWith("Could not") == true ->
-        "Could not look for updates. Check the internet connection and try again."
-    info.latestVersion.isNotBlank() -> "You have the newest version."
-    else -> "Not checked yet."
+        "Impossible de chercher les mises à jour. Vérifie la connexion internet et réessaie."
+    info.latestVersion.isNotBlank() -> "Tu as la dernière version."
+    else -> "Pas encore vérifié."
 }
 
 /** Release notes as plain lines, without the markup GitHub uses. */

@@ -32,10 +32,10 @@ fun TvSearchScreen(onNavigate: (String) -> Unit, viewModel: SearchViewModel = hi
             try {
                 voiceSearch.launch(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                     putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                    putExtra(RecognizerIntent.EXTRA_PROMPT, "Search LastWave")
+                    putExtra(RecognizerIntent.EXTRA_PROMPT, "Rechercher dans LastWave")
                 })
             } catch (_: android.content.ActivityNotFoundException) {
-                voiceError = "This TV has no voice input. Press OK on the search field to type."
+                voiceError = "Cette télé n'a pas de saisie vocale. Appuie sur OK dans le champ de recherche pour écrire."
             }
         },
         onClear = { viewModel.clearQuery() },

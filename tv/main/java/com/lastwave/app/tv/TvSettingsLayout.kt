@@ -62,7 +62,7 @@ internal fun TvSettingsLayout(groups: List<TvSettingsGroup>) {
     val current = remember { FocusRequester() }
     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(32.dp)) {
         LazyColumn(Modifier.width(236.dp).focusRestorer(current), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(start = 6.dp, end = 6.dp, bottom = 40.dp)) {
-            item(key = "title") { TvHeading("Settings") }
+            item(key = "title") { TvHeading("Paramètres") }
             itemsIndexed(groups, key = { _, item -> item.title }) { index, item ->
                 TvButton(
                     item.title, { shown = index },
@@ -76,9 +76,9 @@ internal fun TvSettingsLayout(groups: List<TvSettingsGroup>) {
             LazyColumn(Modifier.weight(1f).focusRestorer(), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(start = 6.dp, end = 6.dp, bottom = 40.dp)) {
                 item(key = "group") { TvHeading(group.title) }
                 if (searching) item(key = "query") {
-                    TvTextField(query, { query = it }, "Name of the setting", icon = Icons.Rounded.Search)
+                    TvTextField(query, { query = it }, "Nom du réglage", icon = Icons.Rounded.Search)
                 }
-                if (searching && query.isNotBlank() && rows.isEmpty()) item(key = "none") { TvMessage("No setting has that name.") }
+                if (searching && query.isNotBlank() && rows.isEmpty()) item(key = "none") { TvMessage("Aucun réglage ne porte ce nom.") }
                 items(rows, key = { "row:${it.title}" }) { TvPreferenceRow(it) }
             }
         }

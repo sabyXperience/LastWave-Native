@@ -117,41 +117,41 @@ fun TvTrackActions(
     TvPlayerDialog(track.title, onDismiss) {
         item { Text(track.artist, style = MaterialTheme.typography.titleMedium) }
         status?.let { item { Text(it, style = MaterialTheme.typography.bodyLarge) } }
-        item { TvButton("Play now", { viewModel.player.play(track); onDismiss() }, Modifier.fillMaxWidth(), Icons.Rounded.PlayArrow) }
-        if (song) item { TvButton("Start mix with this song", { mixes.startMix(track); onDismiss() }, Modifier.fillMaxWidth(), Icons.Rounded.AutoAwesome) }
-        item { TvButton("Play next", { viewModel.player.playNext(track); onDismiss() }, Modifier.fillMaxWidth(), Icons.AutoMirrored.Rounded.PlaylistPlay) }
-        item { TvButton("Add to queue", { viewModel.player.addToQueue(track); onDismiss() }, Modifier.fillMaxWidth(), Icons.AutoMirrored.Rounded.QueueMusic) }
-        item { TvButton(if (extras.isLiked(track, keys)) "Unlike" else "Like", { viewModel.toggleLiked(track); onDismiss() }, Modifier.fillMaxWidth(), Icons.Rounded.Favorite) }
-        item { TvButton("Add to playlist", { addToPlaylist = true }, Modifier.fillMaxWidth(), Icons.AutoMirrored.Rounded.PlaylistAdd) }
+        item { TvButton("Lire maintenant", { viewModel.player.play(track); onDismiss() }, Modifier.fillMaxWidth(), Icons.Rounded.PlayArrow) }
+        if (song) item { TvButton("Lancer un mix avec ce titre", { mixes.startMix(track); onDismiss() }, Modifier.fillMaxWidth(), Icons.Rounded.AutoAwesome) }
+        item { TvButton("Lire ensuite", { viewModel.player.playNext(track); onDismiss() }, Modifier.fillMaxWidth(), Icons.AutoMirrored.Rounded.PlaylistPlay) }
+        item { TvButton("Ajouter à la file d'attente", { viewModel.player.addToQueue(track); onDismiss() }, Modifier.fillMaxWidth(), Icons.AutoMirrored.Rounded.QueueMusic) }
+        item { TvButton(if (extras.isLiked(track, keys)) "Ne plus aimer" else "J'aime", { viewModel.toggleLiked(track); onDismiss() }, Modifier.fillMaxWidth(), Icons.Rounded.Favorite) }
+        item { TvButton("Ajouter à une playlist", { addToPlaylist = true }, Modifier.fillMaxWidth(), Icons.AutoMirrored.Rounded.PlaylistAdd) }
         if (!track.isLocalTrack()) {
             if (download != null && !download.isFinished && download.error == null) {
-                item { Text("Downloading ${download.progressPercent}%", style = MaterialTheme.typography.bodyLarge) }
-                item { TvButton("Cancel download", { extras.cancelDownload(track); onDismiss() }, Modifier.fillMaxWidth(), Icons.Rounded.Close) }
+                item { Text("Téléchargement ${download.progressPercent} %", style = MaterialTheme.typography.bodyLarge) }
+                item { TvButton("Annuler le téléchargement", { extras.cancelDownload(track); onDismiss() }, Modifier.fillMaxWidth(), Icons.Rounded.Close) }
             } else if (downloadStatus == TrackDownloadStatus.DOWNLOADED) {
-                item { Text("Downloaded", style = MaterialTheme.typography.bodyLarge) }
+                item { Text("Téléchargé", style = MaterialTheme.typography.bodyLarge) }
             } else {
-                item { TvButton("Download quality", { quality = true }, Modifier.fillMaxWidth(), Icons.Rounded.Download) }
+                item { TvButton("Qualité de téléchargement", { quality = true }, Modifier.fillMaxWidth(), Icons.Rounded.Download) }
             }
         }
-        if (track.artist.isNotBlank()) item { TvButton("Go to artist", { viewModel.openArtist(track.artist); onDismiss() }, Modifier.fillMaxWidth(), Icons.Rounded.Person) }
-        if (song) item { TvButton("Go to album", { viewModel.openAlbum(track.album?.takeIf(String::isNotBlank) ?: track.title, track.artist); onDismiss() }, Modifier.fillMaxWidth(), Icons.Rounded.Album) }
-        genre?.let { value -> item { TvButton("Explore genre: $value", { viewModel.genreExplorer.explore(value); onDismiss() }, Modifier.fillMaxWidth(), Icons.Rounded.Category) } }
+        if (track.artist.isNotBlank()) item { TvButton("Voir l'artiste", { viewModel.openArtist(track.artist); onDismiss() }, Modifier.fillMaxWidth(), Icons.Rounded.Person) }
+        if (song) item { TvButton("Voir l'album", { viewModel.openAlbum(track.album?.takeIf(String::isNotBlank) ?: track.title, track.artist); onDismiss() }, Modifier.fillMaxWidth(), Icons.Rounded.Album) }
+        genre?.let { value -> item { TvButton("Explorer le genre : $value", { viewModel.genreExplorer.explore(value); onDismiss() }, Modifier.fillMaxWidth(), Icons.Rounded.Category) } }
         if (song && !track.isLocalTrack()) item {
-            TvButton("Don't recommend this song", { exclusions.exclude(track); onDismiss() }, Modifier.fillMaxWidth(), Icons.Rounded.Block)
+            TvButton("Ne plus recommander ce titre", { exclusions.exclude(track); onDismiss() }, Modifier.fillMaxWidth(), Icons.Rounded.Block)
         }
-        item { TvButton("Refresh artwork", { artwork.refresh(track.title, track.artist); status = "Refreshing cover art…" }, Modifier.fillMaxWidth(), Icons.Rounded.Refresh) }
-        item { TvButton("Audio details and metadata", { details = true }, Modifier.fillMaxWidth(), Icons.Rounded.Info) }
-        item { TvButton("Sleep timer", { timer = true }, Modifier.fillMaxWidth(), Icons.Rounded.Bedtime) }
+        item { TvButton("Actualiser la pochette", { artwork.refresh(track.title, track.artist); status = "Actualisation de la pochette…" }, Modifier.fillMaxWidth(), Icons.Rounded.Refresh) }
+        item { TvButton("Détails audio et informations", { details = true }, Modifier.fillMaxWidth(), Icons.Rounded.Info) }
+        item { TvButton("Minuterie de sommeil", { timer = true }, Modifier.fillMaxWidth(), Icons.Rounded.Bedtime) }
     }
-    if (quality) TvPlayerDialog("Download quality", { quality = false }) {
-        item { TvButton("Use download settings", { download(null) }, Modifier.fillMaxWidth()) }
+    if (quality) TvPlayerDialog("Qualité de téléchargement", { quality = false }) {
+        item { TvButton("Utiliser les réglages de téléchargement", { download(null) }, Modifier.fillMaxWidth()) }
         listOf(
             LosslessMusicApi.QUALITY_DOLBY_ATMOS to "Dolby Atmos",
-            LosslessMusicApi.QUALITY_MAX_HI_RES to "Hi-Res · 24-bit / 192 kHz",
-            LosslessMusicApi.QUALITY_HI_RES_96 to "Hi-Res · 24-bit / 96 kHz",
-            LosslessMusicApi.QUALITY_CD_LOSSLESS to "CD lossless",
-            LosslessMusicApi.QUALITY_MP3_320 to "Standard · 320 kbps",
-            LosslessMusicApi.QUALITY_DATA_SAVER to "Data saver",
+            LosslessMusicApi.QUALITY_MAX_HI_RES to "Hi-Res · 24 bits / 192 kHz",
+            LosslessMusicApi.QUALITY_HI_RES_96 to "Hi-Res · 24 bits / 96 kHz",
+            LosslessMusicApi.QUALITY_CD_LOSSLESS to "CD sans perte",
+            LosslessMusicApi.QUALITY_MP3_320 to "Standard · 320 kbit/s",
+            LosslessMusicApi.QUALITY_DATA_SAVER to "Économie de données",
             LosslessMusicApi.QUALITY_YOUTUBE to "YouTube Music",
         ).forEach { (tier, label) ->
             item { TvButton(label, { download(tier) }, Modifier.fillMaxWidth()) }
@@ -159,16 +159,16 @@ fun TvTrackActions(
     }
     if (addToPlaylist) TvAddToPlaylistDialog(track, { addToPlaylist = false }, viewModel)
     if (details) TvPlayerTrackDetailsDialog(track, { details = false })
-    if (timer) TvPlayerDialog("Sleep timer", { timer = false }) {
+    if (timer) TvPlayerDialog("Minuterie de sommeil", { timer = false }) {
         listOf(0, 15, 30, 60).forEach { minutes -> item {
-            TvButton(if (minutes == 0) "Cancel timer" else "$minutes minutes", { viewModel.player.setSleepTimerMinutes(minutes); timer = false }, Modifier.fillMaxWidth())
+            TvButton(if (minutes == 0) "Annuler la minuterie" else "$minutes minutes", { viewModel.player.setSleepTimerMinutes(minutes); timer = false }, Modifier.fillMaxWidth())
         } }
         item {
-            TvButton("End of track", { viewModel.player.setSleepTimerEndOfTrack(); timer = false }, Modifier.fillMaxWidth())
+            TvButton("Fin du titre", { viewModel.player.setSleepTimerEndOfTrack(); timer = false }, Modifier.fillMaxWidth())
         }
-        item { TvTextField(customMinutes, { customMinutes = it }, "Custom minutes", number = true) }
+        item { TvTextField(customMinutes, { customMinutes = it }, "Nombre de minutes", number = true) }
         val minutes = customMinutes.toIntOrNull()?.takeIf { it > 0 }
-        if (minutes != null) item { TvButton("Set $minutes minute timer", { viewModel.player.setSleepTimerMinutes(minutes); timer = false }, Modifier.fillMaxWidth()) }
+        if (minutes != null) item { TvButton("Régler sur $minutes minutes", { viewModel.player.setSleepTimerMinutes(minutes); timer = false }, Modifier.fillMaxWidth()) }
     }
 }
 
@@ -190,7 +190,7 @@ fun TvAddToPlaylistDialog(
         repeat(3) { withFrameNanos { } }
         first.requestFocus()
     }
-    TvPlayerDialog("Add to playlist", onDismiss) {
+    TvPlayerDialog("Ajouter à une playlist", onDismiss) {
         if (track.isLocalTrack()) {
             items(offline, key = { it.id }) { playlist ->
                 TvButton(playlist.name, {
@@ -208,13 +208,13 @@ fun TvAddToPlaylistDialog(
             }
         }
         if (playlists.isEmpty() && (!track.isLocalTrack() || offline.isEmpty())) {
-            item { Text("Create a playlist below to save this track.", style = MaterialTheme.typography.bodyLarge) }
+            item { Text("Crée une playlist ci-dessous pour garder ce titre.", style = MaterialTheme.typography.bodyLarge) }
         }
         item {
-            TvTextField(title, { title = it }, "New playlist name")
+            TvTextField(title, { title = it }, "Nom de la nouvelle playlist")
         }
         if (title.isNotBlank()) item {
-            TvButton("Create playlist and add", {
+            TvButton("Créer la playlist et ajouter", {
                 if (track.isLocalTrack()) viewModel.createOfflinePlaylistAndAdd(title, track)
                 else viewModel.createPlaylistAndAdd(title, track)
                 onDismiss()
@@ -250,7 +250,7 @@ internal fun TvPlayerDialog(
                 Column(Modifier.padding(start = 24.dp, end = 40.dp, top = 28.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 12.dp)) {
                         Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        TvIconButton(Icons.Rounded.Close, "Close", onDismiss, Modifier.focusRequester(close), size = 48.dp)
+                        TvIconButton(Icons.Rounded.Close, "Fermer", onDismiss, Modifier.focusRequester(close), size = 48.dp)
                     }
                     LazyColumn(
                         Modifier.weight(1f).focusRequester(list).focusGroup(), rows,

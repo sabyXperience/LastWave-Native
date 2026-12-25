@@ -27,13 +27,13 @@ class TvSettingsLogicTest {
         assertThat(tvCanInstall(release)).isTrue()
         assertThat(tvCanInstall(release.copy(downloadDigest = null))).isFalse()
         assertThat(tvCanInstall(release.copy(downloadFileName = null))).isFalse()
-        assertThat(tvUpdateStatus(release.copy(downloadDigest = null))).contains("not ready for TV")
+        assertThat(tvUpdateStatus(release.copy(downloadDigest = null))).contains("pas encore prête pour la télé")
     }
 
     @Test fun `the update page says what is going on`() {
-        assertThat(tvUpdateStatus(UpdateInfo())).isEqualTo("Not checked yet.")
-        assertThat(tvUpdateStatus(release.copy(isUpdateAvailable = false))).isEqualTo("You have the newest version.")
-        assertThat(tvUpdateStatus(release.copy(downloadProgress = 40))).contains("40%")
+        assertThat(tvUpdateStatus(UpdateInfo())).isEqualTo("Pas encore vérifié.")
+        assertThat(tvUpdateStatus(release.copy(isUpdateAvailable = false))).isEqualTo("Tu as la dernière version.")
+        assertThat(tvUpdateStatus(release.copy(downloadProgress = 40))).contains("40 %")
         assertThat(tvUpdateStatus(release.copy(installError = "No space left"))).isEqualTo("No space left")
     }
 
