@@ -255,8 +255,10 @@ android {
         buildConfigField("boolean", "ANDROID_TV", androidTv.toString())
         minSdk = (project.findProperty("minSdk") as? String)?.toIntOrNull() ?: if (androidTv) 28 else 29
         targetSdk = 35
-        versionCode = 43
-        versionName = "5.5.0"
+        // Wasaby : chaque fabrication sur GitHub a son numero, pour que la tele voie la nouvelle version.
+        val numeroPerso = (project.findProperty("numeroPerso") as? String)?.toIntOrNull()
+        versionCode = numeroPerso?.let { 1000 + it } ?: 43
+        versionName = numeroPerso?.let { "6.0.$it" } ?: "5.5.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         (project.findProperty("targetAbis") as? String)?.let { prop ->
