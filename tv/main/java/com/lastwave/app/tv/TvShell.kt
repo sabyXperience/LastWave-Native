@@ -22,6 +22,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
@@ -126,7 +127,7 @@ internal fun TvShell(
             Row(Modifier.height(44.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.width(52.dp), contentAlignment = Alignment.Center) {
                     if (LocalTvTouch.current && !atHome) TvBackButton(44.dp)
-                    else Icon(painterResource(R.drawable.ic_lastwave_logo_mono), contentDescription = null, tint = colors.primary, modifier = Modifier.size(32.dp))
+                    else TvLogo(40.dp)
                 }
                 Text("Wasaby", Modifier.tvMenuLabel(open), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 1)
             }
@@ -150,6 +151,13 @@ internal fun TvShell(
         } }
     }
 }
+
+/** The Wasaby logo, with the rounded corners of its icon. */
+@Composable
+internal fun TvLogo(size: Dp) = androidx.compose.foundation.Image(
+    painterResource(R.drawable.tv_logo), contentDescription = null,
+    modifier = Modifier.size(size).clip(RoundedCornerShape(size * 0.24f)),
+)
 
 /** The remote's Back key, for a finger. */
 @Composable

@@ -5,13 +5,11 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.*
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -322,10 +320,7 @@ internal fun TvNavHost(navController: NavHostController) {
 private fun LaunchGate() {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(
-                painterResource(com.lastwave.app.R.drawable.ic_lastwave_logo_mono), contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(72.dp),
-            )
+            TvLogo(88.dp)
             Spacer(Modifier.height(18.dp))
             Text("Wasaby", style = MaterialTheme.typography.headlineSmall)
             Spacer(Modifier.height(20.dp))
