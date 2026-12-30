@@ -76,7 +76,7 @@ jobs:
       - name: Fabrication
         run: >-
           bash ./gradlew :app:assembleRelease -PandroidTv=true
-          -PtargetAbis=armeabi-v7a,arm64-v8a
+          -PtargetAbis=armeabi-v7a,arm64-v8a -PnumeroPerso=${{ github.run_number }}
           -Dorg.gradle.jvmargs="-Xmx6g -XX:+UseParallelGC -XX:MaxMetaspaceSize=1g"
           -Dkotlin.daemon.jvmargs="-Xmx4g -XX:+UseParallelGC"
           --build-cache --stacktrace
@@ -100,3 +100,27 @@ jobs:
           path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           compression-level: 0
+
+  # Publie la version : la tele la propose alors d'elle-meme.
+  publication:
+    name: Publication pour la tele
+    needs: [ tests, apk ]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SIGNATURE: ${{ secrets.SIGNING_KEY != '' }}
+      NOTES: ${{ github.event.head_commit.message }}
+      VERSION: 6.0.${{ github.run_number }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: LastWave-Perso-TV
+      - name: Publication
+        if: ${{ env.SIGNATURE == 'true' }}
+        run: |
+          mv app-release.apk "Wasaby-tv-v$VERSION.apk"
+          printf '%s\n' "$NOTES" | grep -v '^Co-Authored-By' > notes.md || true
+          gh release create "v$VERSION" "Wasaby-tv-v$VERSION.apk" --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --title "Wasaby $VERSION" --notes-file notes.md --latest
