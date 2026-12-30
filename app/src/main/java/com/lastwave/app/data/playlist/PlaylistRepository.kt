@@ -63,6 +63,7 @@ data class SavedPlaylist(
 val SavedPlaylist.isYouTubeOnly: Boolean
     get() = remotePlaylistId != null
 
+private const val MAX_BACKFILL_TRACKS = 300
 private const val MAX_SAVED_PLAYLISTS = 20
 private const val STARTUP_SYNC_WAIT_MS = 2_000L
 private const val TAG = "PlaylistRepository"
@@ -170,6 +171,9 @@ class PlaylistRepository @Inject constructor(
             return
         }
         if (!videoIdBackfillOnce.compareAndSet(false, true)) return
+        // Grosse bibliotheque importee : des milliers de recherches feraient bloquer YouTube.
+        // Chaque titre est alors cherche au moment de sa lecture.
+        if (loaded.sumOf { playlist -> playlist.tracks.count { it.needsVideoIdBackfill() } } > MAX_BACKFILL_TRACKS) return
         exportScope.launch {
             try {
                 var changed = false

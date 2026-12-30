@@ -34,9 +34,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+
+internal const val TV_PLAYLIST_DROP = "playlists-a-ajouter.json"
 
 internal val LocalTvVoiceSearch = staticCompositionLocalOf<() -> Unit> { {} }
 internal val LocalTvRequestPermission = staticCompositionLocalOf<(String) -> Unit> { {} }
@@ -49,6 +52,8 @@ class TvActivity : FragmentActivity() {
     @Inject lateinit var downloads: Lazy<TrackDownloadManager>
     @Inject lateinit var appLocaleManager: AppLocaleManager
     @Inject lateinit var settingsPreferences: com.lastwave.app.data.local.SettingsPreferences
+    @Inject lateinit var youTubePreferences: Lazy<com.lastwave.app.data.ytmusic.YtMusicPreferences>
+    @Inject lateinit var playlists: Lazy<com.lastwave.app.data.playlist.PlaylistRepository>
 
     private var systemMessage by mutableStateOf<String?>(null)
     private var touch by mutableStateOf(false)
@@ -87,6 +92,7 @@ class TvActivity : FragmentActivity() {
             }
         }
         if (savedInstanceState == null) handleIntent(intent)
+        importDroppedPlaylists()
         setContent {
             val theme: ThemeViewModel = hiltViewModel()
             val state by theme.uiState.collectAsStateWithLifecycle()
@@ -99,6 +105,24 @@ class TvActivity : FragmentActivity() {
                     TvApp(systemMessage) { systemMessage = null }
                 }
             }
+        }
+    }
+
+    /** Ajoute les playlists du fichier depose par le Mac, puis l'efface. Les playlists deja la restent. */
+    private fun importDroppedPlaylists() {
+        lifecycleScope.launch(Dispatchers.IO) {
+            val file = getExternalFilesDir(null)?.resolve(TV_PLAYLIST_DROP) ?: return@launch
+            if (!file.isFile) return@launch
+            val result = try {
+                // Sans choix fait, la synchro YouTube recopierait toute la bibliotheque sur le compte : on la limite a l'existant.
+                val sync = youTubePreferences.get()
+                if (sync.syncedPlaylistIds.first() == null) sync.setSyncedPlaylistIds(playlists.get().getAll().mapTo(mutableSetOf()) { it.id })
+                playlists.get().importPublicMirror(file.readText())
+            } catch (cancel: CancellationException) { throw cancel } catch (failure: Exception) { Result.failure(failure) }
+            result.onSuccess { file.delete() }
+                .onFailure { android.util.Log.w("LastWaveTv", "Playlist import failed", it) }
+            val message = result.fold({ "${tvCount(it, "playlist")} dans ta bibliothèque" }, { "Les playlists n'ont pas pu être ajoutées." })
+            kotlinx.coroutines.withContext(Dispatchers.Main) { systemMessage = message }
         }
     }
 
