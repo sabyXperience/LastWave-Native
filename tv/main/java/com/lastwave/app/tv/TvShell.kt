@@ -37,6 +37,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -91,6 +92,13 @@ internal fun TvShell(
     }) {
         Box(Modifier.fillMaxSize().onFocusChanged { menu.pageFocused = it.hasFocus }) {
             CompositionLocalProvider(LocalTvMenu provides menu, LocalTvPlaying provides playing) { content() }
+        }
+        if (menu.leaving) {
+            val context = LocalContext.current
+            // The music keeps playing, as it does with the Home key.
+            TvConfirmDialog("Quitter Wasaby ?", if (playing != null) "La musique en cours continue." else null, "Quitter", { menu.leaving = false }) {
+                context.findActivity()?.moveTaskToBack(true)
+            }
         }
         if (!showMenu) return@Box
         val memory = remember { TvFocusMemory() }

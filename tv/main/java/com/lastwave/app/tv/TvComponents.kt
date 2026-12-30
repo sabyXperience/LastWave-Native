@@ -110,6 +110,9 @@ internal class TvMenuState {
     /** Goes to Home, or null while Home is open. A finger has no focus to bring to the menu, so Back does this. */
     var home: (() -> Unit)? = null
 
+    /** Asking whether to leave the app. */
+    var leaving by mutableStateOf(false)
+
     fun open() {
         reached = true
         selected.requestFocus()
@@ -148,17 +151,17 @@ internal fun TvFocusScope(fullScreen: Boolean = false, content: @Composable () -
     val memory = rememberSaveable(saver = TvFocusMemorySaver) { TvFocusMemory() }
     val fallback = remember { FocusRequester() }
     val menu = LocalTvMenu.current
-    val context = LocalContext.current
     val touch = LocalTvTouch.current
     val page = remember { Any() }
     var hasFocus by remember { mutableStateOf(false) }
     // Declared before the page, so a page's own Back handling comes first.
     BackHandler(menu.onMenuPage || menu.inUse) {
         when {
-            !menu.inUse && touch -> menu.home?.invoke() ?: context.findActivity()?.moveTaskToBack(true)
+            // On Home, Back asks before leaving, like the other TV apps.
+            !menu.inUse && menu.home == null -> menu.leaving = true
+            !menu.inUse && touch -> menu.home?.invoke()
             !menu.inUse -> menu.open()
-            // The music keeps playing, as it does with the Home key.
-            menu.onMenuPage -> context.findActivity()?.moveTaskToBack(true)
+            menu.onMenuPage -> menu.leaving = true
             else -> menu.reached = false
         }
     }
@@ -191,7 +194,7 @@ internal fun TvFocusScope(fullScreen: Boolean = false, content: @Composable () -
 /** The focused entry of a list rests here, so what comes before it stays in view. */
 private val TvPageScroll = TvScrollTo(0.3f)
 
-private tailrec fun Context.findActivity(): Activity? = this as? Activity ?: (this as? ContextWrapper)?.baseContext?.findActivity()
+internal tailrec fun Context.findActivity(): Activity? = this as? Activity ?: (this as? ContextWrapper)?.baseContext?.findActivity()
 
 /** Notes [identity] as the page's focused control, and gives it the focus back when the page or its list returns. */
 @Composable
