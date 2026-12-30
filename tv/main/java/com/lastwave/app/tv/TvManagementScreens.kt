@@ -334,7 +334,7 @@ internal fun TvModulesScreen(@Suppress("UNUSED_PARAMETER") onNavigate: (String) 
     val deletion = rememberTvDeletion(keys)
     LazyColumn(Modifier.fillMaxSize().focusRestorer(), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = TvPageRows) {
         item("title") { TvHeading("Extensions") }
-        item("about") { Text("Les extensions donnent à LastWave plus d'endroits où trouver des titres.", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        item("about") { Text("Les extensions donnent à Wasaby plus d'endroits où trouver des titres.", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         item("busy") { if (busy) TvWorkLine("En cours…") }
         item("phone") { TvPreferenceRow(tvLink("Ajouter depuis ton téléphone", hint = "Scanne un QR code et colle toutes tes extensions d'un coup.") { if (!busy) phone = true }) }
         item("add") { TvPreferenceRow(tvLink("Ajouter une extension par son adresse") { if (!busy) { url = ""; editing = "" } }) }

@@ -120,7 +120,7 @@ internal fun TvShell(
                     if (LocalTvTouch.current && !atHome) TvBackButton(44.dp)
                     else Icon(painterResource(R.drawable.ic_lastwave_logo_mono), contentDescription = null, tint = colors.primary, modifier = Modifier.size(32.dp))
                 }
-                Text("LastWave Perso", Modifier.tvMenuLabel(open), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text("Wasaby", Modifier.tvMenuLabel(open), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 1)
             }
             Spacer(Modifier.height(12.dp))
             tvMenu.forEach { item ->

@@ -79,7 +79,7 @@ internal fun TvWelcomeLayout(error: String?, actions: List<TvPageAction>) {
     Row(Modifier.fillMaxSize().padding(end = 60.dp), horizontalArrangement = Arrangement.spacedBy(64.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Icon(painterResource(R.drawable.ic_lastwave_logo_mono), contentDescription = null, Modifier.size(96.dp), tint = colors.primary)
-            Text("LastWave Perso", style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Bold)
+            Text("Wasaby", style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Bold)
             Text("Ta musique, sur grand écran.", style = MaterialTheme.typography.titleLarge, color = colors.onSurfaceVariant)
             Text("Déplace-toi avec les flèches et appuie sur OK pour choisir.", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
         }

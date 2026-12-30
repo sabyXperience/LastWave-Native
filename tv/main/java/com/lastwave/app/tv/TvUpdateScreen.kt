@@ -137,7 +137,7 @@ internal fun tvUpdateStatus(info: UpdateInfo): String = when {
     info.isInstalling -> "Installation en cours. La télé peut te demander de confirmer, puis l'appli redémarre."
     info.downloadProgress != null -> "Téléchargement de la version ${info.latestVersion} · ${info.downloadProgress} %"
     info.isChecking -> "Recherche d'une nouvelle version"
-    info.installError?.startsWith("Allow LastWave") == true -> "Autorise LastWave à installer des applis dans les paramètres de la télé, puis appuie sur Réessayer."
+    info.installError?.startsWith("Allow LastWave") == true -> "Autorise Wasaby à installer des applis dans les paramètres de la télé, puis appuie sur Réessayer."
     info.installError != null -> info.installError.orEmpty()
     tvCanInstall(info) -> "La version ${info.latestVersion} est prête" + if (info.downloadSizeBytes > 0) " · ${info.downloadSizeBytes / 1_000_000} MB" else ""
     info.isUpdateAvailable -> "La version ${info.latestVersion} n'est pas encore prête pour la télé. Cette appli continue de marcher ; regarde plus tard."

@@ -146,7 +146,7 @@ class TvActivity : FragmentActivity() {
     private fun startVoiceSearch() {
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
             .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            .putExtra(RecognizerIntent.EXTRA_PROMPT, "Rechercher dans LastWave")
+            .putExtra(RecognizerIntent.EXTRA_PROMPT, "Rechercher dans Wasaby")
         runCatching { voiceSearch.launch(intent) }.onFailure {
             systemMessage = "La saisie vocale n'est pas disponible sur cet appareil. Utilise la recherche avec la télécommande ou un clavier."
         }

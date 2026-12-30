@@ -98,7 +98,7 @@ internal fun TvRecognitionScreen(viewModel: MusicRecognitionViewModel = hiltView
 }
 
 private fun RecognitionError.tvMessage(): String = when (this) {
-    RecognitionError.PERMISSION -> "LastWave n'a pas le droit d'utiliser le micro. Autorise-le dans les paramètres de la télé."
+    RecognitionError.PERMISSION -> "Wasaby n'a pas le droit d'utiliser le micro. Autorise-le dans les paramètres de la télé."
     RecognitionError.MICROPHONE -> "Impossible d'utiliser le micro. Réessaie."
     RecognitionError.SILENCE -> "Aucun son entendu. Monte la musique et réessaie."
     RecognitionError.NO_MATCH -> "Aucun titre trouvé. Réessaie à un autre moment du morceau."

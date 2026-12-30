@@ -22,7 +22,7 @@
         android:banner="@drawable/tv_banner"
         android:icon="@drawable/tv_launcher_icon"
         android:roundIcon="@drawable/tv_launcher_icon"
-        android:label="LastWave Perso"
+        android:label="Wasaby"
         tools:replace="android:icon,android:roundIcon,android:label">
         <!-- Version perso : coupe l'envoi de statistiques Google (datatransport) livre avec Cast. -->
         <service
