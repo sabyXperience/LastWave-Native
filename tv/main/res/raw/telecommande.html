@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Wasaby télé">
+<meta name="theme-color" content="#121212">
+<link rel="apple-touch-icon" href="https://spunes.vercel.app/icone-180.png">
+<title>Télécommande Wasaby</title>
+<style>
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
+html{background:#121212;color-scheme:dark;-webkit-text-size-adjust:100%}
+body{font:400 16px/1.35 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;color:#fff;max-width:520px;margin:0 auto;min-height:100dvh;padding:calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 24px)}
+button,input{font:inherit;color:inherit}button{background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}button:active{opacity:.6}
+:focus-visible{outline:2px solid #fff;outline-offset:2px}svg{width:28px;height:28px;fill:currentColor;display:block}
+#alerte{background:#5a2020;border-radius:8px;padding:10px 14px;margin-bottom:12px;font-size:14px}
+#morceau{display:flex;gap:14px;align-items:center}
+#pochette{width:88px;height:88px;border-radius:6px;background:#2a2a2a center/cover;flex:none}
+#morceau div{min-width:0;flex:1}#titre{font-size:19px;font-weight:700;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#artiste{color:#b3b3b3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ic{width:48px;height:48px;display:grid;place-items:center;flex:none;border-radius:50%}.on{color:#1ed760}
+input[type=range]{width:100%;height:32px;margin:10px 0 0;accent-color:#1ed760;display:block}
+#temps{display:flex;justify-content:space-between;color:#b3b3b3;font-size:12px;font-variant-numeric:tabular-nums}
+.barre{display:flex;justify-content:space-between;align-items:center;margin-top:8px}
+#lecture{width:68px;height:68px;border-radius:50%;background:#fff;color:#000;display:grid;place-items:center}#lecture svg{width:36px;height:36px}
+#volume{justify-content:center;gap:14px;color:#b3b3b3;font-size:14px}#volume button{width:64px;height:44px;border-radius:99px;background:#2a2a2a;color:#fff;font-size:24px;line-height:1}
+nav{display:flex;gap:8px;margin:20px 0 10px}nav button{height:44px;padding:0 16px;border-radius:99px;background:#2a2a2a;font-size:14px}nav .on{background:#1ed760;color:#000}
+form{display:flex;gap:8px;margin-bottom:8px}form input{flex:1;min-width:0;height:48px;border:0;border-radius:6px;padding:0 14px;background:#fff;color:#121212}form button{background:#1ed760;color:#000;border-radius:6px;padding:0 16px;font-weight:700}
+.ligne{display:flex;align-items:center;gap:12px;min-height:60px;padding:6px 0;content-visibility:auto;contain-intrinsic-size:auto 60px}
+.ligne>button:first-child{display:flex;align-items:center;gap:12px;flex:1;min-width:0;text-align:left}
+.ligne i{width:48px;height:48px;border-radius:4px;background:#2a2a2a center/cover;flex:none}.ligne span{min-width:0}
+.ligne b,.ligne small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ligne b{font-weight:500}.ligne small{color:#b3b3b3;font-size:13px}
+h2{font-size:20px;margin-bottom:4px}.gros{display:flex;gap:10px;margin:10px 0}.gros button{flex:1;height:48px;border-radius:99px;background:#fff;color:#000;font-weight:700}.gros .sobre{background:none;color:#fff;box-shadow:inset 0 0 0 1px #727272}
+.vide{color:#b3b3b3;padding:24px 0;text-align:center}
+#aide{color:#b3b3b3;font-size:13px;margin-top:28px;border-top:1px solid #2a2a2a;padding-top:16px}#aide button{color:#fff;text-decoration:underline;min-height:44px}#lien{width:100%;background:#2a2a2a;border:0;border-radius:6px;height:44px;padding:0 12px;font-size:16px}
+</style>
+</head>
+<body>
+<div id="alerte" role="status" hidden></div>
+<main>
+<section aria-label="En cours">
+  <div id="morceau"><span id="pochette"></span><div><p id="titre">Rien en lecture</p><p id="artiste">Choisis une playlist</p></div><button class="ic" id="aimer" aria-label="Titre liké"></button></div>
+  <input type="range" id="position" min="0" max="1" value="0" aria-label="Position dans le titre">
+  <div id="temps"><span id="ici">0:00</span><span id="fin">0:00</span></div>
+  <div class="barre"><button class="ic" id="hasard" aria-label="Lecture aléatoire"></button><button class="ic" id="precedent" aria-label="Titre précédent"></button><button id="lecture" aria-label="Lecture"></button><button class="ic" id="suivant" aria-label="Titre suivant"></button><button class="ic" id="repete" aria-label="Répéter"></button></div>
+  <div class="barre" id="volume"><button id="moins" aria-label="Baisser le son">−</button>Volume<button id="plus" aria-label="Monter le son">+</button></div>
+</section>
+<nav><button data-page="playlists">Playlists</button><button data-page="cherche">Rechercher</button><button data-page="file">À suivre</button></nav>
+<form id="chercher" hidden><input id="q" type="search" enterkeyhint="search" autocomplete="off" placeholder="Titre ou artiste" aria-label="Titre ou artiste"><button>OK</button></form>
+<section id="liste" aria-live="polite"></section>
+</main>
+<div id="aide"><p>Pour la retrouver vite : bouton Partager, puis « Sur l’écran d’accueil ».</p><button id="copier">Copier le lien pour Wasaby</button><input id="lien" readonly hidden aria-label="Lien de la télécommande"></div>
+<script>
+const $ = id => document.getElementById(id), code = new URLSearchParams(location.search).get('c') || '';
+const D = { play: 'M8 5v14l11-7z', pause: 'M6 5h4v14H6zM14 5h4v14h-4z', suiv: 'M6 18l8.5-6L6 6zM16 6h2v12h-2z', prec: 'M18 6l-8.5 6 8.5 6zM6 6h2v12H6z', hasard: 'M10.6 9.2 5.4 4 4 5.4l5.2 5.2zM14.5 4l2 2L4 18.6 5.4 20 18 7.5l2 2V4zm.3 9.4-1.4 1.4 3.1 3.1-2 2.1H20v-5.5l-2 2z', repete: 'M7 7h10v3l4-4-4-4v3H5v6h2zM17 17H7v-3l-4 4 4 4v-3h12v-6h-2z', coeur: 'M12 21 10.6 19.7C5.4 15 2 12 2 8.3 2 5.3 4.4 3 7.4 3c1.7 0 3.4.8 4.6 2.1C13.200 3.800 14.900 3 16.600 3 19.600 3 22 5.300 22 8.300c0 3.700-3.400 6.700-8.600 11.400z', ajout: 'M4 6h12v2H4zm0 4h12v2H4zm0 4h8v2H4zm13 0v-3h2v3h3v2h-3v3h-2v-3h-3v-2z' };
+const dessin = n => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${D[n]}"/></svg>`;
+$('aimer').innerHTML = dessin('coeur'); $('hasard').innerHTML = dessin('hasard'); $('precedent').innerHTML = dessin('prec'); $('suivant').innerHTML = dessin('suiv'); $('repete').innerHTML = dessin('repete'); $('lecture').innerHTML = dessin('play');
+const min = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const fond = (e, img) => { e.style.backgroundImage = img ? `url("${img.replace(/["\\\s]/g, encodeURIComponent)}")` : ''; };
+
+let etat = null, recu = 0, glisse = false, page = 'playlists', tour = 0, demande = 0, minuterie = 0;
+function alerte(t) { $('alerte').textContent = t || ''; $('alerte').hidden = !t; }
+async function appel(chemin, corps) {
+  const stop = new AbortController(), m = setTimeout(() => stop.abort(), 20000);
+  try {
+    const r = await fetch('/api/' + chemin, { method: corps ? 'POST' : 'GET', headers: { 'X-Wasaby': code }, body: corps && JSON.stringify(corps), signal: stop.signal });
+    if (r.status === 401) { alerte('Ce code n’est plus valable. Sur la télé : Paramètres, Synchro et sauvegarde, Télécommande sur l’iPhone.'); throw { dit: true }; }
+    if (!r.ok) throw { dit: true, statut: r.status };
+    alerte(''); return await r.json();
+  } catch (x) { if (!x.dit) alerte('La télé ne répond pas. Ouvre Wasaby sur la télé et vérifie que l’iPhone est sur le même Wi-Fi.'); throw x; }
+  finally { clearTimeout(m); }
+}
+function montrer(e) {
+  const avant = etat?.titre; etat = e; recu = Date.now();
+  $('titre').textContent = e.titre?.t || 'Rien en lecture'; $('artiste').textContent = e.titre ? e.titre.a : 'Choisis une playlist'; fond($('pochette'), e.titre?.img);
+  $('lecture').innerHTML = dessin(e.joue ? 'pause' : 'play'); $('lecture').setAttribute('aria-label', e.joue ? 'Pause' : 'Lecture');
+  for (const [id, on] of [['aimer', e.aime], ['hasard', e.hasard], ['repete', e.repete > 0]]) { $(id).classList.toggle('on', !!on); $(id).setAttribute('aria-pressed', !!on); }
+  $('repete').setAttribute('aria-label', e.repete === 1 ? 'Répéter ce titre' : 'Répéter'); $('repete').innerHTML = dessin('repete') + (e.repete === 1 ? '<span style="position:absolute;font:700 10px sans-serif">1</span>' : '');
+  avancer(); if (page === 'file' && avant && (avant.t !== e.titre?.t || avant.a !== e.titre?.a)) ouvrir('file');
+}
+function avancer() {
+  if (!etat || glisse) return; const d = etat.duree || 0, p = Math.min(d || Infinity, etat.position + (etat.joue && !etat.charge ? Date.now() - recu : 0));
+  $('position').max = d || 1; $('position').value = d ? p : 0; $('position').disabled = !d; $('ici').textContent = min(p); $('fin').textContent = min(d);
+}
+async function suivre() { clearTimeout(minuterie); if (document.hidden) return; const n = ++tour; try { const e = await appel('etat'); if (n === tour) montrer(e); } catch {} if (n === tour) minuterie = setTimeout(suivre, 2000); }
+async function faire(corps) { ++tour; clearTimeout(minuterie); try { montrer(await appel('action', corps)); } catch (x) { if (x.statut) alerte('La télé n’a pas pu le faire.'); } clearTimeout(minuterie); minuterie = setTimeout(suivre, 700); }
+
+const texte = (balise, t) => { const e = document.createElement(balise); e.textContent = t; return e; };
+function ligne(t, s, img, clic, plus) {
+  const l = document.createElement('div'), b = document.createElement('button'), i = document.createElement('i'), x = document.createElement('span'); l.className = 'ligne';
+  fond(i, img); x.append(texte('b', t), texte('small', s)); b.append(i, x); b.onclick = clic; l.append(b);
+  if (plus) { const p = document.createElement('button'); p.className = 'ic'; p.innerHTML = dessin('ajout'); p.setAttribute('aria-label', 'Lire « ' + t + ' » juste après'); p.onclick = async () => { await faire(plus); p.classList.add('on'); }; l.append(p); }
+  return l;
+}
+const vide = t => { const p = texte('p', t); p.className = 'vide'; return p; };
+async function remplir(chemin, dessiner) {
+  const n = ++demande; $('liste').replaceChildren(vide('Chargement…'));
+  try { const r = await appel(chemin); if (n === demande) $('liste').replaceChildren(...dessiner(r)); } catch { if (n === demande) $('liste').replaceChildren(vide('Rien à afficher pour l’instant.')); }
+}
+const nb = n => n + (n > 1 ? ' titres' : ' titre');
+function ouvrir(p) {
+  page = p; document.querySelectorAll('nav button').forEach(b => { b.classList.toggle('on', b.dataset.page === p); b.setAttribute('aria-pressed', b.dataset.page === p); }); $('chercher').hidden = p !== 'cherche';
+  if (p === 'playlists') remplir('playlists', l => l.length ? l.map(x => ligne(x.nom, nb(x.n), x.img, () => playlist(x))) : [vide('Aucune playlist sur la télé.')]);
+  else if (p === 'file') remplir('file', l => l.length ? l.map(x => ligne(x.t, x.a, x.img, async () => { await faire({ faire: 'file', i: x.i }); ouvrir('file'); })) : [vide('Rien à suivre.')]);
+  else { ++demande; $('liste').replaceChildren(); $('q').focus(); }
+}
+function playlist(x) {
+  page = 'playlist'; const go = (i, t) => faire({ faire: 'jouer', id: x.id, i, t });
+  remplir('playlist?id=' + x.id, l => { const g = document.createElement('div'), a = texte('button', 'Lire'), h = texte('button', 'Aléatoire'); g.className = 'gros'; h.className = 'sobre'; a.onclick = () => go(0); h.onclick = () => faire({ faire: 'jouer', id: x.id, hasard: 'oui' }); g.append(a, h); return [texte('h2', x.nom), g, ...l.map((p, i) => ligne(p.t, p.a, p.img, () => go(i, p.t)))]; });
+}
+$('chercher').onsubmit = e => { e.preventDefault(); const q = $('q').value.trim(); if (!q) return; $('q').blur(); remplir('cherche?q=' + encodeURIComponent(q), l => l.length ? l.map(p => ligne(p.t, p.a, p.img, () => faire({ ...p, faire: 'titre' }), { ...p, faire: 'ensuite' })) : [vide('Aucun résultat.')]); };
+document.querySelectorAll('nav button').forEach(b => { b.onclick = () => ouvrir(b.dataset.page); });
+for (const id of ['lecture', 'suivant', 'precedent', 'hasard', 'repete', 'aimer']) $(id).onclick = () => faire({ faire: id });
+$('moins').onclick = () => faire({ faire: 'volume', sens: -1 }); $('plus').onclick = () => faire({ faire: 'volume', sens: 1 });
+$('position').oninput = () => { glisse = true; $('ici').textContent = min($('position').value); }; $('position').onchange = () => { const p = +$('position').value; glisse = false; faire({ faire: 'aller', position: Math.round(p) }); };
+// Pas d'accès direct au presse-papiers sur une adresse en http : on passe par le champ.
+$('copier').onclick = () => { const l = $('lien'); l.hidden = false; l.value = location.origin + '/?c=' + code; l.focus(); l.setSelectionRange(0, 999); let ok = false; try { ok = document.execCommand('copy'); } catch {} $('copier').textContent = ok ? 'Lien copié' : 'Copie le lien ci-dessous'; };
+document.addEventListener('visibilitychange', suivre); setInterval(avancer, 500);
+suivre(); ouvrir('playlists');
+</script>
+</body>
+</html>

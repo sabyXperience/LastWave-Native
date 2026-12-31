@@ -36,8 +36,10 @@ internal fun TvPhoneSyncSettings(viewModel: TvPhoneSyncViewModel = hiltViewModel
     val state by viewModel.ui.collectAsStateWithLifecycle()
     var code by rememberSaveable { mutableStateOf("") }
     var stopping by remember { mutableStateOf(false) }
+    var remote by remember { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         TvHeading("Wasaby sur l'iPhone")
+        TvPreferenceRow(tvLink("Télécommande sur l'iPhone", hint = "Choisis la musique de la télé depuis ton téléphone.") { remote = true })
         if (state.linked) {
             val last = if (state.at <= 0) "Jamais" else DateUtils.getRelativeTimeSpanString(state.at, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS).toString()
             TvPreferenceRow(tvLink("Synchroniser avec l'iPhone", if (state.busy) "Synchronisation…" else last, "Tes playlists et tes titres likés sont les mêmes des deux côtés.") {
@@ -54,5 +56,6 @@ internal fun TvPhoneSyncSettings(viewModel: TvPhoneSyncViewModel = hiltViewModel
         }
         state.message?.let { Text(it, Modifier.padding(horizontal = 6.dp), style = MaterialTheme.typography.bodyLarge) }
     }
+    if (remote) TvRemoteDialog({ remote = false })
     if (stopping) TvConfirmDialog("Arrêter la synchro sur cette télé ?", "Tes playlists restent ici. Elles ne suivront plus celles de l'iPhone.", "Arrêter", { stopping = false }) { viewModel.unlink() }
 }

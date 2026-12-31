@@ -60,6 +60,7 @@ class TvActivity : FragmentActivity() {
     @Inject lateinit var youTubePreferences: Lazy<com.lastwave.app.data.ytmusic.YtMusicPreferences>
     @Inject lateinit var playlists: Lazy<com.lastwave.app.data.playlist.PlaylistRepository>
     @Inject lateinit var phoneSync: Lazy<TvPhoneSync>
+    @Inject lateinit var remote: Lazy<TvRemote>
 
     private var systemMessage by mutableStateOf<String?>(null)
     private var touch by mutableStateOf(false)
@@ -153,8 +154,14 @@ class TvActivity : FragmentActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        lifecycleScope.launch(Dispatchers.IO) { remote.get().start() }
+    }
+
     override fun onStop() {
         super.onStop()
+        remote.get().stopIfSilent()
         com.lastwave.app.diagnostics.Diagnostics.flush()
     }
 
