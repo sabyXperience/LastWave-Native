@@ -89,7 +89,7 @@ internal fun TvPlayerQueue(state: MusicPlayerState, player: MusicPlayer) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 TvHeading("À suivre")
-                Text("${state.queue.size} titres · ${tvFr(state.sourceLabel)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                Text("${state.queue.size} titres · ${tvSource(state.sourceLabel)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
             }
             TvIconButton(if (locked) Icons.Rounded.Lock else Icons.Rounded.LockOpen, if (locked) "Déverrouiller la file" else "Verrouiller la file", { locked = !locked }, Modifier.focusRequester(controls), size = 48.dp, selected = locked)
             if (!locked && state.queue.size > 1) TvIconButton(Icons.Rounded.ClearAll, "Vider la file", { clearing = true }, size = 48.dp)

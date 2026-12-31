@@ -243,7 +243,7 @@ internal fun TvPlayerLayout(
             Modifier.padding(start = if (touch) 64.dp else 56.dp, end = 56.dp, top = 32.dp).graphicsLayer { alpha = 1f - tvPhase(ambient.value, 0f, 0.4f) },
         ) {
             Text("Lecture à partir de", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant, maxLines = 1)
-            Text(source, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(tvSource(source), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         // With the controls gone the music takes the whole screen. It moves only once they have faded.
         Crossfade(panel, Modifier.fillMaxSize().graphicsLayer {
@@ -360,7 +360,7 @@ private fun TvPlayerTitles(
         buffering -> "Mise en mémoire…"
         !alwaysStatus -> null
         format.isNotEmpty() -> format
-        else -> state.sourceLabel
+        else -> tvSource(state.sourceLabel)
     }
     Crossfade(track.title to track.artist, modifier, tween(300), label = "tvTitles") { (title, artist) ->
         // Leaves room for the time bubble that rises from the seek bar.

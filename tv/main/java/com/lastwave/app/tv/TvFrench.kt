@@ -3,7 +3,33 @@ package com.lastwave.app.tv
 /** Labels that come from code shared with the phone app, in French. Anything unknown is shown as it is. */
 internal fun tvFr(text: String): String = TV_FRENCH[text] ?: text
 
+/** Where the music comes from. Radios carry the artist's name, as in "Stromae Radio". */
+internal fun tvSource(label: String): String = when {
+    label.endsWith(" Radio") && label !in TV_FRENCH -> "Radio ${label.removeSuffix(" Radio")}"
+    else -> tvFr(label)
+}
+
 private val TV_FRENCH = mapOf(
+    "Home" to "Accueil",
+    "Search" to "Recherche",
+    "Downloads" to "Téléchargements",
+    "Watch" to "Vidéos",
+    "Feed mix" to "Mix",
+    "Spotify Link" to "Lien Spotify",
+    "Shared Song" to "Titre partagé",
+    "Music recognition" to "Titre reconnu",
+    "Most played" to "Plus écoutés",
+    "Device Audio" to "Musique de l'appareil",
+    "LastWave Jam" to "Écoute à plusieurs",
+    "Added to Liked Songs" to "Ajouté aux titres aimés",
+    "Removed from Liked Songs" to "Retiré des titres aimés",
+    "Couldn't update Liked Songs" to "Impossible de modifier les titres aimés",
+    "Added to playlist" to "Ajouté à la playlist",
+    "Added to offline playlist" to "Ajouté à la playlist hors ligne",
+    "Already in offline playlist" to "Déjà dans la playlist hors ligne",
+    "Couldn't add to playlist" to "Impossible d'ajouter à la playlist",
+    "Couldn't save playlist. Try again." to "Impossible d'enregistrer la playlist. Réessaie.",
+    "No songs to save" to "Aucun titre à enregistrer",
     "Recently Added" to "Ajoutés récemment",
     "Oldest First" to "Plus anciens d'abord",
     "Title (A-Z)" to "Titre (A-Z)",

@@ -63,7 +63,7 @@ fun TvApp(notice: String? = null, onNoticeRead: () -> Unit = {}) {
             }
         }
     }
-    LaunchedEffect(player) { player.toastMessage.collect { playbackNotice = it } }
+    LaunchedEffect(player) { player.toastMessage.collect { playbackNotice = tvFr(it) } }
     LaunchedEffect(playbackNotice) {
         if (playbackNotice != null) { delay(4_000); playbackNotice = null }
     }

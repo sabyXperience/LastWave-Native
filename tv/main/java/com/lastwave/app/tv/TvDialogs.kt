@@ -30,7 +30,7 @@ internal fun TvNoticeDialog(message: String, onDismiss: () -> Unit) {
         Surface(Modifier.tvMediaKeys(), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
             Column(Modifier.fillMaxWidth().padding(32.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
                 // A long message must never push the button off the screen.
-                Text(message, Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), style = MaterialTheme.typography.titleLarge)
+                Text(tvFr(message), Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), style = MaterialTheme.typography.titleLarge)
                 TvButton("OK", onDismiss, Modifier.focusRequester(close))
             }
         }
