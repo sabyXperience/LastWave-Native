@@ -2,8 +2,6 @@
 
 package com.lastwave.app.tv
 
-import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -26,14 +24,10 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import coil.compose.AsyncImage
-import coil.request.ImageRequest
 import com.lastwave.app.data.music.HomeChip
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -133,28 +127,9 @@ internal fun TvHomeLayout(
 @Composable
 private fun TvHomeHero(shown: State<TvBrowseCard?>, opening: TvBrowseCard?) {
     val card = shown.value ?: opening
-    val background = MaterialTheme.colorScheme.background
-    val context = LocalContext.current
     TvBackdrop(card?.artwork, strength = 0.8f)
     Box(Modifier.fillMaxSize()) {
-        Crossfade(card?.artwork, Modifier.align(Alignment.TopEnd).size(width = 600.dp, height = 400.dp), tween(500), label = "tvHero") { url ->
-            if (url != null) AsyncImage(
-                remember(url, context) { ImageRequest.Builder(context).data(tvCoverUrl(url, 720)).size(720).build() }, contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithCache {
-                    val side = Brush.horizontalGradient(0f to Color.Transparent, 0.55f to Color.Black)
-                    val foot = Brush.verticalGradient(0.35f to Color.Black, 1f to Color.Transparent)
-                    // The menu lies on the picture's top.
-                    val head = Brush.verticalGradient(0f to background.copy(alpha = 0.65f), 0.32f to Color.Transparent)
-                    onDrawWithContent {
-                        drawContent()
-                        drawRect(head)
-                        drawRect(side, blendMode = BlendMode.DstIn)
-                        drawRect(foot, blendMode = BlendMode.DstIn)
-                    }
-                },
-            )
-        }
+        TvHeroPicture(card?.artwork?.let { tvCoverUrl(it, 720) }, Modifier.align(Alignment.TopEnd).size(width = 600.dp, height = 400.dp))
         if (card != null) Column(
             Modifier.padding(start = 48.dp, top = 88.dp).size(width = 460.dp, height = TvHeroHeight - 96.dp), verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
         ) {

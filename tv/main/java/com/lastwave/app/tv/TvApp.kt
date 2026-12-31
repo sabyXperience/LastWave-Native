@@ -37,6 +37,7 @@ fun TvApp(notice: String? = null, onNoticeRead: () -> Unit = {}) {
     val route = entry?.destination?.route
     val player: PlayerViewModel = hiltViewModel()
     val artwork: ArtworkViewModel = hiltViewModel()
+    val photos: TvArtistPhotosViewModel = hiltViewModel()
     val cellular by artwork.isCellular.collectAsStateWithLifecycle()
     var addTrack by remember { mutableStateOf<PlayableTrack?>(null) }
     var playbackNotice by remember { mutableStateOf<String?>(null) }
@@ -75,6 +76,7 @@ fun TvApp(notice: String? = null, onNoticeRead: () -> Unit = {}) {
         LocalTvWarm provides { player.player.warmFocusedTrack(it) },
         LocalAddToPlaylist provides { addTrack = it },
         LocalArtworkViewModel provides artwork,
+        LocalTvArtistPhotos provides photos::find,
         LocalArtworkCellular provides cellular,
         LocalLiquidGlass provides false,
         // Beyond this size buttons and rows would cut their text. It is also the largest Android TV itself offers.
@@ -86,11 +88,16 @@ fun TvApp(notice: String? = null, onNoticeRead: () -> Unit = {}) {
                     .collectAsStateWithLifecycle(player.chromeState.value.current)
                 var menuRoute by rememberSaveable { mutableStateOf(Screen.MainShell.route) }
                 LaunchedEffect(route) { tvMenuRoute(route)?.let { menuRoute = it } }
-                val menu = route !in listOf(null, Screen.Splash.route, Screen.Login.route, TV_PLAYER_ROUTE)
+                val menu = route !in listOf(null, Screen.Splash.route, Screen.Login.route)
                 TvShell(menuRoute, playing, menu, tvMenuRoute(route) != null, { target ->
                     val here = target == menuRoute
-                    if (target != TV_PLAYER_ROUTE) menuRoute = target
+                    if (target != TV_PLAYER_ROUTE) {
+                        menuRoute = target
+                        // The player would be kept with the page under it, and come back over that page later.
+                        if (route == TV_PLAYER_ROUTE) nav.popBackStack()
+                    }
                     when {
+                        here && tvMenuRoute(nav.currentDestination?.route) == target -> Unit
                         target == TV_PLAYER_ROUTE -> navigate(target)
                         // Going back, not opening: opening would bring back the album or playlist that was open on top.
                         target == Screen.MainShell.route && nav.popBackStack(target, inclusive = false, saveState = !here) -> Unit
@@ -104,7 +111,7 @@ fun TvApp(notice: String? = null, onNoticeRead: () -> Unit = {}) {
                 }) { TvNavHost(nav) }
                 addTrack?.let { track -> TvAddToPlaylistDialog(track, { addTrack = null }, player) }
                 notice?.let { TvNoticeDialog(it, onNoticeRead) }
-                TvUpdateOffer(mayShow = menu)
+                TvUpdateOffer(mayShow = menu && route != TV_PLAYER_ROUTE)
                 playbackNotice?.let { message ->
                     Box(Modifier.fillMaxSize().padding(48.dp), contentAlignment = Alignment.BottomCenter) {
                         Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.inverseSurface, contentColor = MaterialTheme.colorScheme.inverseOnSurface) {

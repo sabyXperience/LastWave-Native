@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material3.Icon
@@ -109,6 +110,12 @@ internal class TvMenuState {
 
     /** Goes to Home, or null while Home is open. A finger has no focus to bring to the menu, so Back does this. */
     var home: (() -> Unit)? = null
+
+    /** In the player: what the song plays from, or empty when that is unknown. It stands where the song itself does elsewhere. */
+    var source by mutableStateOf<String?>(null)
+
+    /** The player's controls are gone, and the menu with them. */
+    var hidden by mutableStateOf(false)
 
     /** Asking whether to leave the app. */
     var leaving by mutableStateOf(false)
@@ -334,14 +341,15 @@ internal fun TvIconButton(
     selected: Boolean = false,
     filled: Boolean = false,
     main: Boolean = false,
+    green: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
     TvAction(
         label, onClick, modifier.size(size).semantics { contentDescription = label },
         // The main button is always solid, so only its size tells that it has the focus.
         shape = CircleShape, focusScale = if (main) 1.18f else 1.06f,
-        color = if (main) colors.onSurface else if (filled) colors.surfaceContainerHighest else Color.Transparent,
-        contentColor = if (main) colors.surface else if (selected) colors.primary else colors.onSurface,
+        color = if (green) colors.primary else if (main) colors.onSurface else if (filled) colors.surfaceContainerHighest else Color.Transparent,
+        contentColor = if (green) colors.onPrimary else if (main) colors.surface else if (selected) colors.primary else colors.onSurface,
     ) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Icon(icon, contentDescription = null, modifier = Modifier.size(size * 0.52f))
@@ -492,6 +500,7 @@ fun TvTrackRow(
     track: PlayableTrack? = null,
     onHold: (() -> Unit)? = null,
     playing: Boolean = false,
+    cover: Dp = 48.dp,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -510,12 +519,15 @@ fun TvTrackRow(
                 LaunchedEffect(track.title, track.artist) { warm(track) }
             }
             Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                TvArtwork(artworkUrl, Modifier.size(48.dp), RoundedCornerShape(4.dp), sizePx = 128)
+                TvArtwork(artworkUrl, Modifier.size(cover), RoundedCornerShape(4.dp), sizePx = 128)
                 Column(Modifier.weight(1f)) {
-                    Text(
-                        title, Modifier.tvMarquee(focused), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, maxLines = 1,
-                        overflow = TextOverflow.Ellipsis, color = if (marked) colors.primary else colors.onSurface,
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        if (marked) Icon(Icons.Rounded.BarChart, contentDescription = "En lecture", Modifier.size(20.dp), tint = colors.primary)
+                        Text(
+                            title, Modifier.tvMarquee(focused), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                            overflow = TextOverflow.Ellipsis, color = if (marked) colors.primary else colors.onSurface,
+                        )
+                    }
                     if (!subtitle.isNullOrBlank()) Text(
                         subtitle, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
                         maxLines = 1, overflow = TextOverflow.Ellipsis,

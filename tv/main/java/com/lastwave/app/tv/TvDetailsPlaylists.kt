@@ -79,6 +79,7 @@ fun TvPlaylistDetailScreen(playlistId: Long, onNavigate: (String) -> Unit, viewM
         subtitle = "${playlist.remoteTrackCount ?: playlist.tracks.size} titres",
         artworkUrl = playlist.tvCover(),
         kind = "Playlist",
+        photo = rememberTvArtistPhoto(playlist.tracks.firstOrNull()?.artist),
         onPlay = { play(0) },
         actions = listOf(
             TvPageAction("Aléatoire", Icons.Rounded.Shuffle) { play(0, true) },
@@ -93,7 +94,7 @@ fun TvPlaylistDetailScreen(playlistId: Long, onNavigate: (String) -> Unit, viewM
         }
         // Rows are known by their place: after a song is removed or moved, the focus stays where it is.
         itemsIndexed(playlist.tracks, key = { index, _ -> index }, contentType = { _, _ -> "track" }) { index, track ->
-            TvDetailTrack(index + 1, remember(track) { track.toPlayableTrack() }, { play(index) }, { trackActions = index to track }, track.durationMs)
+            TvDetailTrack(remember(track) { track.toPlayableTrack() }, { play(index) }) { trackActions = index to track }
         }
     }
     TvPlaylistNotice(state.toastMessage, viewModel)
@@ -157,6 +158,7 @@ fun TvFeedPlaylistScreen(playlistId: String, onNavigate: (String) -> Unit, viewM
                 subtitle = listOfNotNull(playlist.author?.takeIf(String::isNotBlank), "${maxOf(playlist.trackCount, playlist.tracks.size)} titres").joinToString(" · "),
                 artworkUrl = playlist.artworkUrl ?: playlist.tracks.firstOrNull()?.artworkUrl,
                 kind = "Playlist",
+                photo = rememberTvArtistPhoto(playlist.tracks.firstOrNull()?.artist),
                 onPlay = { viewModel.playFrom(0); onNavigate(TV_PLAYER_ROUTE) },
                 actions = listOf(
                     TvPageAction("Aléatoire", Icons.Rounded.Shuffle) { viewModel.shuffle(); onNavigate(TV_PLAYER_ROUTE) },
@@ -169,7 +171,7 @@ fun TvFeedPlaylistScreen(playlistId: String, onNavigate: (String) -> Unit, viewM
                 current.loadError?.let { error -> item(key = "load_error") { TvMessage(error) { viewModel.load(playlistId, true) } } }
                 if (playlist.tracks.isEmpty() && !current.isLoadingMore) item(key = "empty") { TvEmptyPage(Icons.Rounded.MusicOff, "Aucun titre à lire ici") }
                 itemsIndexed(playlist.tracks, key = { index, _ -> index }, contentType = { _, _ -> "track" }) { index, track ->
-                    TvDetailTrack(index + 1, remember(track) { track.toPlayableTrack() }, { viewModel.playFrom(index); onNavigate(TV_PLAYER_ROUTE) })
+                    TvDetailTrack(remember(track) { track.toPlayableTrack() }, { viewModel.playFrom(index); onNavigate(TV_PLAYER_ROUTE) })
                 }
                 if (current.isLoadingMore) item(key = "loading_more") { TvLoading("Chargement d'autres titres", TvLoadingShape.LINE) }
             }

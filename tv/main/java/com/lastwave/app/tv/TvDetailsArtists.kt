@@ -52,10 +52,11 @@ fun TvArtistDetailScreen(
                 about = artist.bio,
                 round = true,
                 kind = "Artiste",
+                photo = artist.bannerUrl?.let(::tvPhotoUrl),
             ) {
                 if (artist.topSongs.isNotEmpty()) item(key = "songs") { TvHeading("Titres populaires") }
                 itemsIndexed(artist.topSongs, key = { index, _ -> index }, contentType = { _, _ -> "track" }) { index, song ->
-                    TvDetailTrack(index + 1, song, { viewModel.playAll(index); onNavigate(TV_PLAYER_ROUTE) })
+                    TvDetailTrack(song, { viewModel.playAll(index); onNavigate(TV_PLAYER_ROUTE) })
                 }
                 tvBrowseRow("Albums", artist.albums.map { album ->
                     TvBrowseCard(album.title, album.year, album.artworkUrl) {
@@ -110,11 +111,12 @@ fun TvAlbumDetailScreen(
                 ),
                 about = album.description,
                 kind = "Album",
+                photo = rememberTvArtistPhoto(album.artist),
             ) {
                 saveState.saveError?.let { error -> item(key = "save_error") { TvMessage(error, viewModel::saveToLibrary) } }
                 if (album.tracks.isEmpty()) item(key = "empty") { TvEmptyPage(Icons.Rounded.MusicOff, "Aucun titre à lire ici") }
                 itemsIndexed(album.tracks, key = { index, _ -> index }, contentType = { _, _ -> "track" }) { index, track ->
-                    TvDetailTrack(track.trackNumber ?: (index + 1), track, { viewModel.playAll(index); onNavigate(TV_PLAYER_ROUTE) })
+                    TvDetailTrack(track, { viewModel.playAll(index); onNavigate(TV_PLAYER_ROUTE) })
                 }
                 tvBrowseRow("Autres albums", album.otherAlbums.map { other ->
                     TvBrowseCard(other.title, other.year, other.artworkUrl) {

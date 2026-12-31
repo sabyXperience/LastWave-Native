@@ -12,17 +12,24 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import coil.compose.AsyncImage
 import coil.imageLoader
 import coil.request.ImageRequest
 import com.lastwave.app.ui.player.BlurTransformation
@@ -92,6 +99,29 @@ internal fun TvBackdrop(url: String?, modifier: Modifier = Modifier, strength: F
             }
         }
         Box(Modifier.fillMaxSize().background(scrim))
+    }
+}
+
+/** A picture in the page's top right corner that melts into the page at its left and its foot. */
+@Composable
+internal fun TvHeroPicture(url: String?, modifier: Modifier, strength: Float = 1f) {
+    val background = MaterialTheme.colorScheme.background
+    Crossfade(url, modifier, tween(500), label = "tvHero") { shown ->
+        if (shown != null) AsyncImage(
+            shown, contentDescription = null, contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize().graphicsLayer { alpha = strength; compositingStrategy = CompositingStrategy.Offscreen }.drawWithCache {
+                val side = Brush.horizontalGradient(0f to Color.Transparent, 0.55f to Color.Black)
+                val foot = Brush.verticalGradient(0.35f to Color.Black, 1f to Color.Transparent)
+                // The menu lies on the picture's top.
+                val head = Brush.verticalGradient(0f to background.copy(alpha = 0.65f), 0.32f to Color.Transparent)
+                onDrawWithContent {
+                    drawContent()
+                    drawRect(head)
+                    drawRect(side, blendMode = BlendMode.DstIn)
+                    drawRect(foot, blendMode = BlendMode.DstIn)
+                }
+            },
+        )
     }
 }
 

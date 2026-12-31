@@ -1,5 +1,11 @@
 package com.lastwave.app.tv
 
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.foundation.background
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.AnimatedVisibility
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.*
@@ -40,6 +46,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.lastwave.app.R
 import com.lastwave.app.playback.PlayableTrack
 import com.lastwave.app.ui.navigation.Screen
@@ -94,7 +101,7 @@ internal fun TvShell(
         }
         if (!showMenu) return@Box
         val memory = remember { TvFocusMemory() }
-        CompositionLocalProvider(LocalTvMenu provides menu, LocalTvFocusMemory provides memory) { Row(
+        CompositionLocalProvider(LocalTvMenu provides menu, LocalTvFocusMemory provides memory) { AnimatedVisibility(!menu.hidden, enter = fadeIn(tween(180)), exit = fadeOut(tween(360))) { Row(
             Modifier.fillMaxWidth().padding(start = 48.dp, end = 48.dp, top = 27.dp).height(44.dp)
                 .onFocusChanged { menu.focused = it.hasFocus; if (!it.hasFocus) menu.reached = false }
                 .onPreviewKeyEvent { if (it.type == KeyEventType.KeyDown) menu.reached = true; false }
@@ -110,7 +117,12 @@ internal fun TvShell(
             // The song's name needs more room than the settings, so the pages stand a little right of the middle.
             Row(Modifier.weight(1.5f).padding(end = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (LocalTvTouch.current && !atHome) TvBackButton(44.dp)
-                if (playing != null) TvNowPlayingChip(playing) { open(TV_PLAYER_ROUTE) }
+                val source = menu.source
+                if (playing != null && source == null) TvAction(
+                    "playing", { open(TV_PLAYER_ROUTE) }, Modifier.semantics { contentDescription = "En lecture : ${playing.title}" },
+                    shape = RoundedCornerShape(4.dp), focusScale = 1.03f, color = Color.Transparent,
+                ) { TvMenuSong(playing, playing.title, playing.artist, Icons.Rounded.PlayArrow) }
+                if (playing != null && !source.isNullOrEmpty()) TvMenuSong(playing, "Lecture à partir de", source)
             }
             tvMenu.filter { it.route != Screen.Settings.route }.forEach { item ->
                 val here = item.route == selected
@@ -127,27 +139,24 @@ internal fun TvShell(
                 }
                 TvLogo(40.dp)
             }
-        } }
+        } } }
     }
 }
 
-/** The song in the player, at the left end of the menu. */
+/** The left end of the menu: the song in the player, or what it plays from. */
 @Composable
-private fun TvNowPlayingChip(playing: PlayableTrack, onClick: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    TvAction(
-        "playing", onClick, Modifier.widthIn(max = 212.dp).fillMaxSize().semantics { contentDescription = "En lecture : ${playing.title}" },
-        shape = RoundedCornerShape(4.dp), focusScale = 1.03f, color = colors.onSurface.copy(alpha = 0.16f),
-    ) {
-        Row(Modifier.fillMaxSize().clearAndSetSemantics { }, verticalAlignment = Alignment.CenterVertically) {
-            TvArtwork(rememberTvCover(playing), Modifier.size(44.dp), RoundedCornerShape(0.dp), sizePx = 128)
-            Column(Modifier.weight(1f).padding(start = 10.dp)) {
-                Text(playing.title, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(playing.artist, Modifier.graphicsLayer { alpha = 0.7f }, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-            Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.padding(horizontal = 8.dp).size(20.dp))
-        }
+private fun TvMenuSong(song: PlayableTrack, title: String, detail: String, icon: ImageVector? = null) = Row(
+    Modifier.widthIn(max = 212.dp).height(44.dp).clip(RoundedCornerShape(4.dp)).background(LocalContentColor.current.copy(alpha = 0.16f)).clearAndSetSemantics { },
+    verticalAlignment = Alignment.CenterVertically,
+) {
+    // Small, as the name has little room here and stands in large in the player.
+    val small = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.sp)
+    TvArtwork(rememberTvCover(song), Modifier.size(44.dp), RoundedCornerShape(0.dp), sizePx = 128)
+    Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
+        Text(title, style = small, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(detail, Modifier.graphicsLayer { alpha = 0.7f }, style = small, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
+    if (icon != null) Icon(icon, contentDescription = null, modifier = Modifier.padding(end = 8.dp).size(20.dp))
 }
 
 /** The Wasaby logo, with the rounded corners of its icon. */

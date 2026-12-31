@@ -25,8 +25,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lastwave.app.playback.MusicPlayer
 import com.lastwave.app.playback.SleepTimerMode
 import com.lastwave.app.playback.automix.api.DeckBlendTelemetry
+import com.lastwave.app.ui.navigation.Screen
 import com.lastwave.app.ui.player.LyricsUiState
 import com.lastwave.app.ui.player.PlayerViewModel
+import com.lastwave.app.util.ArtistHelper
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -90,7 +92,10 @@ fun TvNowPlayingScreen(
                 TvControl.LYRICS -> if (hasLyrics) { lyricsPanel = tvNextLyrics(panel); showQueue = false } else dialog = TvPlayerPanelDialog.LYRICS
                 TvControl.QUEUE -> showQueue = !showQueue
                 TvControl.MORE -> dialog = TvPlayerPanelDialog.MORE
+                TvControl.ABOUT -> track?.let { onNavigate(Screen.ArtistDetail.createRoute(ArtistHelper.primaryArtist(it.artist), null)) }
                 TvControl.RETRY -> player.resume()
+                // The page darkens itself.
+                TvControl.DARK -> Unit
             }
         },
     ) { shown ->

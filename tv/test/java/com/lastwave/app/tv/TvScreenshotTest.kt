@@ -169,11 +169,17 @@ class TvScreenshotTest {
         player("07-player-lyrics", TvPanel.LYRICS)
         ambient("22-ambient-lyrics")
         player("08-player-cover", null)
-        press(KeyEvent.KEYCODE_DPAD_UP)
+        press(KeyEvent.KEYCODE_DPAD_RIGHT)
         key(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_RIGHT)
         save("30-seek-bubble")
         key(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DPAD_RIGHT)
         ambient("23-ambient-cover")
+        // The first press only brings the controls back. Up from Play then reaches the button over the bar, and after it the menu.
+        press(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_DOWN)
+        save("50-player-buttons")
+        player("51-player-menu", null)
+        press(KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_CENTER)
+        assertThat(opened).containsExactly(Screen.Search.createRoute())
         player("09-player-queue", TvPanel.QUEUE)
         player("10-player-light", TvPanel.LYRICS, light = true)
         player("28-karaoke", TvPanel.LYRICS_FULL)
@@ -186,6 +192,7 @@ class TvScreenshotTest {
                 "Coastlines", "Nova Reyes · 2026 · 12 songs", "https://art.test/0", {},
                 listOf(TvPageAction("Shuffle", Icons.Rounded.Shuffle) {}, TvPageAction("Go to artist", Icons.Rounded.Person) {}, TvPageAction("Save to library", Icons.Rounded.LibraryAdd) {}),
                 about = "Recorded over one winter by the sea, Coastlines is the third album by Nova Reyes and the first made with a full band.",
+                kind = "Album", photo = "https://art.test/photo",
             ) { songRows() }
         }
         press(KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_DOWN)
@@ -340,18 +347,18 @@ class TvScreenshotTest {
         }
         save("47-player-touch")
         val density = activity.resources.displayMetrics.density
-        val centre = activity.window.decorView.width / 2f
         val bottom = activity.window.decorView.height.toFloat()
-        // Up from the edge: 24 dp, the 18 dp hint, a 6 dp gap, the 68 dp button, a gap, the 36 dp seek bar.
-        val play = centre to bottom - 82 * density
+        // Up from the edge: 27 dp, the 40 dp buttons, a gap of 8 dp, then 54 dp whose upper 44 hold Play and the bar.
+        val play = 70 * density to bottom - 107 * density
         ambient("48-ambient-touch")
         touch(play)
         assertThat(pressed).isEmpty()
         touch(play)
         assertThat(pressed).containsExactly(TvControl.PLAY)
-        val bar = bottom - 140 * density
+        // The bar runs from Play to the right edge.
+        val bar = play.second
+        val centre = 508 * density
         touch(centre - 300f to bar, centre - 100f to bar, centre to bar)
-        // The two times beside the bar are about as wide as each other, so its middle is near the screen's.
         assertThat(places).hasSize(1)
         assertThat(places.single()).isIn(com.google.common.collect.Range.closed(95_000L, 105_000L))
     }
@@ -390,7 +397,7 @@ class TvScreenshotTest {
         }
         page("33-album-numbers", fullScreen = true, route = Screen.Playlist.route) {
             TvDetailLayout("Coastlines", "Nova Reyes · 2026 · 12 songs", "https://art.test/0", {}, emptyList()) {
-                tracks.forEachIndexed { index, track -> item { TvDetailTrack(index + 1, track, {}, durationMs = 214_000L) } }
+                tracks.forEach { track -> item { TvDetailTrack(track, {}) } }
             }
         }
         page("34-identify-listening", route = "tv_explore") { TvRecognitionLayout("Listening…", true, null, null, null, {}, {}, null, null) }
@@ -490,12 +497,12 @@ class TvScreenshotTest {
             isSynced = true,
         )
         show(light) {
-            TvFocusScope(fullScreen = true) {
+            TvShell(Screen.MainShell.route, tracks[0], true, false, { opened += it }) { TvFocusScope(fullScreen = true) {
                 TvPlayerLayout(state, progress, liked = true, panel = panel, notice = null, onSeek = {}, onControl = {}) { shown ->
                     if (shown == TvPanel.QUEUE) TvPlayerQueue(state, mockk<MusicPlayer>(relaxed = true))
                     else TvLyricsList(lyrics, progress, 0L, 1f, false, LyricsStyle.WAVE.toThemeSpec(), null, null, large = shown == TvPanel.LYRICS_FULL) {}
                 }
-            }
+            } }
         }
         save(name)
     }
@@ -525,12 +532,12 @@ class TvScreenshotTest {
             mode = AccentMode.MANUAL, accentColorHex = "#C9FB00", isLastWaveTheme = true,
         )
         activity.setContent {
-            LastWaveTheme(theme) {
+            CompositionLocalProvider(LocalTvArtistPhotos provides { "https://art.test/photo" }) { LastWaveTheme(theme) {
                 MaterialTheme(tvColors(MaterialTheme.colorScheme), MaterialTheme.shapes, tvTypography()) {
                     val input = LocalInputModeManager.current
                     Surface(Modifier.fillMaxSize().onFocusChanged { focusLog += "${android.os.SystemClock.uptimeMillis()} ${it.hasFocus} ${input.inputMode}" }, color = MaterialTheme.colorScheme.background, content = content)
                 }
-            }
+            } }
         }
         idle(1_500)
     }

@@ -1,5 +1,13 @@
 package com.lastwave.app.tv
 
+import coil.compose.AsyncImage
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.AddCircleOutline
 import android.text.format.DateFormat
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.animation.Crossfade
@@ -19,8 +27,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
-import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Lyrics
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.Pause
@@ -47,7 +53,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
@@ -83,7 +88,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 internal enum class TvPanel { LYRICS, QUEUE, LYRICS_FULL }
-internal enum class TvControl { LIKE, SHUFFLE, PREVIOUS, PLAY, NEXT, REPEAT, LYRICS, QUEUE, MORE, RETRY }
+internal enum class TvControl { LIKE, SHUFFLE, PREVIOUS, PLAY, NEXT, REPEAT, LYRICS, QUEUE, ABOUT, DARK, MORE, RETRY }
 
 private const val CONTROLS_HIDE_MS = 7_000L
 private const val LYRICS_HIDE_MS = 4_000L
@@ -94,7 +99,7 @@ private const val SEEK_REPEAT_MS = 200L
 private const val SEEK_PAUSE_MS = 350L
 
 /** The seek bar and the buttons, with the space around them. */
-private val CONTROLS_HEIGHT = 170.dp
+private val CONTROLS_HEIGHT = 137.dp
 
 /** What the next press of the Lyrics button shows: beside the cover, then the whole screen, then nothing. */
 internal fun tvNextLyrics(shown: TvPanel?): TvPanel? = when (shown) {
@@ -168,7 +173,7 @@ internal fun rememberTvAutoHide(active: Boolean, hideMs: Long = CONTROLS_HIDE_MS
     return state
 }
 
-/** The full-screen player: cover and song on the left, lyrics or queue beside it, controls below. */
+/** The full-screen player: the artist's photo, the song in the corner, controls below; or the cover with lyrics or the queue beside it. */
 @Composable
 internal fun TvPlayerLayout(
     state: MusicPlayerState,
@@ -183,6 +188,8 @@ internal fun TvPlayerLayout(
     val track = state.current
     val colors = MaterialTheme.colorScheme
     val cover = rememberTvCover(track)
+    val photo = rememberTvArtistPhoto(track?.artist)
+    val menu = LocalTvMenu.current
     val play = remember { FocusRequester() }
     val lyricsButton = remember { FocusRequester() }
     val queueButton = remember { FocusRequester() }
@@ -196,6 +203,12 @@ internal fun TvPlayerLayout(
     val mayHide = track != null && state.error == null && (controlsFocused || touch)
     val autoHide = rememberTvAutoHide(playing && mayHide, if (full) LYRICS_HIDE_MS else CONTROLS_HIDE_MS, PAUSED_HIDE_MS.takeIf { mayHide })
     val hidden = track != null && (!autoHide.visible || (full && lyricsFocused && !touch))
+    val source = state.sourceLabel.takeUnless { track == null || it == "LastWave" }?.let(::tvSource).orEmpty()
+    SideEffect { menu.source = source; menu.hidden = hidden || full }
+    DisposableEffect(menu) { onDispose { menu.source = null; menu.hidden = false } }
+    // The night button: only a hint of the picture is left until the next key press.
+    var night by remember { mutableStateOf(false) }
+    LaunchedEffect(autoHide.visible) { if (autoHide.visible) night = false }
     // Quick skips and short stalls are not worth a word.
     var buffering by remember { mutableStateOf(false) }
     LaunchedEffect(state.isBuffering, track?.title) {
@@ -218,7 +231,7 @@ internal fun TvPlayerLayout(
     val fade = tween<Float>(if (hidden) 900 else 180, easing = LinearEasing)
     val ambient = animateFloatAsState(if (hidden) 1f else 0f, fade, label = "tvAmbient")
     // Paused for long: the picture stays, but dimmer.
-    val calm = animateFloatAsState(if (!autoHide.visible && !playing) 0.5f else 0f, fade, label = "tvCalm")
+    val calm = animateFloatAsState(if (autoHide.visible) 0f else if (night) 0.85f else if (!playing) 0.5f else 0f, fade, label = "tvCalm")
     val inAmbient by remember { derivedStateOf { ambient.value > 0f } }
     var minutes by remember { mutableIntStateOf(0) }
     LaunchedEffect(hidden) { while (hidden) { delay(SHIFT_EVERY_MS); withFrameNanos { }; minutes++ } }
@@ -226,7 +239,25 @@ internal fun TvPlayerLayout(
     Box(
         Modifier.fillMaxSize().onPreviewKeyEvent(autoHide::onKey).tvTouchWakes(autoHide, hidden),
     ) {
-        TvBackdrop(cover, strength = 0.75f, drift = playing, ambient = true)
+        TvBackdrop(cover, strength = 0.75f, drift = playing && photo == null, ambient = true)
+        val foot = remember(colors.background) { Brush.verticalGradient(0.45f to Color.Transparent, 1f to colors.background.copy(alpha = 0.85f)) }
+        // With the controls gone the photo shines. Lyrics and the queue need a calmer ground, and full-screen lyrics have the page to themselves.
+        Crossfade(photo.takeIf { !full }, animationSpec = tween(900), label = "tvPhoto") { shown ->
+            if (shown != null) AsyncImage(
+                shown, contentDescription = null, contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize().drawWithContent {
+                    drawContent()
+                    drawRect(colors.background, alpha = if (panel == null) 0.4f * (1f - ambient.value) else 0.75f)
+                    drawRect(foot)
+                }.graphicsLayer {
+                    // Slightly larger than the screen, so its edges stay out of sight while it moves.
+                    scaleX = 1.04f
+                    scaleY = 1.04f
+                    translationX = shift.value.x * 8.dp.toPx()
+                    translationY = shift.value.y * 8.dp.toPx()
+                },
+            )
+        }
         if (track == null) {
             val back = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
             Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -238,24 +269,10 @@ internal fun TvPlayerLayout(
             }
             return@Box
         }
-        val source = state.sourceLabel
-        if (panel == null && source.isNotBlank() && source != "LastWave") Column(
-            Modifier.padding(start = if (touch) 64.dp else 56.dp, end = 56.dp, top = 32.dp).graphicsLayer { alpha = 1f - tvPhase(ambient.value, 0f, 0.4f) },
-        ) {
-            Text("Lecture à partir de", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant, maxLines = 1)
-            Text(tvSource(source), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
         // With the controls gone the music takes the whole screen. It moves only once they have faded.
         Crossfade(panel, Modifier.fillMaxSize().graphicsLayer {
             val settled = FastOutSlowInEasing.transform(tvPhase(ambient.value, 0.4f, 1f))
-            if (panel == null) {
-                val grown = 1f + 0.08f * settled
-                scaleX = grown
-                scaleY = grown
-                // Grows from where the cover's left edge is, so it stays inside the TV's edges.
-                transformOrigin = TransformOrigin(56f / 960f, 0.6f)
-            }
-            val down = when (panel) { null -> 56.dp; TvPanel.LYRICS_FULL -> 0.dp; else -> 36.dp }
+            val down = when (panel) { null -> CONTROLS_HEIGHT - 48.dp; TvPanel.LYRICS_FULL -> 0.dp; else -> 36.dp }
             translationX = settled * shift.value.x * 8.dp.toPx()
             translationY = settled * (down.toPx() + shift.value.y * 8.dp.toPx())
         }, tween(220), label = "tvPanel") { shown ->
@@ -266,17 +283,18 @@ internal fun TvPlayerLayout(
                 }
                 TvPlayerLyricsSide(play, { lyricsFocused = it }, Modifier.fillMaxSize().padding(top = 8.dp)) { panelContent(shown) }
             } else Row(
-                Modifier.fillMaxSize().padding(start = 56.dp, end = 56.dp, top = 32.dp, bottom = CONTROLS_HEIGHT),
-                horizontalArrangement = Arrangement.spacedBy(if (shown == null) 32.dp else 48.dp),
+                Modifier.fillMaxSize().padding(start = 48.dp, end = 48.dp, top = 88.dp, bottom = CONTROLS_HEIGHT),
+                horizontalArrangement = Arrangement.spacedBy(if (shown == null) 16.dp else 48.dp),
                 // Alone, the cover and the names rest on the seek bar.
                 verticalAlignment = if (shown == null) Alignment.Bottom else Alignment.CenterVertically,
             ) {
                 if (shown == null) {
-                    TvPlayerCover(cover, Modifier.size(240.dp), RoundedCornerShape(8.dp), sizePx = 800)
-                    TvPlayerTitles(state, notice, buffering, large = true, Modifier.weight(1f), alwaysStatus = false)
+                    TvPlayerCover(cover, Modifier.size(116.dp), RoundedCornerShape(4.dp), sizePx = 320)
+                    // Leaves room for the buttons at the right.
+                    TvPlayerTitles(state, notice, buffering, large = true, Modifier.weight(1f).padding(end = 220.dp), alwaysStatus = false)
                 } else {
                     Column(Modifier.width(280.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                        TvPlayerCover(cover, Modifier.size(220.dp), RoundedCornerShape(8.dp), sizePx = 800)
+                        TvPlayerCover(cover, Modifier.size(190.dp), RoundedCornerShape(8.dp), sizePx = 640)
                         TvPlayerTitles(state, notice, buffering, large = false, Modifier.fillMaxWidth())
                     }
                     if (shown == TvPanel.LYRICS) TvPlayerLyricsSide(play, {}, Modifier.weight(1f).fillMaxHeight()) { panelContent(shown) }
@@ -284,7 +302,7 @@ internal fun TvPlayerLayout(
                 }
             }
         }
-        if (inAmbient) TvAmbientInfo(state, full, Modifier.align(if (full) Alignment.TopCenter else Alignment.BottomCenter).graphicsLayer {
+        if (inAmbient) TvAmbientInfo(state, panel == TvPanel.LYRICS || panel == TvPanel.QUEUE, Modifier.align(if (full) Alignment.TopCenter else Alignment.BottomCenter).graphicsLayer {
             alpha = tvPhase(ambient.value, 0.6f, 1f)
             translationX = shift.value.x * 8.dp.toPx()
             translationY = shift.value.y * 8.dp.toPx()
@@ -296,16 +314,17 @@ internal fun TvPlayerLayout(
                 .background(Brush.verticalGradient(0f to Color.Transparent, 0.4f to colors.background)),
         )
         Column(
-            Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(start = 56.dp, end = 56.dp, bottom = 24.dp).then(controlsAlpha)
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(start = 48.dp, end = 48.dp, bottom = 27.dp).then(controlsAlpha)
                 // A group, so the remote moves from button to button and not to the full-screen lyrics behind them.
                 .onFocusChanged { controlsFocused = it.hasFocus }.focusGroup(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            TvSeekBar(progress, "${state.currentIndex}|${track.title}|${track.artist}", onSeek)
-            TvPlayerControls(state, liked, panel, buffering, play, lyricsButton, queueButton, onControl)
+            TvPlayerControls(state, liked, panel, buffering, play, lyricsButton, queueButton, {
+                if (it == TvControl.DARK) { night = true; autoHide.visible = false } else onControl(it)
+            }) { TvSeekBar(progress, "${state.currentIndex}|${track.title}|${track.artist}", onSeek, Modifier.weight(1f)) }
         }
-        if (touch) TvBackButton(48.dp, Modifier.padding(start = 4.dp, top = 28.dp).then(controlsAlpha))
+        // Elsewhere the menu has one.
+        if (touch && full) TvBackButton(48.dp, Modifier.padding(start = 4.dp, top = 28.dp).then(controlsAlpha))
         Box(Modifier.fillMaxSize().drawBehind { if (calm.value > 0f) drawRect(Color.Black, alpha = calm.value) })
     }
 }
@@ -322,9 +341,9 @@ private fun TvPlayerLyricsSide(play: FocusRequester, onFocus: (Boolean) -> Unit,
 private fun TvPlayerCover(cover: String?, modifier: Modifier, shape: RoundedCornerShape, sizePx: Int) =
     Crossfade(cover, animationSpec = tween(400), label = "tvCover") { TvArtwork(it, modifier, shape, sizePx) }
 
-/** What is worth reading from across the room: the time and the next song. Over full-screen lyrics, only the time. */
+/** What is worth reading from across the room: the time, and [withNext] the next song. */
 @Composable
-private fun TvAmbientInfo(state: MusicPlayerState, full: Boolean, modifier: Modifier) {
+private fun TvAmbientInfo(state: MusicPlayerState, withNext: Boolean, modifier: Modifier) {
     val colors = MaterialTheme.colorScheme
     val context = LocalContext.current
     val clock by produceState("") {
@@ -334,7 +353,7 @@ private fun TvAmbientInfo(state: MusicPlayerState, full: Boolean, modifier: Modi
         }
     }
     // Shuffle and repeat-one pick the next song elsewhere, so it is only named when the queue decides.
-    val next = if (full || state.shuffleEnabled || state.repeatMode == Player.REPEAT_MODE_ONE) null else state.queue.getOrNull(state.currentIndex + 1)
+    val next = if (!withNext || state.shuffleEnabled || state.repeatMode == Player.REPEAT_MODE_ONE) null else state.queue.getOrNull(state.currentIndex + 1)
     Row(modifier.fillMaxWidth().padding(horizontal = 56.dp, vertical = 36.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(
             if (next == null) "" else "Ensuite : ${next.title} · ${next.artist}", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium,
@@ -363,13 +382,12 @@ private fun TvPlayerTitles(
         else -> tvSource(state.sourceLabel)
     }
     Crossfade(track.title to track.artist, modifier, tween(300), label = "tvTitles") { (title, artist) ->
-        // Leaves room for the time bubble that rises from the seek bar.
-        Column(Modifier.padding(bottom = if (large) 24.dp else 0.dp), verticalArrangement = Arrangement.spacedBy(if (large) 8.dp else 2.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
-                title, style = if (large) type.displayMedium else type.titleLarge, fontWeight = FontWeight.Bold,
+                title, style = if (large) type.headlineLarge else type.titleLarge, fontWeight = FontWeight.Bold,
                 maxLines = if (large) 2 else 1, overflow = TextOverflow.Ellipsis, color = colors.onSurface,
             )
-            Text(artist, style = if (large) type.titleLarge else type.titleMedium, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(artist, style = type.titleMedium, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (status != null) Text(
                 status, style = type.labelSmall, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 color = if (state.error != null) colors.error else colors.onSurfaceVariant,
@@ -389,10 +407,10 @@ private fun TvPlayerControls(
     lyrics: FocusRequester,
     queue: FocusRequester,
     onControl: (TvControl) -> Unit,
+    seekBar: @Composable RowScope.() -> Unit,
 ) {
-    var hint by remember { mutableStateOf<TvControl?>(null) }
     val labels = mapOf(
-        TvControl.LIKE to if (liked) "Ne plus aimer" else "J'aime",
+        TvControl.LIKE to if (liked) "Enregistré" else "Sauvegarder",
         TvControl.SHUFFLE to "Aléatoire : ${enabled(state.shuffleEnabled).lowercase()}",
         TvControl.PREVIOUS to "Précédent",
         TvControl.PLAY to if (state.isPlaying) "Pause" else "Lire",
@@ -403,43 +421,62 @@ private fun TvPlayerControls(
             else -> "désactivé"
         },
         TvControl.LYRICS to when (panel) {
-            TvPanel.LYRICS -> "Paroles en plein écran"
-            TvPanel.LYRICS_FULL -> "Masquer les paroles"
+            TvPanel.LYRICS -> "Plein écran"
+            TvPanel.LYRICS_FULL -> "Masquer"
             else -> "Paroles"
         },
         TvControl.QUEUE to "File d'attente",
+        TvControl.ABOUT to "À propos",
+        TvControl.DARK to "Mode sombre",
         TvControl.MORE to "Plus",
         TvControl.RETRY to "Réessayer",
     )
     @Composable
-    fun control(id: TvControl, icon: ImageVector, on: Boolean = false, modifier: Modifier = Modifier, main: Boolean = false) = TvIconButton(
-        icon, labels.getValue(id), { onControl(id) },
-        modifier.onFocusChanged { if (it.isFocused) hint = id else if (hint == id) hint = null },
-        size = if (main) 64.dp else 52.dp, selected = on, main = main,
-    )
-    Box(Modifier.fillMaxWidth().focusProperties { down = FocusRequester.Cancel }) {
-        Row(Modifier.align(Alignment.CenterStart), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            control(TvControl.LIKE, if (liked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, liked)
-        }
-        Row(Modifier.align(Alignment.Center), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            control(TvControl.SHUFFLE, Icons.Rounded.Shuffle, state.shuffleEnabled)
-            control(TvControl.PREVIOUS, Icons.Rounded.SkipPrevious)
-            Box(contentAlignment = Alignment.Center) {
-                val failed = state.error != null
-                val icon = if (failed) Icons.Rounded.Refresh else if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow
-                control(if (failed) TvControl.RETRY else TvControl.PLAY, icon, modifier = Modifier.focusRequester(play), main = true)
-                if (buffering) CircularProgressIndicator(Modifier.size(76.dp), strokeWidth = 3.dp)
-            }
-            control(TvControl.NEXT, Icons.Rounded.SkipNext)
-            control(TvControl.REPEAT, if (state.repeatMode == Player.REPEAT_MODE_ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat, state.repeatMode != Player.REPEAT_MODE_OFF)
-        }
-        Row(Modifier.align(Alignment.CenterEnd), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            control(TvControl.LYRICS, Icons.Rounded.Lyrics, panel == TvPanel.LYRICS || panel == TvPanel.LYRICS_FULL, Modifier.focusRequester(lyrics))
-            control(TvControl.QUEUE, Icons.AutoMirrored.Rounded.QueueMusic, panel == TvPanel.QUEUE, Modifier.focusRequester(queue))
-            control(TvControl.MORE, Icons.Rounded.MoreHoriz)
+    fun control(id: TvControl, icon: ImageVector, on: Boolean = false) =
+        TvIconButton(icon, labels.getValue(id), { onControl(id) }, size = 40.dp, selected = on, filled = true)
+    @Composable
+    fun pill(id: TvControl, icon: ImageVector, on: Boolean = false, modifier: Modifier = Modifier) = TvAction(
+        id.name, { onControl(id) }, modifier.height(40.dp), shape = RoundedCornerShape(20.dp),
+        contentColor = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+    ) {
+        Row(Modifier.fillMaxHeight().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
+            Text(labels.getValue(id), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, maxLines = 1)
         }
     }
-    Text(hint?.let(labels::getValue).orEmpty(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+    val save = if (liked) Icons.Rounded.CheckCircle else Icons.Rounded.AddCircleOutline
+    // Beside lyrics or the queue there is no room above the bar, so these two join the buttons below it.
+    if (panel == null) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End)) {
+        pill(TvControl.LIKE, save, liked)
+        control(TvControl.MORE, Icons.Rounded.MoreHoriz)
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Box(contentAlignment = Alignment.Center) {
+            val failed = state.error != null
+            val id = if (failed) TvControl.RETRY else TvControl.PLAY
+            val icon = if (failed) Icons.Rounded.Refresh else if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow
+            TvIconButton(icon, labels.getValue(id), { onControl(id) }, Modifier.focusRequester(play), size = 44.dp, main = true)
+            if (buffering) CircularProgressIndicator(Modifier.size(54.dp), strokeWidth = 3.dp)
+        }
+        seekBar()
+    }
+    Row(Modifier.fillMaxWidth().focusProperties { down = FocusRequester.Cancel }, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        control(TvControl.PREVIOUS, Icons.Rounded.SkipPrevious)
+        control(TvControl.NEXT, Icons.Rounded.SkipNext)
+        control(TvControl.SHUFFLE, Icons.Rounded.Shuffle, state.shuffleEnabled)
+        control(TvControl.REPEAT, if (state.repeatMode == Player.REPEAT_MODE_ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat, state.repeatMode != Player.REPEAT_MODE_OFF)
+        if (panel != null) {
+            control(TvControl.LIKE, save, liked)
+            control(TvControl.MORE, Icons.Rounded.MoreHoriz)
+        }
+        Spacer(Modifier.weight(1f))
+        pill(TvControl.LYRICS, Icons.Rounded.Lyrics, panel == TvPanel.LYRICS || panel == TvPanel.LYRICS_FULL, Modifier.focusRequester(lyrics))
+        pill(TvControl.QUEUE, Icons.AutoMirrored.Rounded.QueueMusic, panel == TvPanel.QUEUE, Modifier.focusRequester(queue))
+        if (panel == null) {
+            pill(TvControl.ABOUT, Icons.Rounded.Person)
+            pill(TvControl.DARK, Icons.Rounded.DarkMode)
+        }
+    }
 }
 
 /** One song's seeking. A new song gets a new one, so a place chosen in the last song never reaches it. */
@@ -506,7 +543,7 @@ private class TvSeek(private val scope: CoroutineScope) {
 
 /** Left and right move ten seconds, and further the longer the key is held. A finger taps or drags to a place. */
 @Composable
-private fun TvSeekBar(progress: StateFlow<PlaybackProgressState>, song: String, onSeek: (Long) -> Unit) {
+private fun TvSeekBar(progress: StateFlow<PlaybackProgressState>, song: String, onSeek: (Long) -> Unit, modifier: Modifier) {
     val current = progress.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val seek = remember(song) { TvSeek(scope) }
@@ -518,9 +555,10 @@ private fun TvSeekBar(progress: StateFlow<PlaybackProgressState>, song: String, 
     val duration by remember { derivedStateOf { current.value.durationMs } }
     val seconds by remember(seek) { derivedStateOf { (seek.target ?: current.value.positionMs) / 1_000L * 1_000L } }
     val length = if (duration > 0L) tvTime(duration) else "-:--"
+    val left = if (duration > 0L) "-" + tvTime(duration - seconds) else length
     fun played() = if (duration > 0L) ((seek.target ?: current.value.positionMs).toFloat() / duration).coerceIn(0f, 1f) else 0f
-    Row(
-        Modifier.fillMaxWidth().height(36.dp)
+    Box(
+        modifier.height(54.dp)
             .onFocusChanged {
                 focused = it.isFocused
                 if (!it.isFocused) seek.release(onSeek)
@@ -528,12 +566,10 @@ private fun TvSeekBar(progress: StateFlow<PlaybackProgressState>, song: String, 
             .onKeyEvent { seek.onKey(it, progress.value, onSeek) }
             .focusable()
             .semantics { contentDescription = "Position, ${tvTime(seconds)} sur $length" },
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text(tvTime(seconds), style = type.labelSmall, color = if (focused) colors.onSurface else colors.onSurfaceVariant)
+        // As high as the play button beside it, so the bar runs from its middle.
         Box(
-            Modifier.weight(1f).fillMaxHeight().tvTouchSlide({ seek.release(onSeek) }) { seek.onTouch(it, duration) },
+            Modifier.fillMaxWidth().height(44.dp).tvTouchSlide({ seek.release(onSeek) }) { seek.onTouch(it, duration) },
             contentAlignment = Alignment.Center,
         ) {
             val active = focused || seek.target != null
@@ -557,7 +593,10 @@ private fun TvSeekBar(progress: StateFlow<PlaybackProgressState>, song: String, 
                 style = type.titleMedium, fontWeight = FontWeight.Bold, color = colors.inverseOnSurface, maxLines = 1,
             )
         }
-        Text(length, style = type.labelSmall, color = colors.onSurfaceVariant)
+        Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(tvTime(seconds), style = type.labelSmall, color = if (focused) colors.onSurface else colors.onSurfaceVariant)
+            Text(left, style = type.labelSmall, color = colors.onSurfaceVariant)
+        }
     }
 }
 

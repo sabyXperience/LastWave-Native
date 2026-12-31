@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -16,19 +17,24 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.lastwave.app.playback.PlayableTrack
 
 internal data class TvPageAction(val label: String, val icon: ImageVector, val onClick: () -> Unit)
 
-/** An album, artist or playlist: its cover and Play stay on the left while the songs scroll on the right. */
+/** An album, artist or playlist: its cover and Play stay on the left while the songs scroll on the right, over the artist's [photo]. */
 @Composable
 internal fun TvDetailLayout(
     title: String,
@@ -39,33 +45,39 @@ internal fun TvDetailLayout(
     about: String? = null,
     round: Boolean = false,
     kind: String? = null,
+    photo: String? = null,
     content: LazyListScope.() -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
     val type = MaterialTheme.typography
     var hint by remember { mutableStateOf<String?>(null) }
     var reading by remember { mutableStateOf(false) }
-    TvBackdrop(artworkUrl, strength = 0.7f, fadeAt = 0.8f)
-    // The list starts 8 dp higher, which is the space around a song's cover, so both covers are level.
-    Row(Modifier.fillMaxSize().padding(start = 48.dp, end = 48.dp, top = 80.dp), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
-        Column(Modifier.width(264.dp).fillMaxHeight().padding(top = 8.dp, bottom = 20.dp).focusRestorer().focusGroup()) {
-            TvArtwork(artworkUrl, Modifier.size(156.dp), if (round) CircleShape else RoundedCornerShape(8.dp), sizePx = 640)
+    val play = remember { FocusRequester() }
+    val list = rememberLazyListState()
+    TvBackdrop(artworkUrl, strength = 0.85f)
+    Box(Modifier.fillMaxSize()) { TvHeroPicture(photo, Modifier.align(Alignment.TopEnd).size(width = 660.dp, height = 420.dp), strength = 0.5f) }
+    Row(Modifier.fillMaxSize().padding(start = 48.dp, end = 48.dp, top = 80.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+        Column(Modifier.width(232.dp).fillMaxHeight().padding(top = 8.dp, bottom = 27.dp).focusRestorer(play).focusGroup(), verticalArrangement = Arrangement.Center) {
+            TvArtwork(artworkUrl, Modifier.align(Alignment.CenterHorizontally).size(150.dp), if (round) CircleShape else RoundedCornerShape(6.dp), sizePx = 320)
             Spacer(Modifier.height(14.dp))
-            if (kind != null) Text(kind, style = type.labelSmall, fontWeight = FontWeight.SemiBold, maxLines = 1)
-            Text(title, style = type.headlineMedium, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (!subtitle.isNullOrBlank()) Text(subtitle, Modifier.padding(top = 2.dp), style = type.bodySmall, color = colors.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            TvButton("Lire", onPlay, Modifier.padding(top = 14.dp).fillMaxWidth(), Icons.Rounded.PlayArrow, selected = true, green = true)
-            Row(Modifier.padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                actions.forEach { action ->
+            Text(title, style = type.titleLarge, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(
+                listOfNotNull(kind, subtitle?.takeIf(String::isNotBlank)).joinToString(" • "), Modifier.padding(top = 4.dp),
+                style = type.labelSmall, color = colors.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            )
+            Row(Modifier.padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                (actions + TvPageAction("Lire", Icons.Rounded.PlayArrow, onPlay)).forEachIndexed { index, action ->
+                    val main = index == actions.size
+                    if (main) Spacer(Modifier.weight(1f))
                     TvIconButton(
                         action.icon, action.label, action.onClick,
-                        Modifier.onFocusChanged { if (it.isFocused) hint = action.label else if (hint == action.label) hint = null },
-                        size = 44.dp, filled = true,
+                        (if (main) Modifier.focusRequester(play) else Modifier).onFocusChanged { if (it.isFocused) hint = action.label else if (hint == action.label) hint = null },
+                        size = if (main) 52.dp else 38.dp, filled = true, main = main, green = main,
                     )
                 }
-                // Beside the buttons, so naming the focused one moves nothing.
-                hint?.let { Text(it, style = type.labelSmall, color = colors.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis) }
             }
+            // Its line is always there, so naming the focused button moves nothing.
+            Text(hint.orEmpty(), Modifier.padding(top = 6.dp), style = type.labelSmall, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (!about.isNullOrBlank()) {
                 TvAction(
                     // The text lines up with the buttons; only its highlight reaches out.
@@ -75,9 +87,17 @@ internal fun TvDetailLayout(
             }
         }
         LazyColumn(
-            Modifier.weight(1f).focusRestorer(), verticalArrangement = Arrangement.spacedBy(2.dp),
+            Modifier.weight(1f).focusRestorer(), list, verticalArrangement = Arrangement.spacedBy(6.dp),
             contentPadding = PaddingValues(start = 4.dp, end = 4.dp, top = 1.dp, bottom = 40.dp), content = content,
         )
+        Box(Modifier.width(3.dp).padding(vertical = 27.dp).fillMaxHeight().drawBehind {
+            val total = list.layoutInfo.totalItemsCount
+            val visible = list.layoutInfo.visibleItemsInfo.size
+            if (visible == 0 || visible >= total) return@drawBehind
+            val bar = (size.height * visible / total).coerceAtLeast(24.dp.toPx())
+            val top = (size.height - bar) * (list.firstVisibleItemIndex.toFloat() / (total - visible)).coerceAtMost(1f)
+            drawRoundRect(colors.onSurface.copy(alpha = 0.6f), Offset(0f, top), Size(size.width, bar), CornerRadius(size.width / 2))
+        })
     }
     if (reading && about != null) TvPlayerDialog(title, { reading = false }) {
         items(tvParagraphs(about)) { part ->
@@ -89,20 +109,10 @@ internal fun TvDetailLayout(
     }
 }
 
-/** A song of an album, artist or playlist: its number, the song, and its length. */
+/** A song of an album, artist or playlist. */
 @Composable
-internal fun TvDetailTrack(number: Int, track: PlayableTrack, onClick: () -> Unit, onHold: (() -> Unit)? = null, durationMs: Long? = track.durationMs) {
-    val quiet = MaterialTheme.colorScheme.onSurfaceVariant
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("$number", Modifier.widthIn(min = 28.dp), style = MaterialTheme.typography.bodySmall, color = quiet, textAlign = TextAlign.End, maxLines = 1)
-        TvTrackRow(
-            track.title, track.artist, track.artworkUrl, onClick, Modifier.weight(1f), track, onHold,
-            trailing = if (durationMs == null || durationMs <= 0L) null else ({
-                Text(tvTime(durationMs), Modifier.widthIn(min = 44.dp), style = MaterialTheme.typography.bodySmall, color = quiet, textAlign = TextAlign.End, maxLines = 1)
-            }),
-        )
-    }
-}
+internal fun TvDetailTrack(track: PlayableTrack, onClick: () -> Unit, onHold: (() -> Unit)? = null) =
+    TvTrackRow(track.title, track.artist, track.artworkUrl, onClick, track = track, onHold = onHold, cover = 60.dp)
 
 /** Cuts a long text into pieces short enough to be read one after another with the arrow keys. */
 internal fun tvParagraphs(text: String, limit: Int = 300): List<String> = text.lines().map(String::trim).filter(String::isNotEmpty).flatMap { paragraph ->
