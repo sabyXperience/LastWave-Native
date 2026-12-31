@@ -333,13 +333,15 @@ internal fun TvIconButton(
     size: Dp = 52.dp,
     selected: Boolean = false,
     filled: Boolean = false,
+    main: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
     TvAction(
         label, onClick, modifier.size(size).semantics { contentDescription = label },
-        shape = CircleShape, focusScale = 1.06f,
-        color = if (filled) colors.surfaceContainerHighest else Color.Transparent,
-        contentColor = if (selected) colors.primary else colors.onSurface,
+        // The main button is always solid, so only its size tells that it has the focus.
+        shape = CircleShape, focusScale = if (main) 1.18f else 1.06f,
+        color = if (main) colors.onSurface else if (filled) colors.surfaceContainerHighest else Color.Transparent,
+        contentColor = if (main) colors.surface else if (selected) colors.primary else colors.onSurface,
     ) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Icon(icon, contentDescription = null, modifier = Modifier.size(size * 0.52f))
@@ -476,6 +478,9 @@ private fun Modifier.tvRing(color: Color, round: Boolean): Modifier = drawBehind
     )
 }
 
+/** Prepares a song the viewer has stopped on, so it starts sooner on OK. */
+internal val LocalTvWarm = staticCompositionLocalOf<(PlayableTrack) -> Unit> { {} }
+
 /** A song or list row. With [track] set, holding OK opens that song's options. */
 @Composable
 fun TvTrackRow(
@@ -500,6 +505,10 @@ fun TvTrackRow(
             color = Color.Transparent, focusedColor = colors.surfaceContainerHighest,
             focusedContentColor = colors.onSurface, focusedBorder = colors.onSurface,
         ) { focused ->
+            if (focused && track != null) {
+                val warm = LocalTvWarm.current
+                LaunchedEffect(track.title, track.artist) { warm(track) }
+            }
             Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 TvArtwork(artworkUrl, Modifier.size(48.dp), RoundedCornerShape(4.dp), sizePx = 128)
                 Column(Modifier.weight(1f)) {

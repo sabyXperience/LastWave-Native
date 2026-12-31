@@ -78,6 +78,7 @@ fun TvPlaylistDetailScreen(playlistId: Long, onNavigate: (String) -> Unit, viewM
         title = playlist.title,
         subtitle = "${playlist.remoteTrackCount ?: playlist.tracks.size} titres",
         artworkUrl = playlist.tvCover(),
+        kind = "Playlist",
         onPlay = { play(0) },
         actions = listOf(
             TvPageAction("Aléatoire", Icons.Rounded.Shuffle) { play(0, true) },
@@ -155,6 +156,7 @@ fun TvFeedPlaylistScreen(playlistId: String, onNavigate: (String) -> Unit, viewM
                 title = playlist.title,
                 subtitle = listOfNotNull(playlist.author?.takeIf(String::isNotBlank), "${maxOf(playlist.trackCount, playlist.tracks.size)} titres").joinToString(" · "),
                 artworkUrl = playlist.artworkUrl ?: playlist.tracks.firstOrNull()?.artworkUrl,
+                kind = "Playlist",
                 onPlay = { viewModel.playFrom(0); onNavigate(TV_PLAYER_ROUTE) },
                 actions = listOf(
                     TvPageAction("Aléatoire", Icons.Rounded.Shuffle) { viewModel.shuffle(); onNavigate(TV_PLAYER_ROUTE) },

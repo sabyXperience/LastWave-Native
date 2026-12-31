@@ -27,8 +27,10 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -51,6 +53,9 @@ import com.lastwave.app.playback.PlayableTrack
 import com.lastwave.app.ui.navigation.Screen
 
 internal const val TV_PLAYER_ROUTE = "tv_player"
+
+/** The black strip at the left edge that holds the menu's icons. */
+private val TvStripWidth = 84.dp
 
 private data class TvMenuItem(val label: String, val icon: ImageVector, val route: String)
 
@@ -103,13 +108,18 @@ internal fun TvShell(
         }
         if (!showMenu) return@Box
         val memory = remember { TvFocusMemory() }
+        val strip = if (colors.background.luminance() < 0.5f) Color.Black else colors.surfaceContainerLowest
         Box(Modifier.fillMaxSize().drawWithCache {
             // Solid behind the names, a soft edge after them, and the rest of the page dimmed.
             val shade = Brush.horizontalGradient(
-                0f to colors.background, 0.55f to colors.background, 0.8f to colors.background.copy(alpha = 0.72f), 1f to colors.background.copy(alpha = 0.5f),
+                0f to strip, 0.55f to strip, 0.8f to strip.copy(alpha = 0.72f), 1f to strip.copy(alpha = 0.5f),
                 endX = 500.dp.toPx(),
             )
-            onDrawBehind { if (open.value > 0f) drawRect(shade, alpha = open.value) }
+            val edge = Size(TvStripWidth.toPx(), size.height)
+            onDrawBehind {
+                drawRect(strip, size = edge)
+                if (open.value > 0f) drawRect(shade, alpha = open.value)
+            }
         })
         CompositionLocalProvider(LocalTvMenu provides menu, LocalTvFocusMemory provides memory) { Column(
             Modifier.layout { measurable, limits ->
@@ -192,7 +202,7 @@ private fun TvMenuButton(
     TvAction(
         label, onClick, modifier.fillMaxWidth().height(52.dp).semantics { contentDescription = description },
         shape = RoundedCornerShape(26.dp), focusScale = 1f,
-        color = if (selected) colors.primaryContainer else Color.Transparent,
+        color = Color.Transparent,
         contentColor = if (selected) colors.onSurface else colors.onSurfaceVariant,
     ) {
         Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {

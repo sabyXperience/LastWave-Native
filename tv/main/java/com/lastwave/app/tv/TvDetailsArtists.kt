@@ -51,6 +51,7 @@ fun TvArtistDetailScreen(
                 ),
                 about = artist.bio,
                 round = true,
+                kind = "Artiste",
             ) {
                 if (artist.topSongs.isNotEmpty()) item(key = "songs") { TvHeading("Titres populaires") }
                 itemsIndexed(artist.topSongs, key = { index, _ -> index }, contentType = { _, _ -> "track" }) { index, song ->
@@ -108,6 +109,7 @@ fun TvAlbumDetailScreen(
                     else TvPageAction(if (saveState.isSaving) "Enregistrement…" else "Ajouter à la bibliothèque", Icons.Rounded.LibraryAdd, viewModel::saveToLibrary),
                 ),
                 about = album.description,
+                kind = "Album",
             ) {
                 saveState.saveError?.let { error -> item(key = "save_error") { TvMessage(error, viewModel::saveToLibrary) } }
                 if (album.tracks.isEmpty()) item(key = "empty") { TvEmptyPage(Icons.Rounded.MusicOff, "Aucun titre à lire ici") }

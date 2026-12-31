@@ -238,6 +238,13 @@ internal fun TvPlayerLayout(
             }
             return@Box
         }
+        val source = state.sourceLabel
+        if (panel == null && source.isNotBlank() && source != "LastWave") Column(
+            Modifier.padding(start = if (touch) 64.dp else 56.dp, end = 56.dp, top = 32.dp).graphicsLayer { alpha = 1f - tvPhase(ambient.value, 0f, 0.4f) },
+        ) {
+            Text("Lecture à partir de", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant, maxLines = 1)
+            Text(source, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
         // With the controls gone the music takes the whole screen. It moves only once they have faded.
         Crossfade(panel, Modifier.fillMaxSize().graphicsLayer {
             val settled = FastOutSlowInEasing.transform(tvPhase(ambient.value, 0.4f, 1f))
@@ -246,28 +253,30 @@ internal fun TvPlayerLayout(
                 scaleX = grown
                 scaleY = grown
                 // Grows from where the cover's left edge is, so it stays inside the TV's edges.
-                transformOrigin = TransformOrigin(56f / 960f, 0.37f)
+                transformOrigin = TransformOrigin(56f / 960f, 0.6f)
             }
-            val down = when (panel) { null -> 48.dp; TvPanel.LYRICS_FULL -> 0.dp; else -> 36.dp }
+            val down = when (panel) { null -> 56.dp; TvPanel.LYRICS_FULL -> 0.dp; else -> 36.dp }
             translationX = settled * shift.value.x * 8.dp.toPx()
             translationY = settled * (down.toPx() + shift.value.y * 8.dp.toPx())
         }, tween(220), label = "tvPanel") { shown ->
             if (shown == TvPanel.LYRICS_FULL) Column(Modifier.fillMaxSize().padding(start = 56.dp, end = 56.dp, top = 28.dp)) {
                 Row(Modifier.padding(end = 180.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    TvPlayerCover(cover, Modifier.size(60.dp), RoundedCornerShape(10.dp), sizePx = 160)
+                    TvPlayerCover(cover, Modifier.size(60.dp), RoundedCornerShape(4.dp), sizePx = 160)
                     TvPlayerTitles(state, notice, buffering, large = false, Modifier.weight(1f), alwaysStatus = false)
                 }
                 TvPlayerLyricsSide(play, { lyricsFocused = it }, Modifier.fillMaxSize().padding(top = 8.dp)) { panelContent(shown) }
             } else Row(
                 Modifier.fillMaxSize().padding(start = 56.dp, end = 56.dp, top = 32.dp, bottom = CONTROLS_HEIGHT),
-                horizontalArrangement = Arrangement.spacedBy(48.dp), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(if (shown == null) 32.dp else 48.dp),
+                // Alone, the cover and the names rest on the seek bar.
+                verticalAlignment = if (shown == null) Alignment.Bottom else Alignment.CenterVertically,
             ) {
                 if (shown == null) {
-                    TvPlayerCover(cover, Modifier.size(300.dp), RoundedCornerShape(20.dp), sizePx = 800)
-                    TvPlayerTitles(state, notice, buffering, large = true, Modifier.weight(1f).padding(end = 72.dp))
+                    TvPlayerCover(cover, Modifier.size(240.dp), RoundedCornerShape(8.dp), sizePx = 800)
+                    TvPlayerTitles(state, notice, buffering, large = true, Modifier.weight(1f), alwaysStatus = false)
                 } else {
                     Column(Modifier.width(280.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                        TvPlayerCover(cover, Modifier.size(220.dp), RoundedCornerShape(16.dp), sizePx = 800)
+                        TvPlayerCover(cover, Modifier.size(220.dp), RoundedCornerShape(8.dp), sizePx = 800)
                         TvPlayerTitles(state, notice, buffering, large = false, Modifier.fillMaxWidth())
                     }
                     if (shown == TvPanel.LYRICS) TvPlayerLyricsSide(play, {}, Modifier.weight(1f).fillMaxHeight()) { panelContent(shown) }
@@ -353,14 +362,14 @@ private fun TvPlayerTitles(
         format.isNotEmpty() -> format
         else -> state.sourceLabel
     }
-    Crossfade(Triple(track.title, track.artist, track.album), modifier, tween(300), label = "tvTitles") { (title, artist, album) ->
-        Column(verticalArrangement = Arrangement.spacedBy(if (large) 8.dp else 2.dp)) {
+    Crossfade(track.title to track.artist, modifier, tween(300), label = "tvTitles") { (title, artist) ->
+        // Leaves room for the time bubble that rises from the seek bar.
+        Column(Modifier.padding(bottom = if (large) 24.dp else 0.dp), verticalArrangement = Arrangement.spacedBy(if (large) 8.dp else 2.dp)) {
             Text(
-                title, style = if (large) type.displaySmall else type.titleLarge, fontWeight = FontWeight.Bold,
-                maxLines = if (large) 3 else 1, overflow = TextOverflow.Ellipsis, color = colors.onSurface,
+                title, style = if (large) type.displayMedium else type.titleLarge, fontWeight = FontWeight.Bold,
+                maxLines = if (large) 2 else 1, overflow = TextOverflow.Ellipsis, color = colors.onSurface,
             )
             Text(artist, style = if (large) type.titleLarge else type.titleMedium, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (large && !album.isNullOrBlank()) Text(album, style = type.titleMedium, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (status != null) Text(
                 status, style = type.labelSmall, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 color = if (state.error != null) colors.error else colors.onSurfaceVariant,
@@ -406,7 +415,7 @@ private fun TvPlayerControls(
     fun control(id: TvControl, icon: ImageVector, on: Boolean = false, modifier: Modifier = Modifier, main: Boolean = false) = TvIconButton(
         icon, labels.getValue(id), { onControl(id) },
         modifier.onFocusChanged { if (it.isFocused) hint = id else if (hint == id) hint = null },
-        size = if (main) 68.dp else 52.dp, selected = on, filled = main,
+        size = if (main) 64.dp else 52.dp, selected = on, main = main,
     )
     Box(Modifier.fillMaxWidth().focusProperties { down = FocusRequester.Cancel }) {
         Row(Modifier.align(Alignment.CenterStart), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -533,7 +542,7 @@ private fun TvSeekBar(progress: StateFlow<PlaybackProgressState>, song: String, 
                 val top = (size.height - bar) / 2
                 val end = size.width * played()
                 drawRoundRect(colors.onSurface.copy(alpha = 0.22f), Offset(0f, top), Size(size.width, bar), CornerRadius(bar / 2))
-                drawRoundRect(colors.primary, Offset(0f, top), Size(end, bar), CornerRadius(bar / 2))
+                drawRoundRect(if (active) colors.primary else colors.onSurface, Offset(0f, top), Size(end, bar), CornerRadius(bar / 2))
                 if (active) drawCircle(colors.onSurface, 9.dp.toPx(), Offset(end, size.height / 2))
             }
             if (seek.target != null) Text(

@@ -5181,6 +5181,37 @@ class MusicPlayer @Inject constructor(
         }
     }
 
+    /**
+     * Prepares the one song under the TV remote's focus, so pressing OK starts
+     * from a known stream. Unlike [warmLikelyPlays] it also looks up songs that
+     * have no video ID yet, such as those of an imported playlist.
+     */
+    fun warmFocusedTrack(track: PlayableTrack) {
+        searchResultWarmJob?.cancel()
+        if (track.mediaType != MediaType.SONG || track.title.isBlank() || track.playbackUrl != null) return
+        val generation = playRequestGeneration.get()
+        searchResultWarmJob = applicationScope.launch(Dispatchers.IO) {
+            delay(FOCUSED_TRACK_WARM_DWELL_MS)
+            if (!canWarmPlayback(generation)) return@launch
+            val misc = latestPlaybackSettings
+            val quality = selectedStreamingQuality(misc)
+            if ((misc.preferLosslessStreaming || misc.jioSaavnEnabled) && quality != LosslessMusicApi.QUALITY_YOUTUBE &&
+                track.artist.isNotBlank() && (!losslessMusicApi.isCoolingDown || misc.jioSaavnEnabled)
+            ) launch {
+                runCatching {
+                    losslessMusicApi.warmSearch(
+                        track.title, track.artist, track.album, effectiveLosslessQuality(misc, quality),
+                        expectedDurationSeconds = track.durationMs?.takeIf { it > 0 }?.div(1_000)?.toInt(),
+                    )
+                }.onFailure { if (it is CancellationException) throw it }
+            }
+            val identity = track.playbackIdentity()
+            if (identity == null || streamResolver.playback.requested != identity) {
+                resolvePreloadYoutube(track, quality)?.let { warmStreamPrefix(it, generation) }
+            }
+        }
+    }
+
     private var deferredPreload: Pair<Int, PlayableTrack?>? = null
 
     /** Playback was asked for but no audio is advancing yet (initial start or rebuffer). */
@@ -10311,6 +10342,7 @@ class MusicPlayer @Inject constructor(
         /** Top search results warmed per settled result set (each also costs one server plan prep). */
         const val SEARCH_RESULT_WARM_COUNT = 2
         const val SEARCH_RESULT_WARM_DWELL_MS = 500L
+        const val FOCUSED_TRACK_WARM_DWELL_MS = 300L
         /** A first guess at what a seek on the standby takes, so it lands just behind the live position. */
         const val HOT_SWAP_SEEK_LEAD_MS = 200L
         const val HOT_SWAP_SEEK_LEAD_MAX_MS = 3_000L

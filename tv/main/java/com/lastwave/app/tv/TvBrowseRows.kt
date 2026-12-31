@@ -3,6 +3,7 @@
 package com.lastwave.app.tv
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.gestures.BringIntoViewSpec
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.*
@@ -47,8 +48,10 @@ internal data class TvBrowseCard(
     val action: () -> Unit,
 )
 
-/** How a shelf is drawn: square covers, round artists, wide shortcuts, or songs stacked three high. */
-internal enum class TvRowStyle { COVERS, CIRCLES, TILES, SONGS }
+/** How a shelf is drawn: square covers, round artists, wide shortcuts in a row or four abreast, or songs stacked three high. */
+internal enum class TvRowStyle { COVERS, CIRCLES, TILES, GRID, SONGS }
+
+private const val GRID_COLUMNS = 4
 
 /** [edge] is the free space after the last card, for pages whose shelves run to the side of the screen. */
 internal fun LazyListScope.tvBrowseRow(
@@ -74,7 +77,16 @@ private fun TvBrowseRow(title: String, cards: List<TvBrowseCard>, style: TvRowSt
         if (title.isNotBlank()) TvHeading(title)
         // Cards are known by their place: when a shelf reloads, the focus stays where it is.
         CompositionLocalProvider(LocalBringIntoViewSpec provides TvSideways) {
-            if (style == TvRowStyle.SONGS) {
+            if (style == TvRowStyle.GRID) {
+                Column(Modifier.padding(end = edge, top = 6.dp, bottom = 6.dp).focusRestorer().focusGroup(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    cards.chunked(GRID_COLUMNS).forEach { line ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            line.forEach { card -> TvWideTile(card, focus(card).weight(1f).height(60.dp), hold(card), cover = 60.dp) }
+                            repeat(GRID_COLUMNS - line.size) { Spacer(Modifier.weight(1f)) }
+                        }
+                    }
+                }
+            } else if (style == TvRowStyle.SONGS) {
                 val rows = minOf(3, cards.size)
                 LazyHorizontalGrid(
                     GridCells.Fixed(rows), Modifier.tvOutset().height(66.dp * rows + 12.dp).focusRestorer(),
@@ -89,7 +101,7 @@ private fun TvBrowseRow(title: String, cards: List<TvBrowseCard>, style: TvRowSt
                 horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = space,
             ) {
                 items(cards, contentType = { style }) { card ->
-                    if (style == TvRowStyle.TILES) TvWideTile(card, focus(card), hold(card))
+                    if (style == TvRowStyle.TILES) TvWideTile(card, focus(card).width(248.dp).height(68.dp), hold(card))
                     else TvCard(card.title, card.subtitle, card.artwork, card.action, focus(card), style == TvRowStyle.CIRCLES, hold(card))
                 }
             }
@@ -182,15 +194,15 @@ internal fun tvUniqueKeys(ids: List<String>): List<String> {
 
 /** A shortcut: small cover beside its name, or a colour stripe for moods and genres, which have no cover. */
 @Composable
-private fun TvWideTile(card: TvBrowseCard, modifier: Modifier, onHold: (() -> Unit)?) {
+private fun TvWideTile(card: TvBrowseCard, modifier: Modifier, onHold: (() -> Unit)?, cover: Dp = 68.dp) {
     val colors = MaterialTheme.colorScheme
     TvAction(
-        "${card.title}:${card.subtitle}", card.action, modifier.width(248.dp).height(68.dp), onHold,
+        "${card.title}:${card.subtitle}", card.action, modifier, onHold,
         shape = RoundedCornerShape(6.dp), focusScale = 1.05f,
         focusedColor = colors.surfaceContainerHighest, focusedContentColor = colors.onSurface, focusedBorder = colors.onSurface,
     ) {
         Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            if (card.artwork != null) TvArtwork(card.artwork, Modifier.size(68.dp), RoundedCornerShape(0.dp), sizePx = 160)
+            if (card.artwork != null) TvArtwork(card.artwork, Modifier.size(cover), RoundedCornerShape(0.dp), sizePx = 160)
             else Box(Modifier.width(6.dp).fillMaxHeight().background(colors.outline))
             Column(Modifier.weight(1f).padding(end = 12.dp)) {
                 Text(card.title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, maxLines = if (card.subtitle == null) 2 else 1, overflow = TextOverflow.Ellipsis)

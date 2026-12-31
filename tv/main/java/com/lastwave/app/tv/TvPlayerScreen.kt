@@ -50,7 +50,7 @@ fun TvNowPlayingScreen(
     val lyrics by viewModel.lyricsState.collectAsStateWithLifecycle()
     val lyricsUi = rememberTvLyricsState(viewModel, lyrics)
     val message by extras.message.collectAsStateWithLifecycle()
-    var lyricsPanel by rememberSaveable { mutableStateOf<TvPanel?>(TvPanel.LYRICS) }
+    var lyricsPanel by rememberSaveable { mutableStateOf<TvPanel?>(null) }
     var showQueue by rememberSaveable { mutableStateOf(false) }
     var dialog by remember { mutableStateOf<TvPlayerPanelDialog?>(null) }
     val track = state.current

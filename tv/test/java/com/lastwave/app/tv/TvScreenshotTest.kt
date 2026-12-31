@@ -453,7 +453,7 @@ class TvScreenshotTest {
         val cards = tracks.map { TvBrowseCard(it.title, it.artist, it.artworkUrl, it) {} }
         TvHomeLayout(
             rows = listOf(
-                TvHomeRow("Speed Dial", cards.take(6), "a", TvRowStyle.TILES),
+                TvHomeRow("Bonsoir", cards.take(8), "a", TvRowStyle.GRID),
                 TvHomeRow("Your mixes", cards.drop(3), "b"),
                 TvHomeRow("Quick picks", cards, "c", TvRowStyle.SONGS),
                 TvHomeRow("Top artists", cards.map { it.copy(title = it.subtitle.orEmpty(), subtitle = null) }, "d", TvRowStyle.CIRCLES),

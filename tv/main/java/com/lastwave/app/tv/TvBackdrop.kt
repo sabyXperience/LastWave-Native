@@ -44,9 +44,9 @@ private class TvWash(val image: ImageBitmap, val brightness: Float)
 
 /** A soft wash of the cover behind a page, fading into the theme's background and from one cover to the next.
  *  With [ambient] two copies of it lie over each other, and while [drift] is on they wander slowly in opposite
- *  directions. That costs two small pictures moved by the graphics chip; weak TVs get one, standing still. */
+ *  directions. [fadeAt] is how far down a still wash reaches. That costs two small pictures moved by the graphics chip; weak TVs get one, standing still. */
 @Composable
-internal fun TvBackdrop(url: String?, modifier: Modifier = Modifier, strength: Float = 0.5f, drift: Boolean = false, ambient: Boolean = false) {
+internal fun TvBackdrop(url: String?, modifier: Modifier = Modifier, strength: Float = 0.5f, drift: Boolean = false, ambient: Boolean = false, fadeAt: Float = 1f) {
     val background = MaterialTheme.colorScheme.background
     val context = LocalContext.current
     val weak = remember(context) { context.getSystemService(ActivityManager::class.java)?.isLowRamDevice == true }
@@ -72,9 +72,9 @@ internal fun TvBackdrop(url: String?, modifier: Modifier = Modifier, strength: F
         }
     }
     val dark = background.luminance() < 0.5f
-    val scrim = remember(background, ambient) {
-        val shades = if (ambient) listOf(0.3f, 0.4f, 0.9f) else listOf(0.15f, 0.9f)
-        Brush.verticalGradient(shades.map { background.copy(alpha = it) })
+    val scrim = remember(background, ambient, fadeAt) {
+        if (ambient) Brush.verticalGradient(listOf(0.3f, 0.4f, 0.9f).map { background.copy(alpha = it) })
+        else Brush.verticalGradient(0f to background.copy(alpha = 0.15f), fadeAt to background.copy(alpha = if (fadeAt < 1f) 1f else 0.9f))
     }
     Box(modifier.fillMaxSize().clipToBounds()) {
         Crossfade(wash, animationSpec = tween(if (ambient) 900 else 600), label = "tvBackdrop") { shown ->

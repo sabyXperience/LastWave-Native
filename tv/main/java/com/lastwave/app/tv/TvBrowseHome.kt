@@ -19,6 +19,7 @@ import com.lastwave.app.ui.feed.FeedViewModel
 import com.lastwave.app.ui.navigation.Screen
 import com.lastwave.app.ui.playlist.PlaylistViewModel
 import kotlinx.coroutines.delay
+import java.util.Calendar
 
 @Composable
 fun TvHomeScreen(onNavigate: (String) -> Unit, viewModel: FeedViewModel = hiltViewModel(), library: PlaylistViewModel = hiltViewModel()) {
@@ -61,7 +62,7 @@ fun TvHomeScreen(onNavigate: (String) -> Unit, viewModel: FeedViewModel = hiltVi
                     onNavigate(Screen.PlaylistDetail.createRoute(playlist.id))
                 }
             }
-            addRow("Tes playlists", playlistCards(tvShortcuts(playlists)), "${TV_OWN_ROW}shortcuts", TvRowStyle.TILES)
+            addRow(tvGreeting(), playlistCards(tvShortcuts(playlists)), "${TV_OWN_ROW}shortcuts", TvRowStyle.GRID)
             addRow("This Is", playlistCards(playlists.filter(SavedPlaylist::isTvThisIs)), "${TV_OWN_ROW}this_is")
             addRow("Accès rapide", feed.quickTiles.map { tile ->
                 TvBrowseCard(tvFr(tile.title), tile.subtitle?.let(::tvFr), tile.artworkUrl) {
@@ -198,6 +199,9 @@ fun TvHomeScreen(onNavigate: (String) -> Unit, viewModel: FeedViewModel = hiltVi
         onMore = if (state.defaultContinuationToken != null || state.chipContinuationToken != null) ({ viewModel.loadMoreHomeShelves() }) else null,
     )
 }
+
+/** Home greets like Spotify does, above the shortcuts. */
+internal fun tvGreeting(hour: Int = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)): String = if (hour in 5..17) "Bonjour" else "Bonsoir"
 
 /** The rows made from the library, which always come first. */
 private const val TV_OWN_ROW = "library:"

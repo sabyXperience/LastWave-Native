@@ -72,6 +72,7 @@ fun TvApp(notice: String? = null, onNoticeRead: () -> Unit = {}) {
     CompositionLocalProvider(
         LocalMusicPlayer provides player.player,
         LocalTvPlayerViewModel provides player,
+        LocalTvWarm provides { player.player.warmFocusedTrack(it) },
         LocalAddToPlaylist provides { addTrack = it },
         LocalArtworkViewModel provides artwork,
         LocalArtworkCellular provides cellular,
