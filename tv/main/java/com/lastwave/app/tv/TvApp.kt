@@ -89,7 +89,10 @@ fun TvApp(notice: String? = null, onNoticeRead: () -> Unit = {}) {
                 var menuRoute by rememberSaveable { mutableStateOf(Screen.MainShell.route) }
                 LaunchedEffect(route) { tvMenuRoute(route)?.let { menuRoute = it } }
                 val menu = route !in listOf(null, Screen.Splash.route, Screen.Login.route)
-                TvShell(menuRoute, playing, menu, tvMenuRoute(route) != null, { target ->
+                val sounding by remember(player) { player.chromeState.map { it.isPlaying || it.isBuffering }.distinctUntilChanged() }
+                    .collectAsStateWithLifecycle(player.chromeState.value.isPlaying)
+                var rests by remember { mutableIntStateOf(0) }
+                TvStayOn(sounding, { if (route == TV_PLAYER_ROUTE) rests++ else if (menu) navigate(TV_PLAYER_ROUTE) }) { CompositionLocalProvider(LocalTvRests provides rests) { TvShell(menuRoute, playing, menu, tvMenuRoute(route) != null, { target ->
                     val here = target == menuRoute
                     if (target != TV_PLAYER_ROUTE) {
                         menuRoute = target
@@ -108,7 +111,7 @@ fun TvApp(notice: String? = null, onNoticeRead: () -> Unit = {}) {
                             restoreState = true
                         }
                     }
-                }) { TvNavHost(nav) }
+                }) { TvNavHost(nav) } } }
                 addTrack?.let { track -> TvAddToPlaylistDialog(track, { addTrack = null }, player) }
                 notice?.let { TvNoticeDialog(it, onNoticeRead) }
                 TvUpdateOffer(mayShow = menu && route != TV_PLAYER_ROUTE)

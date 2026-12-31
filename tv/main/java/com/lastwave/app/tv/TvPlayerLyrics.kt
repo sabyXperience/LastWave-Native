@@ -49,7 +49,6 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -106,18 +105,12 @@ internal fun TvPlayerLyrics(viewModel: PlayerViewModel, ui: PlayerLyricsUiState,
     val offset by viewModel.liveLyricsOffsetMs.collectAsStateWithLifecycle()
     val speeds = remember(viewModel) { viewModel.fullPlayerState.map { it.speed }.distinctUntilChanged() }
     val speed by speeds.collectAsStateWithLifecycle(initialValue = viewModel.fullPlayerState.value.speed)
-    val view = LocalView.current
-    val awake = settings.keepLyricsScreenAwake
-    DisposableEffect(view, awake) {
+    DisposableEffect(Unit) {
         lyricsShown++
         // Without this the player reports its position only four times a second.
         PlaybackUiDemand.needsHighFrequency = true
-        view.keepScreenOn = awake
         onDispose {
-            if (--lyricsShown == 0) {
-                PlaybackUiDemand.needsHighFrequency = false
-                view.keepScreenOn = false
-            }
+            if (--lyricsShown == 0) PlaybackUiDemand.needsHighFrequency = false
         }
     }
     (lyrics as? LyricsUiState.Success)?.let { target ->

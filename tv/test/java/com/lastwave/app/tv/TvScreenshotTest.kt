@@ -281,6 +281,25 @@ class TvScreenshotTest {
         assertThat(opened).hasSize(1)
     }
 
+    @Test fun `the screen stays on while music plays and a resting viewer is noticed`() {
+        var playing by androidx.compose.runtime.mutableStateOf(true)
+        var rests = 0
+        fun on(view: View): Boolean = view.keepScreenOn || (view is android.view.ViewGroup && (0 until view.childCount).any { on(view.getChildAt(it)) })
+        fun awake() = on(activity.window.decorView)
+        show(light = false) { TvStayOn(playing, { rests++ }, restMs = 1_500) { TvFocusScope { TvButton("Only button", {}) } } }
+        assertThat(awake()).isTrue()
+        // Here a window is never in front by itself.
+        controller!!.topActivityResumed(true).windowFocusChanged(true)
+        // The wait runs on the real clock.
+        repeat(4) { Thread.sleep(600); press(KeyEvent.KEYCODE_DPAD_DOWN) }
+        assertWithMessage("a key press starts the wait again").that(rests).isEqualTo(0)
+        repeat(20) { Thread.sleep(100); idle(20) }
+        assertThat(rests).isEqualTo(1)
+        playing = false
+        idle(200)
+        assertThat(awake()).isFalse()
+    }
+
     @Test fun `Down leaves the menu for the page`() {
         var clicks = 0
         page(null, route = "tv_explore") { TvButton("Only button", { clicks++ }) }

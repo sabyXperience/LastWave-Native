@@ -28,7 +28,6 @@ internal fun tvLyricsSettings(misc: MiscSettings, vm: SettingsViewModel): List<T
     tvToggle("Paroles mot à mot", misc.wordByWordLyrics) { vm.setWordByWordLyrics(it) },
     tvChoice("Source des paroles", misc.lyricsProvider, LyricsProvider.entries - LyricsProvider.SPOTIFY, { tvFr(it.title) }) { vm.setLyricsProvider(it) },
     tvChoice("Style des paroles", misc.lyricsStyle, LyricsStyle.entries, { tvFr(it.displayName) }) { vm.setLyricsStyle(it) },
-    tvToggle("Garder l'écran allumé avec les paroles", misc.keepLyricsScreenAwake) { vm.setKeepLyricsScreenAwake(it) },
     tvToggle("Télécharger les paroles avec les titres", misc.downloadLyrics) { vm.setDownloadLyrics(it) },
 )
 

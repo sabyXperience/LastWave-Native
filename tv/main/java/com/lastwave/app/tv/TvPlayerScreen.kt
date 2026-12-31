@@ -72,6 +72,11 @@ fun TvNowPlayingScreen(
     // A song's options stay with the song they were opened for, also when the next one starts.
     val subject = remember(dialog) { track }
     LaunchedEffect(track == null) { if (track == null) { dialog = null; showQueue = false } }
+    // Nobody has pressed a key for a while: the queue and the menu stand still, so the picture takes over.
+    val menu = LocalTvMenu.current
+    val rests = LocalTvRests.current
+    val restsBefore = remember { rests }
+    LaunchedEffect(rests) { if (rests != restsBefore) { showQueue = false; menu.reached = false } }
     BackHandler(panel == TvPanel.QUEUE) { showQueue = false }
     BackHandler(panel == TvPanel.LYRICS_FULL) { lyricsPanel = TvPanel.LYRICS }
     TvPlayerLayout(
