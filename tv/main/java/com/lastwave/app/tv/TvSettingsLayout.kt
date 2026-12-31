@@ -2,10 +2,12 @@
 
 package com.lastwave.app.tv
 
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Search
@@ -19,7 +21,9 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 
 internal data class TvOption(val label: String, val selected: Boolean, val choose: () -> Unit)
 
@@ -60,8 +64,11 @@ internal fun TvSettingsLayout(groups: List<TvSettingsGroup>) {
     val rows = if (searching) tvFindSettings(groups, query) else group.items
     // Left from the settings always lands on their own group.
     val current = remember { FocusRequester() }
+    // Right from a group starts at its first setting, not at the one that happens to be level with the group.
+    val settings = remember { FocusRequester() }
+    val scope = rememberCoroutineScope()
     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(32.dp)) {
-        LazyColumn(Modifier.width(236.dp).focusRestorer(current), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(start = 6.dp, end = 6.dp, bottom = 40.dp)) {
+        LazyColumn(Modifier.width(236.dp).tvLeads(Key.DirectionRight) { settings.requestFocus() }.focusRestorer(current), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(start = 6.dp, end = 6.dp, bottom = 40.dp)) {
             item(key = "title") { TvHeading("Paramètres") }
             itemsIndexed(groups, key = { _, item -> item.title }) { index, item ->
                 TvButton(
@@ -73,7 +80,8 @@ internal fun TvSettingsLayout(groups: List<TvSettingsGroup>) {
         }
         // Each group is its own list, or a short one would open at the place a long one was scrolled to.
         key(group.title) {
-            LazyColumn(Modifier.weight(1f).focusRestorer(), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(start = 6.dp, end = 6.dp, bottom = 40.dp)) {
+            val list = rememberLazyListState()
+            LazyColumn(Modifier.weight(1f).tvLeads(Key.DirectionLeft) { current.requestFocus(); scope.launch { list.scrollToItem(0) } }.focusRequester(settings).focusGroup(), list, verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(start = 6.dp, end = 6.dp, bottom = 40.dp)) {
                 item(key = "group") { TvHeading(group.title) }
                 if (searching) item(key = "query") {
                     TvTextField(query, { query = it }, "Nom du réglage", icon = Icons.Rounded.Search)

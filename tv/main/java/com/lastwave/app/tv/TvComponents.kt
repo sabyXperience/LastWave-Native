@@ -49,6 +49,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
@@ -539,6 +540,11 @@ fun TvTrackRow(
         trailing?.invoke()
     }
     if (options && track != null) TvTrackActions(track, { options = false })
+}
+
+/** Decides where [arrow] leads from here to the column beside it. By itself the focus goes to whatever is level with it there. */
+internal fun Modifier.tvLeads(arrow: Key, go: () -> Unit): Modifier = onKeyEvent { event ->
+    (event.key == arrow && event.type == KeyEventType.KeyDown).also { if (it) go() }
 }
 
 /** Clears the menu and the TV's edges. For pages whose background runs under both. */

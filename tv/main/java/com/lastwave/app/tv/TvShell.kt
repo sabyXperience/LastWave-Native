@@ -104,7 +104,12 @@ internal fun TvShell(
         CompositionLocalProvider(LocalTvMenu provides menu, LocalTvFocusMemory provides memory) { AnimatedVisibility(!menu.hidden, enter = fadeIn(tween(180)), exit = fadeOut(tween(360))) { Row(
             Modifier.fillMaxWidth().padding(start = 48.dp, end = 48.dp, top = 27.dp).height(44.dp)
                 .onFocusChanged { menu.focused = it.hasFocus; if (!it.hasFocus) menu.reached = false }
-                .onPreviewKeyEvent { if (it.type == KeyEventType.KeyDown) menu.reached = true; false }
+                .onPreviewKeyEvent {
+                    // The page reaches up behind the menu, so nothing of it counts as below. Letting go of the menu gives it the focus back.
+                    val down = it.key == Key.DirectionDown
+                    if (it.type == KeyEventType.KeyDown) menu.reached = !down
+                    down
+                }
                 .focusProperties { onEnter = { if (menu.pageFocused && !menu.reached) cancelFocusChange() else menu.selected.requestFocus() } }
                 .focusGroup(),
             verticalAlignment = Alignment.CenterVertically,

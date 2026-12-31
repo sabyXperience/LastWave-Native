@@ -281,6 +281,40 @@ class TvScreenshotTest {
         assertThat(opened).hasSize(1)
     }
 
+    @Test fun `Down leaves the menu for the page`() {
+        var clicks = 0
+        page(null, route = "tv_explore") { TvButton("Only button", { clicks++ }) }
+        press(KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_CENTER)
+        assertThat(clicks to opened).isEqualTo(1 to emptyList<String>())
+    }
+
+    @Test fun `Right from any settings group starts at its first setting`() {
+        val changed = mutableListOf<String>()
+        val groups = listOf("A", "B", "C", "D", "Find").map { name ->
+            TvSettingsGroup(name, Icons.Rounded.PlayCircle, (1..12).map { index -> tvToggle("$name $index", true) { changed += "$name $index" } })
+        }
+        page(null, route = Screen.Settings.route) { TvSettingsLayout(groups) }
+        val down = KeyEvent.KEYCODE_DPAD_DOWN
+        press(down, down, down, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_CENTER)
+        press(down, down, down, down, down, down, KeyEvent.KEYCODE_DPAD_CENTER)
+        // Back to the same group, and in again: from the top once more.
+        press(KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_CENTER)
+        press(KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_CENTER)
+        assertThat(changed).containsExactly("D 1", "D 7", "D 1", "C 1").inOrder()
+    }
+
+    @Test fun `Right from Play and from the text goes to the songs`() {
+        val played = mutableListOf<String>()
+        page(null, fullScreen = true, route = Screen.Playlist.route) {
+            TvDetailLayout("Coastlines", null, "https://art.test/0", {}, emptyList(), about = "Recorded by the sea. ".repeat(20)) {
+                tracks.forEach { track -> item { TvDetailTrack(track, { played += track.title }) } }
+            }
+        }
+        press(KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_DPAD_DOWN)
+        press(KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_CENTER)
+        assertThat(played).containsExactly(tracks[0].title, tracks[1].title).inOrder()
+    }
+
     @Test fun `a text field takes the keyboard only after OK`() {
         var text by androidx.compose.runtime.mutableStateOf("")
         page(null) { TvTextField(text, { text = it }, "Name") }
@@ -561,7 +595,13 @@ class TvScreenshotTest {
     }
 
     private fun press(vararg codes: Int) {
-        codes.forEach { key(KeyEvent.ACTION_DOWN, it); key(KeyEvent.ACTION_UP, it) }
+        codes.forEach {
+            key(KeyEvent.ACTION_DOWN, it)
+            key(KeyEvent.ACTION_UP, it)
+            // Lists fill themselves while drawing, and nothing else draws here. Without this the next key would meet an empty list.
+            topView().draw(Canvas(Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888)))
+            idle(50)
+        }
         idle(1_000)
     }
 

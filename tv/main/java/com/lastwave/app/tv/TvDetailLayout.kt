@@ -27,6 +27,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -53,6 +54,9 @@ internal fun TvDetailLayout(
     var hint by remember { mutableStateOf<String?>(null) }
     var reading by remember { mutableStateOf(false) }
     val play = remember { FocusRequester() }
+    // Right from Play or from the text goes to the songs: to the first, or to the one last looked at.
+    val songs = remember { FocusRequester() }
+    val toSongs = Modifier.tvLeads(Key.DirectionRight) { songs.requestFocus() }
     val list = rememberLazyListState()
     TvBackdrop(artworkUrl, strength = 0.85f)
     Box(Modifier.fillMaxSize()) { TvHeroPicture(photo, Modifier.align(Alignment.TopEnd).size(width = 660.dp, height = 420.dp), strength = 0.5f) }
@@ -71,7 +75,7 @@ internal fun TvDetailLayout(
                     if (main) Spacer(Modifier.weight(1f))
                     TvIconButton(
                         action.icon, action.label, action.onClick,
-                        (if (main) Modifier.focusRequester(play) else Modifier).onFocusChanged { if (it.isFocused) hint = action.label else if (hint == action.label) hint = null },
+                        (if (main) toSongs.focusRequester(play) else Modifier).onFocusChanged { if (it.isFocused) hint = action.label else if (hint == action.label) hint = null },
                         size = if (main) 52.dp else 38.dp, filled = true, main = main, green = main,
                     )
                 }
@@ -81,13 +85,13 @@ internal fun TvDetailLayout(
             if (!about.isNullOrBlank()) {
                 TvAction(
                     // The text lines up with the buttons; only its highlight reaches out.
-                    "about", { reading = true }, Modifier.padding(top = 8.dp).weight(1f, fill = false).tvOutset(), focusScale = 1f, shape = RoundedCornerShape(12.dp),
+                    "about", { reading = true }, toSongs.padding(top = 8.dp).weight(1f, fill = false).tvOutset(), focusScale = 1f, shape = RoundedCornerShape(12.dp),
                     color = Color.Transparent, focusedColor = colors.surfaceContainerHighest, focusedContentColor = colors.onSurface,
                 ) { Text(about, Modifier.padding(8.dp), style = type.labelSmall, color = colors.onSurfaceVariant, maxLines = 3, overflow = TextOverflow.Ellipsis) }
             }
         }
         LazyColumn(
-            Modifier.weight(1f).focusRestorer(), list, verticalArrangement = Arrangement.spacedBy(6.dp),
+            Modifier.weight(1f).focusRequester(songs).focusRestorer(), list, verticalArrangement = Arrangement.spacedBy(6.dp),
             contentPadding = PaddingValues(start = 4.dp, end = 4.dp, top = 1.dp, bottom = 40.dp), content = content,
         )
         Box(Modifier.width(3.dp).padding(vertical = 27.dp).fillMaxHeight().drawBehind {
