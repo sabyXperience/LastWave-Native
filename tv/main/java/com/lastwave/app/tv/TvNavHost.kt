@@ -63,6 +63,7 @@ internal fun TvNavHost(navController: NavHostController) {
         composable("tv_permissions") { TvFocusScope { TvPermissionsScreen() } }
         composable("tv_updates") { TvFocusScope { TvUpdateScreen() } }
         composable("tv_recognition") { TvFocusScope { TvRecognitionScreen() } }
+        composable(TV_LIBRARY_SEARCH_ROUTE) { TvFocusScope { TvLibrarySearchScreen(open) } }
         composable("tv_local_music") { TvFocusScope { TvLocalMusicScreen(open) } }
 
         composable(Screen.Splash.route) {

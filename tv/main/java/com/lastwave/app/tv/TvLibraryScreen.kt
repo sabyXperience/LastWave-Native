@@ -26,6 +26,7 @@ import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -71,18 +72,20 @@ internal fun TvLibraryScreen(onNavigate: (String) -> Unit, viewModel: PlaylistVi
                 onNavigate(Screen.PlaylistDetail.createRoute(playlist.id))
             }
         }
-        val favourites = state.playlists.filter { it.isTvFavourite && !it.isTvThisIs }
-        listOf(
-            TvHomeRow("This Is", playlists(state.playlists.filter(SavedPlaylist::isTvThisIs)), "this_is"),
-            TvHomeRow("Rane et Different World", playlists(favourites.sortedByDescending { it.title.contains("rane", true) }), "favourites"),
+        val shelves = state.playlists.groupBy { it.tvShelf }
+        val all = listOf(TvHomeRow("This Is", playlists(state.playlists.filter(SavedPlaylist::isTvThisIs)), "this_is")) + tvShelves.mapIndexed { index, (name, _) ->
+            // Rane comes before Different World, as the title says.
+            TvHomeRow(name, playlists(shelves[name].orEmpty().let { list -> if (index == 0) list.sortedByDescending { it.title.contains("rane", true) } else list }), "shelf:$index")
+        } + listOf(
             TvHomeRow("Albums", collection.albums.map { album ->
                 TvBrowseCard(album.title, album.artist, album.artworkUrl) { onNavigate(Screen.AlbumDetail.createRoute(album.title, album.artist)) }
             }, "albums"),
             TvHomeRow("Types de musique", tvStyleCards(styles, onNavigate), "styles", TvRowStyle.TILES),
-        ).filter { it.cards.isNotEmpty() }
+        )
+        all.filter { it.cards.isNotEmpty() }
     }
     val cards = remember(state.playlists) {
-        state.playlists.filterNot { it.isTvThisIs || it.isTvFavourite }.map { playlist ->
+        state.playlists.filter { !it.isTvThisIs && it.tvShelf == null }.map { playlist ->
             TvLibraryCard(
                 "playlist:${playlist.id}", playlist.title, "${playlist.remoteTrackCount ?: playlist.tracks.size} titres",
                 playlist.tvCover(),
@@ -96,6 +99,7 @@ internal fun TvLibraryScreen(onNavigate: (String) -> Unit, viewModel: PlaylistVi
         message = if (!state.isLoading && state.playlists.isEmpty()) "Crée ou importe une playlist pour commencer ta bibliothèque" else null,
         loading = state.isLoading && state.playlists.isEmpty(),
         actions = listOf(
+            TvPageAction("Rechercher", Icons.Rounded.Search) { onNavigate(TV_LIBRARY_SEARCH_ROUTE) },
             TvPageAction("Téléchargements", Icons.Rounded.Download) { onNavigate(Screen.Downloads.route) },
             TvPageAction("Musique de l'appareil", Icons.Rounded.FolderOpen) { onNavigate("tv_local_music") },
             TvPageAction("Nouvelle playlist", Icons.Rounded.Add) { viewModel.openCreateDialog() },

@@ -1,6 +1,7 @@
 package com.lastwave.app.tv
 
 import com.google.common.truth.Truth.assertThat
+import com.google.common.truth.Truth.assertWithMessage
 import com.lastwave.app.data.generate.GeneratedTrack
 import com.lastwave.app.data.playlist.SavedPlaylist
 import java.time.LocalDate
@@ -58,8 +59,29 @@ class TvReleasesTest {
         assertThat(styles.map { it.name to it.songs.size }).containsExactly("Rap" to 4, "Pop" to 3).inOrder()
     }
 
-    @Test fun `the favourite playlists are recognised by name`() {
-        assertThat(listOf("Rane", "RANE 2", "Different World", "Different world (Spotify)").all { list(it).isTvFavourite }).isTrue()
-        assertThat(listOf("Méditerranée", "Souterraine", "World").any { list(it).isTvFavourite }).isFalse()
+    @Test fun `each playlist goes on the shelf its name says`() {
+        fun on(shelf: String?, vararg names: String) = names.forEach { assertWithMessage(it).that(list(it).tvShelf).isEqualTo(shelf) }
+        on("Rane et Different World", "Rane ", "RANE - London", "Different World", "Different world (Spotify)")
+        on("Lounge et vintage", "LOUNGE MUSIC 2027", "Vintage Café - Official Playlist", "Vintage Lounge Café ", "Covers 2026 🎸 Lounge & Chill Covers of Popular Songs")
+        on("Pour dormir et se détendre", "Sommeil (Méthode Scientifique)", "Binaural Beats for Sleep", "Unblock All Chakras 🌼", "CORTISOL Detox 741 Hz", "Musique pour dormir - Méditation")
+        on("Latino", "Latin Pop Cocktail Bar 🍹", "Latino Mix 2027 🔥 Latinos 2027", "Latino Mix 2026 🌶️ Musique Reggaeton")
+        on("Radios et mix", "Radio Firestone", "Firestone Radio", "Mix Pop")
+        on(null, "This Is Latin Mafia", "Méditerranée", "Souterraine", "Platinum", "French", "BEST SONGS", "Titres likés", "La vie est belle")
+    }
+
+    @Test fun `the library is searched without accents and shows a song once`() {
+        val lists = listOf(
+            list("Soirée d'été", song("a", "Jul"), song("Café crème", "Zaz", "Paris")),
+            list("This Is Zaz", song("Café crème", "Zaz", "Paris")),
+        )
+        assertThat(tvSearchLibrary(lists, "ete soiree").playlists.map { it.title }).containsExactly("Soirée d'été")
+        val zaz = tvSearchLibrary(lists, "ZAZ")
+        assertThat(zaz.playlists.map { it.title }).containsExactly("This Is Zaz")
+        assertThat(zaz.artists.map { it.name }).containsExactly("Zaz")
+        assertThat(zaz.songs.map { it.name }).containsExactly("Café crème")
+        assertThat(tvSearchLibrary(lists, "paris").albums.map { it.title }).containsExactly("Paris")
+        assertThat(tvSearchLibrary(lists, "cafe zaz").songs).hasSize(1)
+        assertThat(tvSearchLibrary(lists, "metallica").isEmpty).isTrue()
+        assertThat(tvSearchLibrary(lists, " ").isEmpty).isTrue()
     }
 }

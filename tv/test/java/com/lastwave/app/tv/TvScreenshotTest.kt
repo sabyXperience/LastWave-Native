@@ -223,6 +223,15 @@ class TvScreenshotTest {
         save("16c-library-others")
     }
 
+    @Test fun librarySearch() {
+        val songs = tracks.map { com.lastwave.app.data.generate.GeneratedTrack(it.title, it.artist, url = "https://x/${it.title}", artworkUrl = it.artworkUrl, album = "Album") }
+        val list = com.lastwave.app.data.playlist.SavedPlaylist(7, "This Is Lune Atlas", "", "custom", songs, 0L)
+        page("16d-library-search", route = Screen.Playlist.route) { TvLibrarySearchPage("lune", {}, tvSearchLibrary(listOf(list), "lune"), { opened += it }) { _, _ -> } }
+        press(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_CENTER)
+        assertThat(opened.last()).isEqualTo(Screen.PlaylistDetail.createRoute(7))
+        page("16e-library-search-start", route = Screen.Playlist.route) { TvLibrarySearchPage("", {}, null, {}) { _, _ -> } }
+    }
+
     @Composable
     private fun LibraryPage() {
         TvLibraryLayout(

@@ -28,10 +28,18 @@ internal fun tvStyleCards(styles: List<TvStyle>, onNavigate: (String) -> Unit) =
     TvBrowseCard(style.name, "${style.songs.size} titres") { onNavigate(tvStyleRoute(style.name)) }
 }
 
-/** The playlists the viewer wants right after the "This Is" ones. */
-private val tvFavouriteNames = Regex("""\branes?\b|\bdiff?er?ent world\b""", RegexOption.IGNORE_CASE)
+/** The shelves the viewer asked for, in their order below "This Is", each with the names that belong on it. */
+internal val tvShelves = listOf(
+    "Rane et Different World" to Regex("""\branes?\b|\bdiff?er?ent world\b"""),
+    "Lounge et vintage" to Regex("""\blounge\b|\bvintage\b"""),
+    "Pour dormir et se détendre" to Regex("""\bsommeil\b|\bsleep|\bdormir\b|\bcortisol\b|\bchakras?\b|\bbinaural|\bmeditation|\brelax|\bzen\b|\bspirituel"""),
+    "Latino" to Regex("""\blatin[oa]?s?\b|\breggaeton\b|\bsalsa\b|\bbachata\b"""),
+    "Radios et mix" to Regex("""^radio\b|\bradio$|^mix\b"""),
+)
 
-internal val SavedPlaylist.isTvFavourite: Boolean get() = tvFavouriteNames.containsMatchIn(title)
+/** The first shelf that fits, so a playlist is never on two of them. */
+internal val SavedPlaylist.tvShelf: String?
+    get() = if (isTvThisIs) null else tvPlain(title).let { name -> tvShelves.firstOrNull { it.second.containsMatchIn(name) }?.first }
 
 /** The styles offered before the viewer's own are known, each with the words that find it. */
 internal val tvStyles = listOf(
