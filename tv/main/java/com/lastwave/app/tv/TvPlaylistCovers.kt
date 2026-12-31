@@ -16,7 +16,7 @@ internal fun SavedPlaylist.tvCover(): String? = customCoverUri?.takeIf(String::i
 
 /** The wide shortcuts at the top of Home: liked songs first, then the library in its own order. */
 internal fun tvShortcuts(playlists: List<SavedPlaylist>, limit: Int = 8): List<SavedPlaylist> =
-    playlists.filterNot(SavedPlaylist::isTvThisIs).sortedByDescending(SavedPlaylist::isTvLikes).take(limit)
+    playlists.filterNot { it.isTvThisIs || (it.tracks.isEmpty() && (it.remoteTrackCount ?: 0) == 0) }.sortedByDescending(SavedPlaylist::isTvLikes).take(limit)
 
 /** Spotify's "This Is ..." playlists, one per artist. */
 internal val SavedPlaylist.isTvThisIs: Boolean get() = title.startsWith("This Is ", ignoreCase = true)

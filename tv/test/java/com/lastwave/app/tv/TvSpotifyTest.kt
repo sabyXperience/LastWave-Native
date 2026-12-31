@@ -1,13 +1,14 @@
 package com.lastwave.app.tv
 
 import com.google.common.truth.Truth.assertThat
+import com.lastwave.app.data.generate.GeneratedTrack
 import com.lastwave.app.data.playlist.ExternalPlaylistSource
 import com.lastwave.app.data.playlist.SavedPlaylist
 import org.junit.Test
 
 class TvSpotifyTest {
-    private fun playlist(id: Long, title: String, cover: String? = null) =
-        SavedPlaylist(id = id, title = title, subtitle = "", mode = "custom", tracks = emptyList(), createdAtMillis = id, customCoverUri = cover)
+    private fun playlist(id: Long, title: String, cover: String? = null, tracks: List<GeneratedTrack> = listOf(GeneratedTrack("Titre", "Artiste"))) =
+        SavedPlaylist(id = id, title = title, subtitle = "", mode = "custom", tracks = tracks, createdAtMillis = id, customCoverUri = cover)
 
     @Test fun `only playlist links of the chosen service are taken`() {
         val spotify = "https://open.spotify.com/playlist/37i9dQZF1DZ06evO0KDL2w?si=abc"
@@ -18,7 +19,7 @@ class TvSpotifyTest {
     }
 
     @Test fun `home starts with liked songs and keeps This Is apart`() {
-        val shown = tvShortcuts(listOf(playlist(1, "This Is Shakira"), playlist(2, "Workout Latino"), playlist(3, "Titres likés (Spotify)")))
+        val shown = tvShortcuts(listOf(playlist(1, "This Is Shakira"), playlist(2, "Workout Latino"), playlist(3, "Titres likés (Spotify)"), playlist(4, "Local songs", tracks = emptyList())))
         assertThat(shown.map { it.id }).containsExactly(3L, 2L).inOrder()
     }
 

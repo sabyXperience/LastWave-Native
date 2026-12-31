@@ -3,7 +3,10 @@ package com.lastwave.app.tv
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -15,6 +18,7 @@ import com.lastwave.app.playback.toPlayableTrack
 import com.lastwave.app.ui.feed.FeedViewModel
 import com.lastwave.app.ui.navigation.Screen
 import com.lastwave.app.ui.playlist.PlaylistViewModel
+import kotlinx.coroutines.delay
 
 @Composable
 fun TvHomeScreen(onNavigate: (String) -> Unit, viewModel: FeedViewModel = hiltViewModel(), library: PlaylistViewModel = hiltViewModel()) {
@@ -169,9 +173,16 @@ fun TvHomeScreen(onNavigate: (String) -> Unit, viewModel: FeedViewModel = hiltVi
             { sectionOrder.indexOf(it.id).let { index -> if (index < 0) Int.MAX_VALUE else index } },
         ))
     }
-    val loading = state.isLoading || state.isChipLoading
+    // The library's rows come first, but a large one takes a few seconds to read: arriving after the
+    // others, they would land out of sight above the focused row. Wait for them a moment.
+    var libraryReady by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(playlists.isNotEmpty()) {
+        if (playlists.isEmpty()) delay(LIBRARY_WAIT_MS)
+        libraryReady = true
+    }
+    val loading = state.isLoading || state.isChipLoading || !libraryReady
     TvHomeLayout(
-        rows = orderedRows,
+        rows = if (libraryReady) orderedRows else emptyList(),
         chips = state.homeChips,
         selectedChip = state.selectedChip.takeIf { state.isChipActive },
         status = when {
@@ -190,6 +201,7 @@ fun TvHomeScreen(onNavigate: (String) -> Unit, viewModel: FeedViewModel = hiltVi
 
 /** The rows made from the library, which always come first. */
 private const val TV_OWN_ROW = "library:"
+private const val LIBRARY_WAIT_MS = 8_000L
 
 /** Shelves made only of songs read better as a list than as a row of covers. */
 internal fun tvShelfStyle(shelf: HomeShelf): TvRowStyle =
