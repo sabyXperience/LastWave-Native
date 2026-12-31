@@ -98,8 +98,9 @@ internal class TvStyleFinder @Inject constructor(@ApplicationContext context: Co
 }
 
 @HiltViewModel
-internal class TvStylesViewModel @Inject constructor(private val finder: TvStyleFinder, private val library: PlaylistRepository, private val player: MusicPlayer) : ViewModel() {
+internal class TvStylesViewModel @Inject constructor(private val finder: TvStyleFinder, private val library: PlaylistRepository, private val player: MusicPlayer, sync: TvPhoneSync) : ViewModel() {
     val known = finder.known
+    val added = sync.added
 
     fun learn(playlists: List<SavedPlaylist>) { viewModelScope.launch { finder.learn(playlists) } }
     suspend fun songs(style: String) = tvSortByStyle(library.getAll(), known.value).firstOrNull { it.name == style }?.songs.orEmpty()
@@ -123,12 +124,12 @@ internal fun TvStyleScreen(style: String, onNavigate: (String) -> Unit, viewMode
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-internal fun TvStylePage(style: String, songs: List<GeneratedTrack>?, onPlay: (List<GeneratedTrack>, Int) -> Unit) {
+internal fun TvStylePage(style: String, songs: List<GeneratedTrack>?, empty: String = "Aucun titre de ce style dans ta bibliothèque", onPlay: (List<GeneratedTrack>, Int) -> Unit) {
     LazyColumn(Modifier.fillMaxSize().focusRestorer(), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(start = 6.dp, end = 6.dp, bottom = 40.dp)) {
         item("title") { TvHeading(style) }
         when {
-            songs == null -> item("loading") { TvLoading("Tri de tes titres") }
-            songs.isEmpty() -> item("empty") { TvEmptyPage(Icons.Rounded.LibraryMusic, "Aucun titre de ce style dans ta bibliothèque") }
+            songs == null -> item("loading") { TvLoading("Chargement") }
+            songs.isEmpty() -> item("empty") { TvEmptyPage(Icons.Rounded.LibraryMusic, empty) }
             else -> {
                 item("play") {
                     TvButtonRow {

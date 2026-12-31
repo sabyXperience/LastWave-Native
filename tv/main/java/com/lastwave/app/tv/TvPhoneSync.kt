@@ -5,6 +5,8 @@ package com.lastwave.app.tv
 import android.content.Context
 import android.util.AtomicFile
 import android.util.Log
+import com.lastwave.app.data.feed.FeedAlbum
+import com.lastwave.app.data.feed.FeedArtist
 import com.lastwave.app.data.generate.GeneratedTrack
 import com.lastwave.app.data.generate.isLocalFile
 import com.lastwave.app.data.playlist.PlaylistRepository
@@ -51,7 +53,15 @@ internal data class TvSyncMemory(
     val base: Map<String, String> = emptyMap(),
     val keys: Map<Long, String> = emptyMap(),
     val hearts: Set<String> = emptySet(),
+    val added: List<SyncAdded> = emptyList(),
+    val addedVersion: String = "",
 )
+
+/** The albums and artists the viewer added with + on the phone or the computer. */
+internal class TvAdded(items: List<SyncAdded> = emptyList()) {
+    val albums = items.filter { it.s == "l" && !it.t.isNullOrBlank() }.map { FeedAlbum(it.t.orEmpty(), it.a.orEmpty(), it.img) }
+    val artists = items.filter { it.s == "a" && !it.nom.isNullOrBlank() }.map { FeedArtist(it.nom.orEmpty(), artworkUrl = it.img) }
+}
 
 internal data class TvSyncUi(val linked: Boolean = false, val busy: Boolean = false, val at: Long = 0, val message: String? = null)
 
@@ -71,6 +81,9 @@ class TvPhoneSync @Inject constructor(
     private val _ui = MutableStateFlow(TvSyncUi())
     internal val ui = _ui.asStateFlow()
 
+    private val _added = MutableStateFlow(TvAdded())
+    internal val added = _added.asStateFlow()
+
     private class Answer(val status: Int, val version: String, val body: ByteArray)
 
     /** Runs for as long as the app is on screen. */
@@ -86,7 +99,7 @@ class TvPhoneSync @Inject constructor(
     }
 
     internal suspend fun link(text: String) {
-        val code = syncCodeOf(text) ?: return say("Le code a 8 lettres. Il est sur l'iPhone, dans Créer, puis Synchroniser avec la télé.")
+        val code = syncCodeOf(text) ?: return say("Le code a 8 lettres. Il est sur l'iPhone, dans Créer, puis Synchroniser iPhone, PC et télé.")
         _ui.update { it.copy(busy = true, message = null) }
         val status = try { call(code, "GET").status } catch (cancel: CancellationException) { throw cancel } catch (_: Exception) { 0 }
         when (status) {
@@ -99,6 +112,7 @@ class TvPhoneSync @Inject constructor(
     internal suspend fun unlink() = lock.withLock {
         withContext(Dispatchers.IO) { file.delete() }
         _ui.value = TvSyncUi()
+        _added.value = TvAdded()
     }
 
     private fun say(message: String) = _ui.update { it.copy(busy = false, message = message) }
@@ -107,8 +121,9 @@ class TvPhoneSync @Inject constructor(
         val memory = read()
         if (memory == null) { _ui.value = TvSyncUi(); return@withLock }
         _ui.value = TvSyncUi(linked = true, busy = told, at = memory.at)
+        if (_added.value.let { it.albums.isEmpty() && it.artists.isEmpty() }) _added.value = TvAdded(memory.added)
         try {
-            val done = withContext(Dispatchers.Default) { run(memory, onlyIfEdited) }
+            val done = withContext(Dispatchers.Default) { run(memory, onlyIfEdited).let { if (onlyIfEdited) it else readAdded(it) } }
             _ui.value = TvSyncUi(linked = true, at = done.at, message = if (told) "Tout est à jour." else null)
         } catch (cancel: CancellationException) {
             throw cancel
@@ -116,6 +131,19 @@ class TvPhoneSync @Inject constructor(
             Log.w("LastWaveTv", "Phone sync failed", failure)
             _ui.value = TvSyncUi(linked = true, at = memory.at, message = if (told) failure.message.takeIf { failure is SyncRefused } ?: "La synchro ne répond pas pour l'instant." else null)
         }
+    }
+
+    /** This TV only shows them, so it never writes this part of the space. */
+    private suspend fun readAdded(memory: TvSyncMemory): TvSyncMemory {
+        val answer = call(memory.code, "GET", memory.addedVersion, what = "?quoi=suivis")
+        val items = when (answer.status) {
+            200 -> syncJson.decodeFromString(SyncAddedList.serializer(), unzip(answer.body)).suivis
+            204 -> emptyList()
+            304 -> return memory
+            else -> throw IOException("Added albums answered ${answer.status}")
+        }
+        _added.value = TvAdded(items)
+        return memory.copy(added = items, addedVersion = answer.version).also { write(it) }
     }
 
     private class SyncRefused(message: String) : IOException(message)
@@ -213,8 +241,8 @@ class TvPhoneSync @Inject constructor(
         return tags + added
     }
 
-    private suspend fun call(code: String, method: String, version: String = "", body: ByteArray? = null): Answer = withContext(Dispatchers.IO) {
-        val request = Request.Builder().url(SYNC_ADDRESS).header("Authorization", "Bearer $code").header("Cache-Control", "no-store")
+    private suspend fun call(code: String, method: String, version: String = "", body: ByteArray? = null, what: String = ""): Answer = withContext(Dispatchers.IO) {
+        val request = Request.Builder().url(SYNC_ADDRESS + what).header("Authorization", "Bearer $code").header("Cache-Control", "no-store")
             .apply { if (version.isNotEmpty()) header("X-Version", version) }
             .method(method, body?.toRequestBody("application/octet-stream".toMediaType()))
             .build()

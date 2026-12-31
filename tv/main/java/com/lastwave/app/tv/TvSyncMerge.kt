@@ -24,6 +24,13 @@ internal data class SyncList(val k: String, val nom: String = "", val img: Strin
 @Serializable
 internal data class SyncLibrary(val v: Int = 1, val listes: List<SyncList> = emptyList())
 
+/** An album ([s] is "l", with [t] and [a]) or an artist ("a", with [nom]) added with +. */
+@Serializable
+internal data class SyncAdded(val s: String, val t: String? = null, val a: String? = null, val nom: String? = null, val img: String? = null)
+
+@Serializable
+internal data class SyncAddedList(val suivis: List<SyncAdded> = emptyList())
+
 /** A playlist of this TV. [k] is its shared name tag, unknown until it first meets the other side. */
 internal data class SyncLocal(val k: String?, val list: SyncList, val rowId: Long?, val changed: Boolean = false)
 

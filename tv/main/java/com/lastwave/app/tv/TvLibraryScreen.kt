@@ -64,9 +64,10 @@ internal fun TvLibraryScreen(onNavigate: (String) -> Unit, viewModel: PlaylistVi
         viewModel.load()
         onPauseOrDispose { }
     }
-    val collection by produceState(TvCollection(), state.playlists) { value = withContext(Dispatchers.Default) { tvCollection(state.playlists) } }
+    val added by sorted.added.collectAsStateWithLifecycle()
+    val collection by produceState(TvCollection(), state.playlists, added) { value = withContext(Dispatchers.Default) { tvCollection(state.playlists, added.albums) } }
     val styles = rememberTvStyles(state.playlists, sorted)
-    val rows = remember(state.playlists, collection, styles) {
+    val rows = remember(state.playlists, collection, styles, added) {
         fun playlists(list: List<SavedPlaylist>) = list.map { playlist ->
             TvBrowseCard(playlist.title, "${playlist.remoteTrackCount ?: playlist.tracks.size} titres", playlist.tvCover(), onHold = { selected = playlist }) {
                 onNavigate(Screen.PlaylistDetail.createRoute(playlist.id))
@@ -75,12 +76,13 @@ internal fun TvLibraryScreen(onNavigate: (String) -> Unit, viewModel: PlaylistVi
         val shelves = state.playlists.groupBy { it.tvShelf }
         val all = listOf(TvHomeRow("This Is", playlists(state.playlists.filter(SavedPlaylist::isTvThisIs)), "this_is")) + tvShelves.mapIndexed { index, (name, _) ->
             // Rane comes before Different World, as the title says.
-            TvHomeRow(name, playlists(shelves[name].orEmpty().let { list -> if (index == 0) list.sortedByDescending { it.title.contains("rane", true) } else list }), "shelf:$index")
+            TvHomeRow(name, playlists(shelves[name].orEmpty().let { list -> if (index == 0) list.sortedByDescending { it.title.contains("rane", true) } else list }) + if (name == TV_YEARS) tvDecadeCards(onNavigate) else emptyList(), "shelf:$index")
         } + listOf(
             TvHomeRow("Albums", collection.albums.map { album ->
                 TvBrowseCard(album.title, album.artist, album.artworkUrl) { onNavigate(Screen.AlbumDetail.createRoute(album.title, album.artist)) }
             }, "albums"),
             TvHomeRow("Types de musique", tvStyleCards(styles, onNavigate), "styles", TvRowStyle.TILES),
+            TvHomeRow("Artistes", added.artists.map { artist -> TvBrowseCard(artist.name, "Artiste", artist.artworkUrl) { onNavigate(Screen.ArtistDetail.createRoute(artist.name)) } }, "artists", TvRowStyle.CIRCLES),
         )
         all.filter { it.cards.isNotEmpty() }
     }

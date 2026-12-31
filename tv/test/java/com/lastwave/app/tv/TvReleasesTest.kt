@@ -64,9 +64,10 @@ class TvReleasesTest {
         on("Rane et Different World", "Rane ", "RANE - London", "Different World", "Different world (Spotify)")
         on("Lounge et vintage", "LOUNGE MUSIC 2027", "Vintage Café - Official Playlist", "Vintage Lounge Café ", "Covers 2026 🎸 Lounge & Chill Covers of Popular Songs")
         on("Pour dormir et se détendre", "Sommeil (Méthode Scientifique)", "Binaural Beats for Sleep", "Unblock All Chakras 🌼", "CORTISOL Detox 741 Hz", "Musique pour dormir - Méditation")
-        on("Latino", "Latin Pop Cocktail Bar 🍹", "Latino Mix 2027 🔥 Latinos 2027", "Latino Mix 2026 🌶️ Musique Reggaeton")
+        on("Latino", "Latin Pop Cocktail Bar 🍹", "Latino Mix 2027 🔥 Latinos 2027", "Latino Mix 2026 🌶️ Musique Reggaeton", "CALIENTE", "This Is Shakira", "This Is Jesse & Joy", "Jessie et Joy", "This Is Latin Mafia")
+        on("Par années", "Années 80", "90s Hits", "Rock années 90-2000", "Tubes 2010", "Années 2020", "100 Essential Hits - 70s")
         on("Radios et mix", "Radio Firestone", "Firestone Radio", "Mix Pop")
-        on(null, "This Is Latin Mafia", "Méditerranée", "Souterraine", "Platinum", "French", "BEST SONGS", "Titres likés", "La vie est belle")
+        on(null, "This Is Joy Division", "Vos titres préférés de 2020", "Méditerranée", "Souterraine", "Platinum", "French", "BEST SONGS", "Titres likés", "La vie est belle")
     }
 
     @Test fun `the library is searched without accents and shows a song once`() {
@@ -83,5 +84,13 @@ class TvReleasesTest {
         assertThat(tvSearchLibrary(lists, "cafe zaz").songs).hasSize(1)
         assertThat(tvSearchLibrary(lists, "metallica").isEmpty).isTrue()
         assertThat(tvSearchLibrary(lists, " ").isEmpty).isTrue()
+    }
+
+    @Test fun `what was added on the phone is read, albums first in their row`() {
+        val sent = """{"v":1,"suivis":[{"s":"l","id":5,"t":"JVLIVS","a":"SCH","aId":1,"img":"https://i","an":"2018"},{"s":"a","id":7,"nom":"Shakira","img":"https://s"}]}"""
+        val added = TvAdded(syncJson.decodeFromString(SyncAddedList.serializer(), sent).suivis)
+        assertThat(added.artists.map { it.name to it.artworkUrl }).containsExactly("Shakira" to "https://s")
+        val lists = listOf(list("Soirée", song("a", "SCH", "JVLIVS"), song("b", "SCH", "JVLIVS"), song("c", "SCH", "JVLIVS"), song("d", "Gazo", "KMT"), song("e", "Gazo", "KMT"), song("f", "Gazo", "KMT")))
+        assertThat(tvCollection(lists, added.albums).albums.map { it.title }).containsExactly("JVLIVS", "KMT").inOrder()
     }
 }
