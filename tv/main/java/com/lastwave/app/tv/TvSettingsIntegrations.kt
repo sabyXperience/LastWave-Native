@@ -27,6 +27,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRestorer
@@ -37,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lastwave.app.BuildConfig
+import com.lastwave.app.data.playlist.ExternalPlaylistLink
 import com.lastwave.app.data.playlist.ExternalPlaylistSource
 import com.lastwave.app.data.playlist.SavedPlaylist
 import com.lastwave.app.data.ytmusic.YtSyncState
@@ -190,19 +192,36 @@ private fun TvCheckRow(label: String, checked: Boolean, onClick: () -> Unit) =
 internal fun TvExternalImportScreen(onNavigate: (String) -> Unit, viewModel: ExternalPlaylistImportViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val matched by viewModel.matchProgress.collectAsStateWithLifecycle()
-    // The TV takes Apple Music links only; the shared view model knows more services.
-    val known = remember(state.link) { viewModel.detectSource() == ExternalPlaylistSource.APPLE_MUSIC }
+    var source by rememberSaveable { mutableStateOf(ExternalPlaylistSource.SPOTIFY) }
+    val name = if (source == ExternalPlaylistSource.SPOTIFY) "Spotify" else "Apple Music"
+    val known = remember(state.link, source) { tvPlaylistLinkOf(state.link, source) }
+    fun choose(next: ExternalPlaylistSource) {
+        if (state.isImporting || next == source) return
+        source = next
+        viewModel.onLinkChange("")
+    }
     LazyColumn(Modifier.fillMaxSize().focusRestorer(), contentPadding = PaddingValues(start = 6.dp, end = 6.dp, bottom = 40.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item(key = "title") { TvHeading("Importer des playlists") }
-        item(key = "youtube") { TvPreferenceRow(tvLink("Depuis YouTube Music ou un fichier") { onNavigate(Screen.YouTubeImport.route) }) }
-        item(key = "apple") { TvHeading("Depuis Apple Music") }
-        item(key = "link") { TvTextField(state.link, viewModel::onLinkChange, "Lien de la playlist Apple Music", onDone = { if (known && !state.isLoading) viewModel.loadPreview() }) }
+        item(key = "sources") {
+            TvPillRow(listOf(
+                TvOption("Spotify", source == ExternalPlaylistSource.SPOTIFY) { choose(ExternalPlaylistSource.SPOTIFY) },
+                TvOption("YouTube Music ou fichier", false) { onNavigate(Screen.YouTubeImport.route) },
+                TvOption("Apple Music", source == ExternalPlaylistSource.APPLE_MUSIC) { choose(ExternalPlaylistSource.APPLE_MUSIC) },
+            ))
+        }
+        if (source == ExternalPlaylistSource.SPOTIFY) item(key = "help") {
+            Text(
+                "Dans Spotify : Partager, puis Copier le lien. La playlist doit être publique, et un lien donne au plus 100 titres.",
+                Modifier.padding(horizontal = 6.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        item(key = "link") { TvTextField(state.link, viewModel::onLinkChange, "Lien de la playlist $name", onDone = { if (known && !state.isLoading) viewModel.loadPreview() }) }
         item(key = "status") {
             when {
                 state.isImporting -> TvImportLine("Recherche des titres", matched?.done, matched?.total)
                 state.isLoading -> TvWorkLine("Lecture de la playlist…")
-                state.errorMessage != null -> Text(state.errorMessage.orEmpty(), Modifier.padding(horizontal = 6.dp), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.error)
-                state.link.isNotBlank() && !known -> Text("Ce n'est pas un lien de playlist Apple Music.", Modifier.padding(horizontal = 6.dp), style = MaterialTheme.typography.bodyLarge)
+                state.errorMessage != null -> Text(tvFr(state.errorMessage.orEmpty()), Modifier.padding(horizontal = 6.dp), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.error)
+                state.link.isNotBlank() && !known -> Text("Ce n'est pas un lien de playlist $name.", Modifier.padding(horizontal = 6.dp), style = MaterialTheme.typography.bodyLarge)
                 state.lastResult != null -> Text(state.progress.orEmpty(), Modifier.padding(horizontal = 6.dp), style = MaterialTheme.typography.bodyLarge)
             }
         }
@@ -230,6 +249,11 @@ internal fun TvExternalImportScreen(onNavigate: (String) -> Unit, viewModel: Ext
         }
     }
 }
+
+/** Whether [link] can be opened as a playlist of [source]. Spotify's short links only tell once they are followed. */
+internal fun tvPlaylistLinkOf(link: String, source: ExternalPlaylistSource): Boolean =
+    ExternalPlaylistLink.detect(link) == source &&
+        (ExternalPlaylistLink.extractId(link, source) != null || "spotify.link" in link.lowercase())
 
 /** The first songs of a playlist, enough to know it is the right one. */
 @Composable

@@ -145,7 +145,7 @@ private fun TvHomeBanner(shown: State<TvBanner?>, opening: TvBanner?) {
                 Text(banner?.title ?: "Content de te revoir", style = type.headlineLarge, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (!subtitle.isNullOrBlank()) Text(subtitle, style = type.titleMedium, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            if (artwork != null) TvArtwork(artwork, Modifier.size(96.dp), RoundedCornerShape(12.dp), sizePx = 256)
+            if (artwork != null) TvArtwork(artwork, Modifier.size(96.dp), RoundedCornerShape(6.dp), sizePx = 256)
         }
     }
 }

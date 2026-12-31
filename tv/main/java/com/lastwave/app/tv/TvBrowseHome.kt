@@ -5,16 +5,25 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lastwave.app.data.music.HomeShelf
 import com.lastwave.app.data.music.HomeShelfItem
 import com.lastwave.app.data.music.YouTubeMusicTrack
+import com.lastwave.app.data.playlist.SavedPlaylist
 import com.lastwave.app.playback.toPlayableTrack
 import com.lastwave.app.ui.feed.FeedViewModel
 import com.lastwave.app.ui.navigation.Screen
+import com.lastwave.app.ui.playlist.PlaylistViewModel
 
 @Composable
-fun TvHomeScreen(onNavigate: (String) -> Unit, viewModel: FeedViewModel = hiltViewModel()) {
+fun TvHomeScreen(onNavigate: (String) -> Unit, viewModel: FeedViewModel = hiltViewModel(), library: PlaylistViewModel = hiltViewModel()) {
+    val saved by library.uiState.collectAsStateWithLifecycle()
+    val playlists = saved.playlists
+    LifecycleResumeEffect(Unit) {
+        library.load()
+        onPauseOrDispose { }
+    }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val discovery by viewModel.discoveryTracks.collectAsStateWithLifecycle()
     val previews by viewModel.previewQueues.collectAsStateWithLifecycle()
@@ -32,7 +41,7 @@ fun TvHomeScreen(onNavigate: (String) -> Unit, viewModel: FeedViewModel = hiltVi
     // The state also changes while more is loading; the cards are rebuilt only when what they show does.
     val orderedRows = remember(
         feed, discovery, previews, genres, hidden, hiddenYt, order, ytOrder, pinned, podcastsEnabled,
-        state.isChipActive, state.chipShelves, state.pagedShelves,
+        state.isChipActive, state.chipShelves, state.pagedShelves, playlists,
     ) {
         val rows = mutableListOf<TvHomeRow>()
         fun addRow(title: String, cards: List<TvBrowseCard>, id: String, style: TvRowStyle = TvRowStyle.COVERS) {
@@ -43,6 +52,13 @@ fun TvHomeScreen(onNavigate: (String) -> Unit, viewModel: FeedViewModel = hiltVi
             }
         }
         if (!state.isChipActive) {
+            fun playlistCards(list: List<SavedPlaylist>) = list.map { playlist ->
+                TvBrowseCard(playlist.title, "${playlist.remoteTrackCount ?: playlist.tracks.size} titres", playlist.tvCover()) {
+                    onNavigate(Screen.PlaylistDetail.createRoute(playlist.id))
+                }
+            }
+            addRow("Tes playlists", playlistCards(tvShortcuts(playlists)), "${TV_OWN_ROW}shortcuts", TvRowStyle.TILES)
+            addRow("This Is", playlistCards(playlists.filter(SavedPlaylist::isTvThisIs)), "${TV_OWN_ROW}this_is")
             addRow("Accès rapide", feed.quickTiles.map { tile ->
                 TvBrowseCard(tvFr(tile.title), tile.subtitle?.let(::tvFr), tile.artworkUrl) {
                     when {
@@ -149,7 +165,7 @@ fun TvHomeScreen(onNavigate: (String) -> Unit, viewModel: FeedViewModel = hiltVi
         }
         val sectionOrder = (order + ytOrder.map { if (it.startsWith("yt:")) it else "yt:$it" }).distinct()
         rows.sortedWith(compareBy<TvHomeRow>(
-            { if (it.id in pinned) 0 else 1 },
+            { if (it.id.startsWith(TV_OWN_ROW)) 0 else if (it.id in pinned) 1 else 2 },
             { sectionOrder.indexOf(it.id).let { index -> if (index < 0) Int.MAX_VALUE else index } },
         ))
     }
@@ -171,6 +187,9 @@ fun TvHomeScreen(onNavigate: (String) -> Unit, viewModel: FeedViewModel = hiltVi
         onMore = if (state.defaultContinuationToken != null || state.chipContinuationToken != null) ({ viewModel.loadMoreHomeShelves() }) else null,
     )
 }
+
+/** The rows made from the library, which always come first. */
+private const val TV_OWN_ROW = "library:"
 
 /** Shelves made only of songs read better as a list than as a row of covers. */
 internal fun tvShelfStyle(shelf: HomeShelf): TvRowStyle =

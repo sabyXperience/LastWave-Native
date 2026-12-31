@@ -63,7 +63,7 @@ fun TvLibraryScreen(onNavigate: (String) -> Unit, viewModel: PlaylistViewModel =
         state.playlists.map { playlist ->
             TvLibraryCard(
                 "playlist:${playlist.id}", playlist.title, "${playlist.remoteTrackCount ?: playlist.tracks.size} titres",
-                playlist.customCoverUri ?: playlist.remoteArtworkUrl ?: playlist.tracks.firstOrNull()?.artworkUrl,
+                playlist.tvCover(),
                 { selected = playlist },
             ) { onNavigate(Screen.PlaylistDetail.createRoute(playlist.id)) }
         }
@@ -76,7 +76,7 @@ fun TvLibraryScreen(onNavigate: (String) -> Unit, viewModel: PlaylistViewModel =
             TvPageAction("Téléchargements", Icons.Rounded.Download) { onNavigate(Screen.Downloads.route) },
             TvPageAction("Musique de l'appareil", Icons.Rounded.FolderOpen) { onNavigate("tv_local_music") },
             TvPageAction("Nouvelle playlist", Icons.Rounded.Add) { viewModel.openCreateDialog() },
-            TvPageAction("Importer", Icons.AutoMirrored.Rounded.Input) { onNavigate(Screen.ExternalPlaylistImport.route) },
+            TvPageAction("Importer Spotify, YouTube…", Icons.AutoMirrored.Rounded.Input) { onNavigate(Screen.ExternalPlaylistImport.route) },
             TvPageAction("Actualiser", Icons.Rounded.Refresh) { viewModel.load() },
         ),
         sorts = PlaylistSortMode.entries.map { mode -> TvOption(mode.tvName(), state.sortMode == mode) { viewModel.setSortMode(mode) } },

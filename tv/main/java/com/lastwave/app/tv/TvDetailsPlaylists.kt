@@ -77,7 +77,7 @@ fun TvPlaylistDetailScreen(playlistId: Long, onNavigate: (String) -> Unit, viewM
     TvDetailLayout(
         title = playlist.title,
         subtitle = "${playlist.remoteTrackCount ?: playlist.tracks.size} titres",
-        artworkUrl = playlist.customCoverUri ?: playlist.remoteArtworkUrl ?: playlist.tracks.firstOrNull()?.artworkUrl,
+        artworkUrl = playlist.tvCover(),
         onPlay = { play(0) },
         actions = listOf(
             TvPageAction("Aléatoire", Icons.Rounded.Shuffle) { play(0, true) },

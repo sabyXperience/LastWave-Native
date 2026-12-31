@@ -166,7 +166,8 @@ class PlaylistImportManager @Inject constructor(
             mode = "custom",
             tracks = result.tracks,
         )
-        Pair(saved, result)
+        val covered = result.artworkUrl?.let { playlistRepository.setCustomCover(saved.id, it) } ?: saved
+        Pair(covered, result)
     }
 
     /**

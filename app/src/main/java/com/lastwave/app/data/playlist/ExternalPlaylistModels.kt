@@ -40,6 +40,7 @@ data class ExternalImportResult(
     val totalRows: Int,
     val matchedCount: Int,
     val tracks: List<GeneratedTrack>,
+    val artworkUrl: String? = null,
 )
 
 /** Rows already looked up out of [total] during a running import's match pass. */

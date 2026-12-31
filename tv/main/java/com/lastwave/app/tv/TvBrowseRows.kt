@@ -186,7 +186,7 @@ private fun TvWideTile(card: TvBrowseCard, modifier: Modifier, onHold: (() -> Un
     val colors = MaterialTheme.colorScheme
     TvAction(
         "${card.title}:${card.subtitle}", card.action, modifier.width(248.dp).height(68.dp), onHold,
-        shape = RoundedCornerShape(12.dp), focusScale = 1.05f,
+        shape = RoundedCornerShape(6.dp), focusScale = 1.05f,
         focusedColor = colors.surfaceContainerHighest, focusedContentColor = colors.onSurface, focusedBorder = colors.onSurface,
     ) {
         Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {

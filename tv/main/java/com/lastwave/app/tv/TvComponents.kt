@@ -301,13 +301,14 @@ fun TvButton(
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
     selected: Boolean = false,
+    green: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
     TvAction(
         label, onClick, modifier.defaultMinSize(minHeight = 48.dp),
         shape = RoundedCornerShape(24.dp),
-        color = if (selected) colors.primaryContainer else colors.surfaceContainerHigh,
-        contentColor = if (selected) colors.onPrimaryContainer else colors.onSurface,
+        color = if (green) colors.primary else if (selected) colors.primaryContainer else colors.surfaceContainerHigh,
+        contentColor = if (green) colors.onPrimary else if (selected) colors.onPrimaryContainer else colors.onSurface,
     ) {
         Row(
             Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
@@ -398,7 +399,7 @@ internal fun tvCoverUrl(url: String, sizePx: Int): String =
 fun TvArtwork(
     url: String?,
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(12.dp),
+    shape: Shape = RoundedCornerShape(6.dp),
     sizePx: Int = 320,
     fallbackIcon: ImageVector = Icons.Rounded.MusicNote,
 ) {
@@ -438,7 +439,7 @@ fun TvCard(
     onHold: (() -> Unit)? = null,
 ) {
     val colors = MaterialTheme.colorScheme
-    val shape = if (round) CircleShape else RoundedCornerShape(12.dp)
+    val shape = if (round) CircleShape else RoundedCornerShape(6.dp)
     TvAction(
         "$title:$subtitle", onClick, modifier.width(152.dp), onHold = onHold, focusScale = 1.06f,
         color = Color.Transparent, focusedColor = Color.Transparent, focusedContentColor = colors.onSurface,
@@ -471,7 +472,7 @@ private fun Modifier.tvRing(color: Color, round: Boolean): Modifier = drawBehind
     val out = 4.dp.toPx() - line / 2
     drawRoundRect(
         color, Offset(-out, -out), Size(size.width + out * 2, size.height + out * 2),
-        CornerRadius(if (round) size.width / 2 + out else 12.dp.toPx() + out), Stroke(line),
+        CornerRadius(if (round) size.width / 2 + out else 6.dp.toPx() + out), Stroke(line),
     )
 }
 
@@ -500,7 +501,7 @@ fun TvTrackRow(
             focusedContentColor = colors.onSurface, focusedBorder = colors.onSurface,
         ) { focused ->
             Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                TvArtwork(artworkUrl, Modifier.size(48.dp), RoundedCornerShape(8.dp), sizePx = 128)
+                TvArtwork(artworkUrl, Modifier.size(48.dp), RoundedCornerShape(4.dp), sizePx = 128)
                 Column(Modifier.weight(1f)) {
                     Text(
                         title, Modifier.tvMarquee(focused), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, maxLines = 1,

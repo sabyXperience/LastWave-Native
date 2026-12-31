@@ -79,6 +79,7 @@ class SpotifyPlaylistImporter @Inject constructor(
             return emptyResult(fallbackTitle)
         }
         var title: String? = null
+        var cover: String? = null
         val rows = mutableListOf<ExternalTrackRow>()
         val seenUris = mutableSetOf<String>()
         walk(root) parseRow@{ element ->
@@ -87,10 +88,12 @@ class SpotifyPlaylistImporter @Inject constructor(
             when {
                 uri.startsWith(SPOTIFY_PLAYLIST_URI) -> {
                     if (title == null) title = name.clean()
+                    if (cover == null) cover = element.coverUrl()
                 }
                 uri.startsWith(SPOTIFY_TRACK_URI) -> {
                     val trackTitle = name.clean()
-                    if (trackTitle.isBlank() || !seenUris.add(uri)) return@parseRow
+                    // A song listed twice in a playlist stays there twice.
+                    if (trackTitle.isBlank() || !seenUris.add(element.text("uid") ?: uri)) return@parseRow
                     rows += ExternalTrackRow(
                         title = trackTitle,
                         artist = element.text("subtitle").orEmpty().clean(),
@@ -101,6 +104,7 @@ class SpotifyPlaylistImporter @Inject constructor(
         return ExternalPlaylistResult(
             source = ExternalPlaylistSource.SPOTIFY,
             title = title?.takeIf(String::isNotBlank) ?: fallbackTitle,
+            artworkUrl = cover,
             rows = rows,
         )
     }
@@ -473,7 +477,7 @@ class SpotifyPlaylistImporter @Inject constructor(
         onProgress: (MatchProgress) -> Unit = {},
     ): ExternalImportResult = withContext(Dispatchers.IO) {
         val playlist = fetchPlaylist(urlOrId)
-        matchRowsToTracks(playlist.rows, playlist.title, onProgress)
+        matchRowsToTracks(playlist.rows, playlist.title, onProgress).copy(artworkUrl = playlist.artworkUrl)
     }
 
     private suspend fun matchRowsToTracks(
@@ -543,6 +547,13 @@ class SpotifyPlaylistImporter @Inject constructor(
     /** String value of [key], or null when absent, null or not a primitive. */
     private fun JsonObject.text(key: String): String? =
         (get(key) as? JsonPrimitive)?.contentOrNull
+
+    /** The playlist's own cover, in the larger size Spotify keeps of its "This Is" ones. */
+    private fun JsonObject.coverUrl(): String? {
+        val sources = (get("coverArt") as? JsonObject)?.get("sources") as? JsonArray
+        return (sources?.firstOrNull() as? JsonObject)?.text("url")?.takeIf { it.startsWith("https://") }
+            ?.replace("/ab67c0de0000deef/", "/ab67c0de0000cafe/")
+    }
 
     /** Collapses non-breaking spaces (Spotify pads artist lists with them) and trims. */
     private fun String.clean(): String = replace('\u00a0', ' ').trim()

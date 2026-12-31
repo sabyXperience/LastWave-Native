@@ -39,10 +39,8 @@ internal fun TvSettingsScreen(onNavigate: (String) -> Unit, viewModel: SettingsV
     val eq by viewModel.equalizer.collectAsStateWithLifecycle()
     val update by viewModel.updateInfo.collectAsStateWithLifecycle()
     val ui by viewModel.uiState.collectAsStateWithLifecycle()
-    // With LastWave green on, no other colour is used.
-    val colours: List<TvPreference> = if (theme.isLastWaveTheme) emptyList() else {
-        listOf(tvChoice("Couleur d'accent", theme.mode, AccentMode.entries, ::tvAccentLabel) { viewModel.setAccentMode(it) }) + tvPlayerColourSettings(misc, viewModel)
-    }
+    // The accent is always Wasaby's green, so only the player's own colours are left to choose.
+    val colours: List<TvPreference> = tvPlayerColourSettings(misc, viewModel)
     TvSettingsLayout(listOf(
         TvSettingsGroup("Comptes", Icons.Rounded.AccountCircle, listOf(
             tvLink("Compte YouTube Music", if (account.isConnected) account.accountName.ifBlank { "Connecté" } else "Non connecté") { onNavigate("tv_youtube_account") },
@@ -59,7 +57,6 @@ internal fun TvSettingsScreen(onNavigate: (String) -> Unit, viewModel: SettingsV
         TvSettingsGroup("Apparence", Icons.Rounded.Palette, listOf(
             tvChoice("Thème", theme.themeMode, ThemeMode.entries, { if (it == ThemeMode.SYSTEM) "Comme la télé" else it.name.tvLabel() }) { viewModel.setThemeMode(it) },
             tvToggle("Noir pur", theme.amoled) { viewModel.setAmoled(it) },
-            tvToggle("Vert LastWave", theme.isLastWaveTheme) { viewModel.setLastWaveTheme(it) },
         ) + colours + listOf(tvLink("Sections de l'accueil") { onNavigate(Screen.HomeSections.route) })),
         TvSettingsGroup("Appli", Icons.Rounded.Tv, listOf(
             tvLink("Mises à jour de l'appli", if (update.isUpdateAvailable) "Nouvelle version" else update.currentVersion) { onNavigate("tv_updates") },
@@ -74,12 +71,6 @@ internal fun TvSettingsScreen(onNavigate: (String) -> Unit, viewModel: SettingsV
         TvSettingsGroup("Trouver un réglage", Icons.Rounded.Search, emptyList()),
     ))
     ui.toastMessage?.let { TvNoticeDialog(it, viewModel::dismissToast) }
-}
-
-private fun tvAccentLabel(mode: AccentMode): String = when (mode) {
-    AccentMode.MANUAL -> "Couleur enregistrée"
-    AccentMode.DYNAMIC -> "D'après le fond d'écran"
-    AccentMode.MONOCHROME -> "Noir et blanc"
 }
 
 internal fun enabled(value: Boolean): String = if (value) "Activé" else "Désactivé"

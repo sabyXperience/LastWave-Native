@@ -131,4 +131,5 @@ private val TV_FRENCH = mapOf(
     "All songs already downloaded" to "Tous les titres sont déjà téléchargés",
     "No active downloads in playlist" to "Aucun téléchargement en cours dans la playlist",
     "Sync failed" to "La synchro a échoué",
+    "No tracks found in that playlist. Make sure it is public or your account is connected." to "Aucun titre trouvé. Vérifie que la playlist est publique.",
 )

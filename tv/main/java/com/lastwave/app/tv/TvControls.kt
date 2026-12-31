@@ -69,12 +69,14 @@ internal fun tvColors(theme: ColorScheme): ColorScheme = remember(theme) {
     val ink = if (dark) Color.White else Color.Black
     val base = when {
         theme.background == Color.Black -> Color.Black
-        dark -> Color(0xFF0A0A0C)
+        dark -> Color(0xFF121212)
         else -> Color(0xFFF5F5F7)
     }
     fun glass(strength: Float) = ink.copy(alpha = strength)
     fun solid(strength: Float) = glass(strength).compositeOver(base)
     theme.copy(
+        // Wasaby is green, for what is playing and for the Play button.
+        primary = if (dark) Color(0xFF1ED760) else Color(0xFF12813B), onPrimary = if (dark) Color.Black else Color.White,
         background = base, onBackground = solid(0.95f),
         surface = base, onSurface = solid(0.95f), onSurfaceVariant = solid(0.68f),
         surfaceContainerLowest = base,

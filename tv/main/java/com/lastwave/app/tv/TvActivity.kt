@@ -41,6 +41,9 @@ import javax.inject.Inject
 
 internal const val TV_PLAYLIST_DROP = "playlists-a-ajouter.json"
 
+/** {"playlist title": "cover address"} */
+internal const val TV_COVER_DROP = "pochettes-a-poser.json"
+
 internal val LocalTvVoiceSearch = staticCompositionLocalOf<() -> Unit> { {} }
 internal val LocalTvRequestPermission = staticCompositionLocalOf<(String) -> Unit> { {} }
 
@@ -93,6 +96,7 @@ class TvActivity : FragmentActivity() {
         }
         if (savedInstanceState == null) handleIntent(intent)
         importDroppedPlaylists()
+        applyDroppedCovers()
         setContent {
             val theme: ThemeViewModel = hiltViewModel()
             val state by theme.uiState.collectAsStateWithLifecycle()
@@ -123,6 +127,24 @@ class TvActivity : FragmentActivity() {
                 .onFailure { android.util.Log.w("LastWaveTv", "Playlist import failed", it) }
             val message = result.fold({ "${tvCount(it, "playlist")} dans ta bibliothèque" }, { "Les playlists n'ont pas pu être ajoutées." })
             kotlinx.coroutines.withContext(Dispatchers.Main) { systemMessage = message }
+        }
+    }
+
+    /** Pose les pochettes du fichier depose par le Mac sur les playlists du meme nom. Leurs titres ne changent pas. */
+    private fun applyDroppedCovers() {
+        lifecycleScope.launch(Dispatchers.IO) {
+            val file = getExternalFilesDir(null)?.resolve(TV_COVER_DROP) ?: return@launch
+            if (!file.isFile) return@launch
+            try {
+                val covers = org.json.JSONObject(file.readText())
+                playlists.get().getAll().forEach { playlist ->
+                    val cover = covers.optString(playlist.title)
+                    if (cover.startsWith("https://")) playlists.get().setCustomCover(playlist.id, cover)
+                }
+                file.delete()
+            } catch (cancel: CancellationException) { throw cancel } catch (failure: Exception) {
+                android.util.Log.w("LastWaveTv", "Covers not applied", failure)
+            }
         }
     }
 

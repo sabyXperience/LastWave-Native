@@ -48,11 +48,11 @@ internal fun TvDetailLayout(
     // The list starts 8 dp higher, which is the space around a song's cover, so both covers are level.
     Row(Modifier.fillMaxSize().padding(start = 100.dp, end = 40.dp, top = 19.dp), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
         Column(Modifier.width(264.dp).fillMaxHeight().padding(top = 8.dp, bottom = 20.dp).focusRestorer().focusGroup()) {
-            TvArtwork(artworkUrl, Modifier.size(200.dp), if (round) CircleShape else RoundedCornerShape(16.dp), sizePx = 640)
+            TvArtwork(artworkUrl, Modifier.size(200.dp), if (round) CircleShape else RoundedCornerShape(8.dp), sizePx = 640)
             Spacer(Modifier.height(14.dp))
             Text(title, style = type.titleLarge, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (!subtitle.isNullOrBlank()) Text(subtitle, Modifier.padding(top = 2.dp), style = type.bodySmall, color = colors.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            TvButton("Lire", onPlay, Modifier.padding(top = 14.dp).fillMaxWidth(), Icons.Rounded.PlayArrow, selected = true)
+            TvButton("Lire", onPlay, Modifier.padding(top = 14.dp).fillMaxWidth(), Icons.Rounded.PlayArrow, selected = true, green = true)
             Row(Modifier.padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 actions.forEach { action ->
                     TvIconButton(
