@@ -19,6 +19,8 @@ import androidx.fragment.app.FragmentActivity
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import com.lastwave.app.data.download.TrackDownloadManager
 import com.lastwave.app.playback.LinkPlaybackResolver
 import com.lastwave.app.playback.MusicPlaybackService
@@ -57,6 +59,7 @@ class TvActivity : FragmentActivity() {
     @Inject lateinit var settingsPreferences: com.lastwave.app.data.local.SettingsPreferences
     @Inject lateinit var youTubePreferences: Lazy<com.lastwave.app.data.ytmusic.YtMusicPreferences>
     @Inject lateinit var playlists: Lazy<com.lastwave.app.data.playlist.PlaylistRepository>
+    @Inject lateinit var phoneSync: Lazy<TvPhoneSync>
 
     private var systemMessage by mutableStateOf<String?>(null)
     private var touch by mutableStateOf(false)
@@ -97,6 +100,9 @@ class TvActivity : FragmentActivity() {
         if (savedInstanceState == null) handleIntent(intent)
         importDroppedPlaylists()
         applyDroppedCovers()
+        lifecycleScope.launch(Dispatchers.Default) {
+            repeatOnLifecycle(Lifecycle.State.STARTED) { phoneSync.get().keepInSync() }
+        }
         setContent {
             val theme: ThemeViewModel = hiltViewModel()
             val state by theme.uiState.collectAsStateWithLifecycle()

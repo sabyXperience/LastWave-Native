@@ -607,6 +607,37 @@ class PlaylistRepository @Inject constructor(
         }
     }
 
+    /**
+     * Writes what the phone sync decided, exactly as given: nothing is looked up online and
+     * repeated songs stay. [id] null creates a playlist. An existing one is only written while it
+     * still holds [expected], so an edit made meanwhile is never lost. Returns whether it was written.
+     * Call [syncApplied] once the whole batch is in.
+     */
+    suspend fun writeFromSync(
+        id: Long?,
+        title: String,
+        tracks: List<GeneratedTrack>,
+        coverUrl: String?,
+        expected: List<GeneratedTrack> = emptyList(),
+    ): Boolean {
+        awaitStartupSync()
+        return saveMutex.withLock {
+            val now = System.currentTimeMillis()
+            val entity = if (id == null) {
+                val newId = maxOf(now, (dao.getAllHeaders().maxOfOrNull { it.id } ?: 0L) + 1L)
+                SavedPlaylistEntity(id = newId, title = title, subtitle = "", mode = "custom", tracksJson = "[]", createdAtMillis = newId)
+            } else {
+                val current = dao.getById(id) ?: return@withLock false
+                if (current.toDomain().tracks.map { it.key } != expected.map { it.key }) return@withLock false
+                current
+            }
+            dao.upsert(entity.copy(title = title, customCoverUri = entity.customCoverUri ?: coverUrl).withTracks(tracks))
+            true
+        }
+    }
+
+    fun syncApplied() = notifyChanged()
+
     suspend fun delete(id: Long) {
         awaitStartupSync()
         dao.deleteById(id)

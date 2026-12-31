@@ -77,6 +77,7 @@ internal fun TvIntegrationsScreen(onNavigate: (String) -> Unit, viewModel: Setti
         TvHeading("Synchro et sauvegarde")
         working?.let { TvWorkLine(it) }
         LazyColumn(Modifier.weight(1f).focusRestorer(), contentPadding = PaddingValues(start = 6.dp, end = 6.dp, bottom = 40.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            item(key = "phone") { TvPhoneSyncSettings() }
             item(key = "youtube") { TvYouTubeSync(viewModel, onNavigate) { notice = it } }
             item(key = "backup_title") { TvHeading("Sauvegarde") }
             item(key = "export") {
