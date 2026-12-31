@@ -39,6 +39,21 @@ class TvSyncTest {
         assertThat(syncMerge(listOf(likes("")), base, listOf(likes("").list) + lists.map { it.list }).remote).hasSize(9)
     }
 
+    @Test fun `a cover picked on the phone replaces the one of this TV, any other does not`() {
+        val here = local("A", "ab", 2, "a").let { it.copy(list = it.list.copy(img = "https://old")) }
+        val base = mapOf("a" to syncPrint(here.list), SYNC_LIKES to syncPrint(likes("").list))
+        fun met(there: SyncList) = syncMerge(listOf(likes(""), here), base, listOf(likes("").list, there))
+        val plain = met(here.list.copy(img = "https://phone"))
+        assertThat(plain.local[1].list.img).isEqualTo("https://old")
+        val picked = met(here.list.copy(img = "https://phone", il = 5))
+        assertThat(picked.local[1].list.img).isEqualTo("https://phone")
+        assertThat(picked.remote[1].il).isEqualTo(5)
+        assertThat(picked.send).isFalse()
+        val edited = met(here.list.copy(img = "https://phone", il = 5, p = songs("abc")))
+        assertThat(edited.local[1].list.img).isEqualTo("https://phone")
+        assertThat(edited.local[1].changed).isTrue()
+    }
+
     @Test fun `hearts of this TV join the liked songs`() {
         val likes = songs("abc")
         assertThat(syncHearts(likes, songs("dc"), setOf("a|x", "c|x")).map { it.t }).containsExactly("d", "b", "c").inOrder()

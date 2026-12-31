@@ -170,6 +170,12 @@ internal fun TvNavHost(navController: NavHostController) {
             }
         }
 
+        composable(TV_RELEASES_ROUTE) { TvFocusScope { TvReleasesScreen(open) } }
+
+        composable(TV_STYLE_ROUTE) { entry -> TvFocusScope { TvStyleScreen(entry.arguments?.getString("name").orEmpty(), open) } }
+
+        composable(TV_RADAR_ROUTE) { TvFocusScope { TvRadarScreen(open) } }
+
         composable(Screen.HomeSections.route) { backStackEntry ->
             TvFocusScope {
                 TvHomeSectionsScreen()

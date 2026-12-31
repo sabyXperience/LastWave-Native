@@ -191,10 +191,11 @@ class TvPhoneSync @Inject constructor(
             complete = playlists.writeFromSync(item.rowId, title, tracks, item.list.img, row?.tracks.orEmpty()) && complete
         }
         playlists.setCustomCovers(buildMap {
-            merged.local.filterNot { it.changed }.forEach { item ->
+            merged.local.filter { !it.changed || it.list.il != null }.forEach { item ->
                 val id = item.rowId ?: return@forEach
                 val cover = item.list.img ?: return@forEach
-                if (now.rows[id]?.customCoverUri == null) put(id, cover)
+                val shown = now.rows[id]?.customCoverUri
+                if (shown == null || (item.list.il != null && shown != cover)) put(id, cover)
             }
         })
         removed.forEach { playlists.delete(it) }

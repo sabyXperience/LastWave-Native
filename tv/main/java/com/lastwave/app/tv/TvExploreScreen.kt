@@ -20,6 +20,7 @@ import androidx.compose.material.icons.rounded.LibraryAdd
 import androidx.compose.material.icons.rounded.Mood
 import androidx.compose.material.icons.rounded.NewReleases
 import androidx.compose.material.icons.rounded.Podcasts
+import androidx.compose.material.icons.rounded.Radar
 import androidx.compose.material.icons.rounded.TravelExplore
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -34,7 +35,7 @@ private class TvDestination(val title: String, val detail: String, val icon: Ima
 private val tvDestinations = listOf(
     TvDestination("Ambiances et genres", "Pour chaque moment", Icons.Rounded.Mood, MoodsRoutes.GROUPS),
     TvDestination("Découvrir", "Des titres choisis pour toi", Icons.Rounded.AutoAwesome, Screen.Discover.route),
-    TvDestination("Nouveautés", "De tes artistes", Icons.Rounded.NewReleases, Screen.NewReleases.route),
+    TvDestination("Radar des sorties", "Les nouveautés de tes artistes", Icons.Rounded.Radar, TV_RADAR_ROUTE),
     TvDestination("Podcasts", "Émissions et épisodes", Icons.Rounded.Podcasts, Screen.Podcasts.route),
     TvDestination("Tes genres", "Ce que tu écoutes le plus", Icons.Rounded.Category, Screen.Genres.route),
     TvDestination("Écouter ensemble", "Le même titre, en même temps", Icons.Rounded.Groups, Screen.Jam.createRoute()),
@@ -54,8 +55,11 @@ internal fun TvExploreScreen(onNavigate: (String) -> Unit) {
         contentPadding = PaddingValues(start = 4.dp, end = 4.dp, bottom = 40.dp),
     ) {
         item(key = "title", span = { GridItemSpan(maxLineSpan) }) { TvHeading("Explorer") }
-        item(key = TV_WRAPPED_ROUTE, span = { GridItemSpan(maxLineSpan) }) {
-            TvColourTile("Ton année ${tvWrappedYear()} en musique", Icons.Rounded.Celebration, 7, { onNavigate(TV_WRAPPED_ROUTE) }, Modifier.fillMaxWidth().height(92.dp), "Tes titres, tes artistes et tes habitudes", focusScale = 1.012f)
+        item(key = TV_WRAPPED_ROUTE, span = { GridItemSpan(2) }) {
+            TvColourTile("Ton année ${tvWrappedYear()} en musique", Icons.Rounded.Celebration, 7, { onNavigate(TV_WRAPPED_ROUTE) }, Modifier.fillMaxWidth().height(92.dp), "Tes titres, tes artistes et tes habitudes", focusScale = 1.02f)
+        }
+        item(key = TV_RELEASES_ROUTE, span = { GridItemSpan(2) }) {
+            TvColourTile("Sorties du vendredi", Icons.Rounded.NewReleases, 6, { onNavigate(TV_RELEASES_ROUTE) }, Modifier.fillMaxWidth().height(92.dp), "Les nouveautés de la semaine", focusScale = 1.02f)
         }
         itemsIndexed(tvDestinations, key = { _, place -> place.route }) { index, place ->
             TvColourTile(place.title, place.icon, index, { onNavigate(place.route) }, Modifier.fillMaxWidth().height(128.dp), place.detail)

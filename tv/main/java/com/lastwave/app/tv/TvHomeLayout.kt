@@ -10,7 +10,9 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Casino
 import androidx.compose.material.icons.rounded.Celebration
+import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.LibraryMusic
+import androidx.compose.material.icons.rounded.NewReleases
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -58,9 +60,12 @@ internal fun TvHomeLayout(
     onChip: (HomeChip?) -> Unit,
     onRadio: () -> Unit,
     onYear: () -> Unit,
+    onReleases: () -> Unit,
+    onArrange: () -> Unit,
     onRefresh: () -> Unit,
     onMore: (() -> Unit)?,
     loading: Boolean = false,
+    newReleases: Boolean = false,
 ) {
     // Neither is read here, so moving along a shelf does not rebuild the page.
     val pointed = remember(selectedChip?.title) { mutableStateOf<TvBrowseCard?>(null) }
@@ -107,9 +112,11 @@ internal fun TvHomeLayout(
                         // Something of the viewer's own taste, picked at random, and more like it after that.
                         item(key = "surprise") { TvButton("Surprends-moi", onRadio, icon = Icons.Rounded.Casino, vivid = 1) }
                         item(key = "year") { TvButton("Ton année", onYear, icon = Icons.Rounded.Celebration, vivid = 0) }
+                        item(key = "releases") { TvButton(if (newReleases) "Sorties du vendredi · Nouveau" else "Sorties du vendredi", onReleases, icon = Icons.Rounded.NewReleases, vivid = 6) }
                         itemsIndexed(chips, key = { index, _ -> chipKeys[index] }) { _, chip ->
                             TvButton(tvFr(chip.title), { onChip(chip) }, selected = chip.title == selectedChip?.title)
                         }
+                        item(key = "arrange") { TvButton("Organiser l'accueil", onArrange, icon = Icons.Rounded.Dashboard) }
                         item(key = "refresh") { TvIconButton(Icons.Rounded.Refresh, "Actualiser", onRefresh, size = 48.dp, filled = true) }
                     }
                 }

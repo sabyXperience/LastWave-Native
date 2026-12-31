@@ -157,6 +157,12 @@ data class UniversalSectionItem(
 )
 
 val ALL_DEFAULT_UNIVERSAL_SECTIONS: List<UniversalSectionItem> = listOf(
+    // The rows the TV makes from the library.
+    UniversalSectionItem("library:shortcuts", rawTitle = "Raccourcis", icon = Icons.Rounded.Dashboard),
+    UniversalSectionItem("library:this_is", rawTitle = "This Is", icon = Icons.Rounded.People),
+    UniversalSectionItem("library:albums", rawTitle = "Albums", icon = Icons.Rounded.Album),
+    UniversalSectionItem("library:radios", rawTitle = "Radios", icon = Icons.Rounded.Radio),
+    UniversalSectionItem("library:styles", rawTitle = "Styles", icon = Icons.Rounded.Category),
     UniversalSectionItem("quick_tiles", titleRes = R.string.home_section_quick_tiles_title, subtitleRes = R.string.home_section_quick_tiles_sub, isYouTube = false, icon = Icons.Rounded.Dashboard),
     UniversalSectionItem("taste_strip", titleRes = R.string.home_section_taste_strip_title, subtitleRes = R.string.home_section_taste_strip_sub, isYouTube = false, icon = Icons.Rounded.Sell),
     UniversalSectionItem("discover_new_music", titleRes = R.string.home_section_discover_title, subtitleRes = R.string.home_section_discover_sub, isYouTube = false, icon = Icons.Rounded.Explore),
@@ -254,9 +260,10 @@ class HomeSectionsViewModel @Inject constructor(
                     .filter { it != "hero_greeting" && it != "infinite_radio" }
                     .mapNotNull { itemMap[it] }
                     .toMutableList()
-                for (defaultItem in defaultList) {
+                // A section added since the order was saved goes to its usual place, not to the very end.
+                defaultList.forEachIndexed { index, defaultItem ->
                     if (list.none { it.id == defaultItem.id }) {
-                        list.add(defaultItem)
+                        list.add(index.coerceAtMost(list.size), defaultItem)
                     }
                 }
                 list

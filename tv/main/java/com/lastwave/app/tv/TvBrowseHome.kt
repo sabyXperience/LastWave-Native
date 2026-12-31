@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -18,10 +19,12 @@ import com.lastwave.app.playback.toPlayableTrack
 import com.lastwave.app.ui.feed.FeedViewModel
 import com.lastwave.app.ui.navigation.Screen
 import com.lastwave.app.ui.playlist.PlaylistViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 @Composable
-fun TvHomeScreen(onNavigate: (String) -> Unit, viewModel: FeedViewModel = hiltViewModel(), library: PlaylistViewModel = hiltViewModel()) {
+internal fun TvHomeScreen(onNavigate: (String) -> Unit, viewModel: FeedViewModel = hiltViewModel(), library: PlaylistViewModel = hiltViewModel(), releases: TvHomeNewsViewModel = hiltViewModel(), sorted: TvStylesViewModel = hiltViewModel()) {
     val saved by library.uiState.collectAsStateWithLifecycle()
     val playlists = saved.playlists
     LifecycleResumeEffect(Unit) {
@@ -42,10 +45,13 @@ fun TvHomeScreen(onNavigate: (String) -> Unit, viewModel: FeedViewModel = hiltVi
     val ytOrder by viewModel.ytMusicSectionsOrder.collectAsStateWithLifecycle()
     val pinned by viewModel.pinnedHomeSections.collectAsStateWithLifecycle()
     val podcastsEnabled by viewModel.podcastsEnabled.collectAsStateWithLifecycle()
+    val styles = rememberTvStyles(playlists, sorted)
+    // A large library takes a moment to sort through.
+    val collection by produceState(TvCollection(), playlists) { value = withContext(Dispatchers.Default) { tvCollection(playlists) } }
     // The state also changes while more is loading; the cards are rebuilt only when what they show does.
     val orderedRows = remember(
         feed, discovery, previews, genres, hidden, hiddenYt, order, ytOrder, pinned, podcastsEnabled,
-        state.isChipActive, state.chipShelves, state.pagedShelves, playlists,
+        state.isChipActive, state.chipShelves, state.pagedShelves, playlists, collection, styles,
     ) {
         val rows = mutableListOf<TvHomeRow>()
         fun addRow(title: String, cards: List<TvBrowseCard>, id: String, style: TvRowStyle = TvRowStyle.COVERS) {
@@ -63,6 +69,17 @@ fun TvHomeScreen(onNavigate: (String) -> Unit, viewModel: FeedViewModel = hiltVi
             }
             addRow("", playlistCards(tvShortcuts(playlists)), "${TV_OWN_ROW}shortcuts", TvRowStyle.GRID)
             addRow("This Is", playlistCards(playlists.filter(SavedPlaylist::isTvThisIs)), "${TV_OWN_ROW}this_is")
+            addRow("Albums", collection.albums.map { album ->
+                TvBrowseCard(album.title, album.artist, album.artworkUrl) { onNavigate(Screen.AlbumDetail.createRoute(album.title, album.artist)) }
+            }, "${TV_OWN_ROW}albums")
+            addRow("Radios", collection.radios.ifEmpty { feed.topArtists }.map { artist ->
+                val picture = feed.topArtists.firstOrNull { it.name.equals(artist.name, true) }?.artworkUrl ?: artist.artworkUrl
+                TvBrowseCard("Radio ${artist.name}", "${artist.name} et des artistes proches", picture) { play { viewModel.playArtistRadio(artist) } }
+            }, "${TV_OWN_ROW}radios")
+            // The viewer's own music by style, or music of each style while there is nothing to sort.
+            addRow("Styles", if (styles.isNotEmpty()) tvStyleCards(styles, onNavigate) else (genres.map { it to it } + tvStyles).distinctBy { it.first.lowercase() }.take(16).map { (style, query) ->
+                TvBrowseCard(style) { play { viewModel.playDiscoveryQuery(style, query) } }
+            }, "${TV_OWN_ROW}styles", TvRowStyle.TILES)
             addRow("Accès rapide", feed.quickTiles.map { tile ->
                 TvBrowseCard(tvFr(tile.title), tile.subtitle?.let(::tvFr), tile.artworkUrl) {
                     when {
@@ -154,9 +171,6 @@ fun TvHomeScreen(onNavigate: (String) -> Unit, viewModel: FeedViewModel = hiltVi
                     }
                 }, "spotlight_hero", TvRowStyle.CIRCLES)
             }
-            addRow("Genres", genres.map { genre ->
-                TvBrowseCard(genre) { play { viewModel.playDiscoveryQuery(genre, genre) } }
-            }, "genres", TvRowStyle.TILES)
             addRow(feed.podcastShelfTitle ?: "Podcasts", feed.podcastShows.map { show ->
                 TvBrowseCard(show.title, show.publisher, show.artworkUrl) {
                     onNavigate(Screen.PodcastShow.createRoute(show.showId))
@@ -169,7 +183,8 @@ fun TvHomeScreen(onNavigate: (String) -> Unit, viewModel: FeedViewModel = hiltVi
         }
         val sectionOrder = (order + ytOrder.map { if (it.startsWith("yt:")) it else "yt:$it" }).distinct()
         rows.sortedWith(compareBy<TvHomeRow>(
-            { if (it.id.startsWith(TV_OWN_ROW)) 0 else if (it.id in pinned) 1 else 2 },
+            // Until the viewer arranges Home, the library's rows lead.
+            { if (it.id in pinned) 0 else if (it.id.startsWith(TV_OWN_ROW) && it.id !in sectionOrder) 1 else 2 },
             { sectionOrder.indexOf(it.id).let { index -> if (index < 0) Int.MAX_VALUE else index } },
         ))
     }
@@ -195,12 +210,15 @@ fun TvHomeScreen(onNavigate: (String) -> Unit, viewModel: FeedViewModel = hiltVi
         onChip = { viewModel.onHomeChipSelected(it) },
         onRadio = { play { viewModel.playInfiniteRadio() } },
         onYear = { onNavigate(TV_WRAPPED_ROUTE) },
+        onReleases = { onNavigate(TV_RELEASES_ROUTE) },
+        onArrange = { onNavigate(Screen.HomeSections.route) },
+        newReleases = releases.isNew(),
         onRefresh = { viewModel.refresh() },
         onMore = if (state.defaultContinuationToken != null || state.chipContinuationToken != null) ({ viewModel.loadMoreHomeShelves() }) else null,
     )
 }
 
-/** The rows made from the library, which always come first. */
+/** The rows made from the library. */
 private const val TV_OWN_ROW = "library:"
 private const val LIBRARY_WAIT_MS = 8_000L
 

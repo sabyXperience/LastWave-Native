@@ -30,11 +30,12 @@ import org.robolectric.annotation.Config
 class HomeSectionsLoadingTest {
     private val initialSettings = CompletableDeferred<MiscSettings>()
     private val preferences = mockk<SettingsPreferences>(relaxed = true)
+    private val libraryRows = ALL_DEFAULT_UNIVERSAL_SECTIONS.map { it.id }.filter { it.startsWith("library:") }
     private val savedSettings = MiscSettings(
         hiddenHomeSections = setOf("quick_picks"),
         ytMusicHiddenSections = setOf("Relax"),
         pinnedHomeSections = setOf("top_artists"),
-        homeSectionsOrder = listOf("top_artists", "quick_picks"),
+        homeSectionsOrder = listOf("top_artists", "quick_picks") + libraryRows,
     )
     private lateinit var viewModel: HomeSectionsViewModel
 
@@ -77,6 +78,16 @@ class HomeSectionsLoadingTest {
         assertThat(loaded.pinnedSections).containsExactly("top_artists")
         assertThat(loaded.sections.take(2).map { it.id })
             .containsExactly("top_artists", "quick_picks").inOrder()
+    }
+
+    @Test
+    fun rowsAddedSinceTheOrderWasSavedKeepTheirUsualPlace() {
+        initialSettings.complete(savedSettings.copy(homeSectionsOrder = listOf("top_artists", "quick_picks")))
+        val ids = viewModel.uiState.value.sections.map { it.id }
+        assertThat(ids.take(libraryRows.size)).isEqualTo(libraryRows)
+        assertThat(ids.indexOf("top_artists")).isLessThan(ids.indexOf("quick_picks"))
+        assertThat(ids).containsNoDuplicates()
+        assertThat(ids).hasSize(ALL_DEFAULT_UNIVERSAL_SECTIONS.size)
     }
 
     @Test

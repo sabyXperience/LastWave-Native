@@ -17,8 +17,9 @@ internal data class SyncTrack(
     val key: String get() = "${syncText(t)}|${syncText(a)}"
 }
 
+/** [il] says when the cover was picked by hand on the phone: such a cover replaces the one of this TV. */
 @Serializable
-internal data class SyncList(val k: String, val nom: String = "", val img: String? = null, val p: List<SyncTrack> = emptyList())
+internal data class SyncList(val k: String, val nom: String = "", val img: String? = null, val p: List<SyncTrack> = emptyList(), val il: Long? = null)
 
 @Serializable
 internal data class SyncLibrary(val v: Int = 1, val listes: List<SyncList> = emptyList())
@@ -104,15 +105,15 @@ internal fun syncMerge(
         if (other == null) { local += item; remote += list; send = true; continue }
         val print = syncPrint(list)
         val otherPrint = syncPrint(other)
-        val cover = list.img ?: other.img
+        val cover = if (other.il != null) other.img else list.img ?: other.img
         when {
             print == otherPrint -> {
-                local += item.copy(list = list.copy(img = cover))
+                local += item.copy(list = list.copy(img = cover, il = other.il))
                 remote += if (other.img == null) other.copy(img = cover) else other
                 if (other.img == null && cover != null) send = true
             }
             print == base[list.k] -> { local += item.copy(list = other.copy(img = cover), changed = true); remote += other }
-            otherPrint == base[list.k] -> { local += item; remote += list.copy(img = cover); send = true }
+            otherPrint == base[list.k] -> { local += item.copy(list = list.copy(img = cover, il = other.il)); remote += list.copy(img = cover, il = other.il); send = true }
             else -> {
                 val both = other.copy(img = cover, p = syncUnion(other.p, list.p))
                 local += item.copy(list = both, changed = true); remote += both; send = true

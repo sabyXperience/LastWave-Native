@@ -45,6 +45,7 @@ internal data class TvBrowseCard(
     val subtitle: String? = null,
     val artwork: String? = null,
     val playable: PlayableTrack? = null,
+    val onHold: (() -> Unit)? = null,
     val action: () -> Unit,
 )
 
@@ -67,10 +68,10 @@ internal fun LazyListScope.tvBrowseRow(
 }
 
 @Composable
-private fun TvBrowseRow(title: String, cards: List<TvBrowseCard>, style: TvRowStyle, onFocused: ((TvBrowseCard) -> Unit)?, edge: Dp) {
+internal fun TvBrowseRow(title: String, cards: List<TvBrowseCard>, style: TvRowStyle = TvRowStyle.COVERS, onFocused: ((TvBrowseCard) -> Unit)? = null, edge: Dp = 8.dp) {
     var options by remember { mutableStateOf<PlayableTrack?>(null) }
     fun focus(card: TvBrowseCard) = Modifier.onFocusChanged { if (it.hasFocus) onFocused?.invoke(card) }
-    fun hold(card: TvBrowseCard): (() -> Unit)? = card.playable?.let { track -> { options = track } }
+    fun hold(card: TvBrowseCard): (() -> Unit)? = card.onHold ?: card.playable?.let { track -> { options = track } }
     // Covers have 4 dp of their own, so every kind of card starts right under the title.
     val space = PaddingValues(start = if (style == TvRowStyle.TILES) 8.dp else 4.dp, end = edge, top = 6.dp, bottom = 6.dp)
     Column(Modifier.tvWholeInView(), verticalArrangement = Arrangement.spacedBy(4.dp)) {

@@ -214,8 +214,21 @@ class TvScreenshotTest {
         page("15-search-artists", route = route) { TvSearchLayout(SearchUiState("coast", SearchTab.ARTISTS, SearchStatus.RESULTS, results), null, actions) }
     }
 
-    @Test fun library() = page("16-library", route = Screen.Playlist.route) {
+    @Test fun library() {
+        page("16-library", route = Screen.Playlist.route) { LibraryPage() }
+        // One press of Down for each row, and the page follows down to the other playlists.
+        press(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_DOWN)
+        save("16b-library-types")
+        press(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_DOWN)
+        save("16c-library-others")
+    }
+
+    @Composable
+    private fun LibraryPage() {
         TvLibraryLayout(
+            tracks.map { TvBrowseCard(it.title, "50 titres", it.artworkUrl) {} }.let { cards ->
+                listOf(TvHomeRow("This Is", cards, "a"), TvHomeRow("Albums", cards.drop(4), "b"), TvHomeRow("Types de musique", listOf("Rap", "Pop", "R&B", "Afro", "Électro").map { TvBrowseCard(it, "143 titres") {} }, "c", TvRowStyle.TILES))
+            },
             tracks.mapIndexed { index, it -> TvLibraryCard("$index", it.title, "${index * 7 + 9} songs", it.artworkUrl, {}) {} }, null,
             listOf(TvPageAction("Downloads", Icons.Rounded.Download) {}, TvPageAction("Device music", Icons.Rounded.FolderOpen) {}, TvPageAction("New playlist", Icons.Rounded.Add) {}),
             listOf(TvOption("Recent", true) {}, TvOption("Name", false) {}, TvOption("Oldest", false) {}),
@@ -497,8 +510,18 @@ class TvScreenshotTest {
 
     @Test fun homeSections() {
         val vm = mockk<HomeSectionsViewModel>(relaxed = true)
-        every { vm.uiState } returns MutableStateFlow(HomeSectionsViewModel.UiState(isLoaded = true))
+        val state = MutableStateFlow(HomeSectionsViewModel.UiState(isLoaded = true))
+        every { vm.uiState } returns state
+        every { vm.moveSection(any(), any()) } answers {
+            state.value = state.value.copy(sections = state.value.sections.toMutableList().apply { add(secondArg(), removeAt(firstArg())) })
+        }
         page("42-home-sections", route = Screen.Settings.route) { TvHomeSectionsScreen(vm) }
+        // Raccourcis, This Is, then Albums: up twice from the same window, and it is first.
+        press(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_MENU)
+        idle(400)
+        save("43-home-section-move")
+        press(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_DPAD_CENTER)
+        assertThat(state.value.sections.take(3).map { it.id }).containsExactly("library:albums", "library:shortcuts", "library:this_is").inOrder()
     }
 
     @Test fun updateAndAccount() {
@@ -546,6 +569,18 @@ class TvScreenshotTest {
         assertThat(tvSeekTarget(50_000L, 10_000L, 200_000L)).isEqualTo(60_000L)
     }
 
+    @Test fun releases() {
+        val today = java.time.LocalDate.now()
+        val list = tracks.mapIndexed { index, it -> TvRelease(index.toLong(), if (index % 3 == 0) "${it.title} (album)" else it.title, it.artist, today.minusDays(index * 3L).toString(), n = if (index % 3 == 0) 12 else 1, img = it.artworkUrl, piste = TvReleaseSong(it.title, it.artist, img = it.artworkUrl)) }
+        page("60-releases", route = TV_RELEASES_ROUTE) { TvReleasesPage(TvReleaseNews(list.take(4), list), {}) { _, _, _ -> } }
+        press(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_DOWN)
+        save("61-releases-week")
+    }
+
+    @Test fun radar() = page("62-radar", route = TV_RADAR_ROUTE) {
+        TvRadarPage(tracks.mapIndexed { index, it -> TvRelease(index.toLong(), it.title, it.artist, java.time.LocalDate.now().minusDays(index.toLong()).toString(), img = it.artworkUrl, piste = TvReleaseSong(it.title, it.artist)) }) { _, _ -> }
+    }
+
     @Composable
     private fun HomePage() {
         val cards = tracks.map { TvBrowseCard(it.title, it.artist, it.artworkUrl, it) {} }
@@ -557,7 +592,7 @@ class TvScreenshotTest {
                 TvHomeRow("Top artists", cards.map { it.copy(title = it.subtitle.orEmpty(), subtitle = null) }, "d", TvRowStyle.CIRCLES),
             ),
             chips = listOf("Energize", "Relax", "Focus", "Commute").map { HomeChip(it) }, selectedChip = null,
-            status = null, error = null, onChip = {}, onRadio = {}, onYear = {}, onRefresh = {}, onMore = null,
+            status = null, error = null, onChip = {}, onRadio = {}, onYear = {}, onReleases = {}, onArrange = {}, newReleases = true, onRefresh = {}, onMore = null,
         )
     }
 

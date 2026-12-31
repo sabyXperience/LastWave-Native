@@ -37,7 +37,7 @@ fun TvHomeSectionsScreen(viewModel: HomeSectionsViewModel = hiltViewModel()) {
                     item { TvButton("Réinitialiser l'ordre et l'affichage", viewModel::resetAll) }
                 }
             }
-            item(key = "hint") { Text("OK affiche ou masque une section. Maintiens OK pour l'épingler ou la déplacer.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            item(key = "hint") { Text("OK affiche ou masque une section. Maintiens OK pour la déplacer ou l'épingler en haut.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             items(state.sections, key = { it.id }, contentType = { "section" }) { section ->
                 val title = section.titleRes?.let { stringResource(it) } ?: section.rawTitle?.let(::tvFr) ?: section.id
                 val visible = section.id !in state.hiddenSections
@@ -53,9 +53,11 @@ fun TvHomeSectionsScreen(viewModel: HomeSectionsViewModel = hiltViewModel()) {
     val section = state.sections.getOrNull(index) ?: return
     val close = { editing = null }
     val wide = Modifier.fillMaxWidth()
-    TvPlayerDialog(section.titleRes?.let { stringResource(it) } ?: section.rawTitle?.let(::tvFr) ?: section.id, close) {
+    // Stays open while moving, so a section goes up several places with several presses.
+    TvPlayerDialog("${index + 1} · " + (section.titleRes?.let { stringResource(it) } ?: section.rawTitle?.let(::tvFr) ?: section.id), close) {
+        item { TvButton("Monter", { if (index > 0) viewModel.moveSection(index, index - 1) }, wide) }
+        item { TvButton("Descendre", { if (index < state.sections.lastIndex) viewModel.moveSection(index, index + 1) }, wide) }
         item { TvButton(if (section.id in state.pinnedSections) "Désépingler" else "Épingler en haut", { viewModel.togglePin(section.id); close() }, wide) }
-        if (index > 0) item { TvButton("Monter", { viewModel.moveSection(index, index - 1) }, wide) }
-        if (index < state.sections.lastIndex) item { TvButton("Descendre", { viewModel.moveSection(index, index + 1) }, wide) }
+        item { TvButton("Terminé", close, wide) }
     }
 }

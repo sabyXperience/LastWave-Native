@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -31,6 +32,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -39,7 +41,6 @@ import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -50,18 +51,38 @@ import com.lastwave.app.data.playlist.isYouTubeOnly
 import com.lastwave.app.ui.navigation.Screen
 import com.lastwave.app.ui.playlist.PlaylistSortMode
 import com.lastwave.app.ui.playlist.PlaylistViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 @Composable
-fun TvLibraryScreen(onNavigate: (String) -> Unit, viewModel: PlaylistViewModel = hiltViewModel()) {
+internal fun TvLibraryScreen(onNavigate: (String) -> Unit, viewModel: PlaylistViewModel = hiltViewModel(), sorted: TvStylesViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var selected by remember { mutableStateOf<SavedPlaylist?>(null) }
     LifecycleResumeEffect(Unit) {
         viewModel.load()
         onPauseOrDispose { }
     }
+    val collection by produceState(TvCollection(), state.playlists) { value = withContext(Dispatchers.Default) { tvCollection(state.playlists) } }
+    val styles = rememberTvStyles(state.playlists, sorted)
+    val rows = remember(state.playlists, collection, styles) {
+        fun playlists(list: List<SavedPlaylist>) = list.map { playlist ->
+            TvBrowseCard(playlist.title, "${playlist.remoteTrackCount ?: playlist.tracks.size} titres", playlist.tvCover(), onHold = { selected = playlist }) {
+                onNavigate(Screen.PlaylistDetail.createRoute(playlist.id))
+            }
+        }
+        val favourites = state.playlists.filter { it.isTvFavourite && !it.isTvThisIs }
+        listOf(
+            TvHomeRow("This Is", playlists(state.playlists.filter(SavedPlaylist::isTvThisIs)), "this_is"),
+            TvHomeRow("Rane et Different World", playlists(favourites.sortedByDescending { it.title.contains("rane", true) }), "favourites"),
+            TvHomeRow("Albums", collection.albums.map { album ->
+                TvBrowseCard(album.title, album.artist, album.artworkUrl) { onNavigate(Screen.AlbumDetail.createRoute(album.title, album.artist)) }
+            }, "albums"),
+            TvHomeRow("Types de musique", tvStyleCards(styles, onNavigate), "styles", TvRowStyle.TILES),
+        ).filter { it.cards.isNotEmpty() }
+    }
     val cards = remember(state.playlists) {
-        state.playlists.map { playlist ->
+        state.playlists.filterNot { it.isTvThisIs || it.isTvFavourite }.map { playlist ->
             TvLibraryCard(
                 "playlist:${playlist.id}", playlist.title, "${playlist.remoteTrackCount ?: playlist.tracks.size} titres",
                 playlist.tvCover(),
@@ -70,6 +91,7 @@ fun TvLibraryScreen(onNavigate: (String) -> Unit, viewModel: PlaylistViewModel =
         }
     }
     TvLibraryLayout(
+        rows = rows,
         cards = cards,
         message = if (!state.isLoading && state.playlists.isEmpty()) "Crée ou importe une playlist pour commencer ta bibliothèque" else null,
         loading = state.isLoading && state.playlists.isEmpty(),
@@ -119,7 +141,7 @@ internal class TvLibraryCard(
 )
 
 @Composable
-internal fun TvLibraryLayout(cards: List<TvLibraryCard>, message: String?, actions: List<TvPageAction>, sorts: List<TvOption>, loading: Boolean = false) {
+internal fun TvLibraryLayout(rows: List<TvHomeRow>, cards: List<TvLibraryCard>, message: String?, actions: List<TvPageAction>, sorts: List<TvOption>, loading: Boolean = false) {
     LazyVerticalGrid(
         columns = GridCells.Adaptive(152.dp),
         modifier = Modifier.fillMaxSize().focusRestorer(),
@@ -134,15 +156,18 @@ internal fun TvLibraryLayout(cards: List<TvLibraryCard>, message: String?, actio
                 TvButtonRow {
                     itemsIndexed(actions, key = { _, it -> it.label }) { index, action -> TvButton(action.label, action.onClick, icon = action.icon, vivid = index) }
                 }
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Playlists", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    TvButtonRow(Modifier.weight(1f)) {
-                        items(sorts, key = { it.label }) { sort -> TvButton(sort.label, sort.choose, selected = sort.selected) }
-                    }
-                    if (cards.isNotEmpty()) Text("Maintiens OK pour les options", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
                 if (message != null) TvEmptyPage(Icons.Rounded.LibraryMusic, message)
                 if (loading) TvLoading("Chargement de la bibliothèque", TvLoadingShape.CARDS)
+            }
+        }
+        items(rows, key = { "row:${it.id}" }, span = { GridItemSpan(maxLineSpan) }, contentType = { "row" }) { row -> TvBrowseRow(row.title, row.cards, row.style) }
+        item(key = "sorts", span = { GridItemSpan(maxLineSpan) }, contentType = "sorts") {
+            Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                TvHeading(if (rows.isEmpty()) "Playlists" else "Autres playlists")
+                TvButtonRow(Modifier.weight(1f)) {
+                    items(sorts, key = { it.label }) { sort -> TvButton(sort.label, sort.choose, selected = sort.selected) }
+                }
+                if (cards.isNotEmpty()) Text("Maintiens OK pour les options", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         // Cards are known by their place: after one is deleted or the order changes, the focus stays where it is.
