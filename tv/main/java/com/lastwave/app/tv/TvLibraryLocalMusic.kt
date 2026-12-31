@@ -172,7 +172,7 @@ fun TvLocalMusicScreen(
     }
     val selectedTracks = remember(tracks, selection) { if (selection.isEmpty()) emptyList() else selection.toHashSet().let { urls -> tracks.filter { it.url in urls } } }
     fun closeGroup() { targetIndex = openedIndex; groupId = null }
-    // In the side menu, Back belongs to the menu.
+    // In the menu, Back belongs to the menu.
     BackHandler((groupId != null || selection.isNotEmpty()) && !LocalTvMenu.current.inUse) {
         if (selection.isNotEmpty()) selection = emptyList() else closeGroup()
     }

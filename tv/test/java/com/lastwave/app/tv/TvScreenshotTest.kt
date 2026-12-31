@@ -152,11 +152,16 @@ class TvScreenshotTest {
         save("03-home-card")
         press(KeyEvent.KEYCODE_DPAD_DOWN)
         save("04-home-songs")
+        // Up goes back shelf by shelf, and only leaves the page for the menu from its first row.
+        press(KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_CENTER)
+        assertThat(opened).isEmpty()
+        press(KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_CENTER)
+        assertThat(opened).containsExactly(Screen.Search.createRoute())
     }
 
     @Test fun menu() {
         page("05-explore", route = "tv_explore") { TvExploreScreen {} }
-        press(KeyEvent.KEYCODE_DPAD_LEFT)
+        press(KeyEvent.KEYCODE_DPAD_UP)
         save("06-menu-open")
     }
 
@@ -265,7 +270,7 @@ class TvScreenshotTest {
         assertWithMessage("the page is already open").that(opened).isEmpty()
         press(KeyEvent.KEYCODE_DPAD_CENTER)
         assertThat(clicks).isEqualTo(1)
-        press(KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_CENTER)
+        press(KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_CENTER)
         assertThat(opened).hasSize(1)
     }
 
@@ -353,17 +358,18 @@ class TvScreenshotTest {
 
     @Test fun `a finger gets a back button on every page but Home`() {
         var back = 0
-        fun open(route: String, menuPage: Boolean) {
+        fun open(route: String, menuPage: Boolean, playing: PlayableTrack? = tracks[2]) {
             show(light = false) {
                 CompositionLocalProvider(LocalTvTouch provides true) {
                     androidx.activity.compose.BackHandler { back++ }
-                    TvShell(route, tracks[2], true, menuPage, { opened += it }) { TvFocusScope { TvMessage("Nothing here") {} } }
+                    TvShell(route, playing, true, menuPage, { opened += it }) { TvFocusScope { TvMessage("Nothing here") {} } }
                 }
             }
             val density = activity.resources.displayMetrics.density
             touch(50 * density to 49 * density)
         }
-        open(Screen.MainShell.route, menuPage = true)
+        // On Home the song playing stands there instead.
+        open(Screen.MainShell.route, menuPage = true, playing = null)
         assertThat(back to opened).isEqualTo(0 to emptyList<String>())
         // From a page of the menu it goes Home, from a page opened on top of one it goes back.
         open(Screen.Settings.route, menuPage = true)
@@ -453,7 +459,7 @@ class TvScreenshotTest {
         val cards = tracks.map { TvBrowseCard(it.title, it.artist, it.artworkUrl, it) {} }
         TvHomeLayout(
             rows = listOf(
-                TvHomeRow("Bonsoir", cards.take(8), "a", TvRowStyle.GRID),
+                TvHomeRow("", cards.take(8), "a", TvRowStyle.GRID),
                 TvHomeRow("Your mixes", cards.drop(3), "b"),
                 TvHomeRow("Quick picks", cards, "c", TvRowStyle.SONGS),
                 TvHomeRow("Top artists", cards.map { it.copy(title = it.subtitle.orEmpty(), subtitle = null) }, "d", TvRowStyle.CIRCLES),

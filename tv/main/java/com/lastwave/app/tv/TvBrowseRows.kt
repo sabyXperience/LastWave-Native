@@ -81,7 +81,7 @@ private fun TvBrowseRow(title: String, cards: List<TvBrowseCard>, style: TvRowSt
                 Column(Modifier.padding(end = edge, top = 6.dp, bottom = 6.dp).focusRestorer().focusGroup(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     cards.chunked(GRID_COLUMNS).forEach { line ->
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            line.forEach { card -> TvWideTile(card, focus(card).weight(1f).height(60.dp), hold(card), cover = 60.dp) }
+                            line.forEach { card -> TvWideTile(card.copy(subtitle = null), focus(card).weight(1f).height(52.dp), hold(card), cover = 52.dp) }
                             repeat(GRID_COLUMNS - line.size) { Spacer(Modifier.weight(1f)) }
                         }
                     }
@@ -201,11 +201,11 @@ private fun TvWideTile(card: TvBrowseCard, modifier: Modifier, onHold: (() -> Un
         shape = RoundedCornerShape(6.dp), focusScale = 1.05f,
         focusedColor = colors.surfaceContainerHighest, focusedContentColor = colors.onSurface, focusedBorder = colors.onSurface,
     ) {
-        Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             if (card.artwork != null) TvArtwork(card.artwork, Modifier.size(cover), RoundedCornerShape(0.dp), sizePx = 160)
             else Box(Modifier.width(6.dp).fillMaxHeight().background(colors.outline))
             Column(Modifier.weight(1f).padding(end = 12.dp)) {
-                Text(card.title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, maxLines = if (card.subtitle == null) 2 else 1, overflow = TextOverflow.Ellipsis)
+                Text(card.title, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, maxLines = if (card.subtitle == null) 2 else 1, overflow = TextOverflow.Ellipsis)
                 if (!card.subtitle.isNullOrBlank()) Text(card.subtitle, style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }

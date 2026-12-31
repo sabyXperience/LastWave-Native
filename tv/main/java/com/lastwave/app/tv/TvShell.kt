@@ -1,10 +1,6 @@
 package com.lastwave.app.tv
 
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
-import androidx.compose.ui.layout.layout
-import androidx.compose.animation.core.LinearOutSlowInEasing
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -13,6 +9,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.LibraryMusic
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
@@ -23,14 +20,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -44,24 +38,19 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.lerp
 import com.lastwave.app.R
 import com.lastwave.app.playback.PlayableTrack
 import com.lastwave.app.ui.navigation.Screen
 
 internal const val TV_PLAYER_ROUTE = "tv_player"
 
-/** The black strip at the left edge that holds the menu's icons. */
-private val TvStripWidth = 84.dp
-
 private data class TvMenuItem(val label: String, val icon: ImageVector, val route: String)
 
 private val tvMenu = listOf(
-    TvMenuItem("Recherche", Icons.Rounded.Search, Screen.Search.createRoute()),
     TvMenuItem("Accueil", Icons.Rounded.Home, Screen.MainShell.route),
+    TvMenuItem("Recherche", Icons.Rounded.Search, Screen.Search.createRoute()),
     TvMenuItem("Explorer", Icons.Rounded.Explore, "tv_explore"),
     TvMenuItem("Bibliothèque", Icons.Rounded.LibraryMusic, Screen.Playlist.route),
     TvMenuItem("Paramètres", Icons.Rounded.Settings, Screen.Settings.route),
@@ -71,7 +60,7 @@ private val tvMenu = listOf(
 internal fun tvMenuRoute(route: String?): String? =
     tvMenu.firstOrNull { it.route.substringBefore('?') == route?.substringBefore('?') }?.route
 
-/** Page area with the side menu over its left edge: icons only, opening while it holds the focus. */
+/** Page area with the menu along its top, as Spotify has it on TV: the song playing, the pages, then the settings. */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 internal fun TvShell(
@@ -88,12 +77,9 @@ internal fun TvShell(
         menu.onMenuPage = onMenuPage && showMenu
         menu.home = if (atHome) null else { { onNavigate(Screen.MainShell.route) } }
     }
-    val colors = MaterialTheme.colorScheme
-    // Read only while placing and drawing, so opening the menu does not rebuild anything on every frame.
-    val open = animateFloatAsState(if (menu.inUse) 1f else 0f, tween(200, easing = LinearOutSlowInEasing), label = "tvMenu")
     Box(Modifier.fillMaxSize().onPreviewKeyEvent {
-        // Only a press to the side opens the menu. Focus that lands there by itself goes back to the page.
-        if (!menu.focused) menu.reached = it.type == KeyEventType.KeyDown && (it.key == Key.DirectionLeft || it.key == Key.DirectionRight)
+        // Only a press upwards enters the menu. Focus that lands there by itself goes back to the page.
+        if (!menu.focused) menu.reached = it.type == KeyEventType.KeyDown && it.key == Key.DirectionUp
         false
     }) {
         Box(Modifier.fillMaxSize().onFocusChanged { menu.pageFocused = it.hasFocus }) {
@@ -108,57 +94,59 @@ internal fun TvShell(
         }
         if (!showMenu) return@Box
         val memory = remember { TvFocusMemory() }
-        val strip = if (colors.background.luminance() < 0.5f) Color.Black else colors.surfaceContainerLowest
-        Box(Modifier.fillMaxSize().drawWithCache {
-            // Solid behind the names, a soft edge after them, and the rest of the page dimmed.
-            val shade = Brush.horizontalGradient(
-                0f to strip, 0.55f to strip, 0.8f to strip.copy(alpha = 0.72f), 1f to strip.copy(alpha = 0.5f),
-                endX = 500.dp.toPx(),
-            )
-            val edge = Size(TvStripWidth.toPx(), size.height)
-            onDrawBehind {
-                drawRect(strip, size = edge)
-                if (open.value > 0f) drawRect(shade, alpha = open.value)
-            }
-        })
-        CompositionLocalProvider(LocalTvMenu provides menu, LocalTvFocusMemory provides memory) { Column(
-            Modifier.layout { measurable, limits ->
-                // Closed, every entry is as wide as it is high: a circle around its icon.
-                val wide = lerp(76.dp, 248.dp, open.value).roundToPx()
-                val placed = measurable.measure(limits.copy(minWidth = wide, maxWidth = wide))
-                layout(placed.width, placed.height) { placed.place(0, 0) }
-            }.fillMaxHeight().padding(start = 24.dp, top = 27.dp, bottom = 27.dp)
+        CompositionLocalProvider(LocalTvMenu provides menu, LocalTvFocusMemory provides memory) { Row(
+            Modifier.fillMaxWidth().padding(start = 48.dp, end = 48.dp, top = 27.dp).height(44.dp)
                 .onFocusChanged { menu.focused = it.hasFocus; if (!it.hasFocus) menu.reached = false }
                 .onPreviewKeyEvent { if (it.type == KeyEventType.KeyDown) menu.reached = true; false }
                 .focusProperties { onEnter = { if (menu.pageFocused && !menu.reached) cancelFocusChange() else menu.selected.requestFocus() } }
                 .focusGroup(),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(Modifier.height(44.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.width(52.dp), contentAlignment = Alignment.Center) {
-                    if (LocalTvTouch.current && !atHome) TvBackButton(44.dp)
-                    else TvLogo(40.dp)
-                }
-                Text("Wasaby", Modifier.tvMenuLabel(open), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 1)
+            fun open(route: String) {
+                // Letting go of the menu lets the page take the focus.
+                menu.reached = false
+                if (route != selected || !onMenuPage) onNavigate(route)
             }
-            Spacer(Modifier.height(12.dp))
-            tvMenu.forEach { item ->
-                if (item.route == Screen.Settings.route) Spacer(Modifier.weight(1f))
+            // The song's name needs more room than the settings, so the pages stand a little right of the middle.
+            Row(Modifier.weight(1.5f).padding(end = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (LocalTvTouch.current && !atHome) TvBackButton(44.dp)
+                if (playing != null) TvNowPlayingChip(playing) { open(TV_PLAYER_ROUTE) }
+            }
+            tvMenu.filter { it.route != Screen.Settings.route }.forEach { item ->
                 val here = item.route == selected
-                TvMenuButton(item.label, open, here, {
-                    // Letting go of the menu lets the page take the focus.
-                    menu.reached = false
-                    if (!here || !onMenuPage) onNavigate(item.route)
-                }, if (here) Modifier.focusRequester(menu.selected) else Modifier) {
-                    Icon(item.icon, contentDescription = null, modifier = Modifier.size(26.dp))
+                TvMenuButton(item.label, here, { open(item.route) }, if (here) Modifier.focusRequester(menu.selected) else Modifier) {
+                    Icon(item.icon, contentDescription = null, modifier = Modifier.size(22.dp))
+                    Text(item.label, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, maxLines = 1)
                 }
             }
-            if (playing != null) {
-                TvMenuButton(playing.title, open, false, { menu.reached = false; onNavigate(TV_PLAYER_ROUTE) }, Modifier, "En lecture : ${playing.title}", playing.artist) {
-                    TvArtwork(rememberTvCover(playing), Modifier.size(36.dp), RoundedCornerShape(8.dp), sizePx = 128)
+            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
+                val settings = tvMenu.last()
+                val here = settings.route == selected
+                TvMenuButton(settings.label, here, { open(settings.route) }, if (here) Modifier.focusRequester(menu.selected) else Modifier) {
+                    Icon(settings.icon, contentDescription = null, modifier = Modifier.size(24.dp))
                 }
+                TvLogo(40.dp)
             }
         } }
+    }
+}
+
+/** The song in the player, at the left end of the menu. */
+@Composable
+private fun TvNowPlayingChip(playing: PlayableTrack, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    TvAction(
+        "playing", onClick, Modifier.widthIn(max = 212.dp).fillMaxSize().semantics { contentDescription = "En lecture : ${playing.title}" },
+        shape = RoundedCornerShape(4.dp), focusScale = 1.03f, color = colors.onSurface.copy(alpha = 0.16f),
+    ) {
+        Row(Modifier.fillMaxSize().clearAndSetSemantics { }, verticalAlignment = Alignment.CenterVertically) {
+            TvArtwork(rememberTvCover(playing), Modifier.size(44.dp), RoundedCornerShape(0.dp), sizePx = 128)
+            Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                Text(playing.title, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(playing.artist, Modifier.graphicsLayer { alpha = 0.7f }, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.padding(horizontal = 8.dp).size(20.dp))
+        }
     }
 }
 
@@ -176,41 +164,17 @@ internal fun TvBackButton(size: Dp, modifier: Modifier = Modifier) {
     TvIconButton(Icons.AutoMirrored.Rounded.ArrowBack, "Retour", { back?.onBackPressed() }, modifier, size)
 }
 
-/** Names are always laid out, so opening the menu measures no text: they only fade and slide in. */
-private fun Modifier.tvMenuLabel(open: State<Float>): Modifier = clearAndSetSemantics { }.layout { measurable, limits ->
-    val name = measurable.measure(Constraints(maxWidth = 152.dp.roundToPx(), maxHeight = limits.maxHeight))
-    layout(0, name.height) {
-        name.placeWithLayer(4.dp.roundToPx(), 0) {
-            alpha = open.value
-            translationX = -16.dp.toPx() * (1f - open.value)
-        }
-    }
-}
-
 @Composable
-private fun TvMenuButton(
-    label: String,
-    open: State<Float>,
-    selected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier,
-    description: String = label,
-    detail: String? = null,
-    icon: @Composable () -> Unit,
-) {
+private fun TvMenuButton(label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier, content: @Composable RowScope.() -> Unit) {
     val colors = MaterialTheme.colorScheme
     TvAction(
-        label, onClick, modifier.fillMaxWidth().height(52.dp).semantics { contentDescription = description },
-        shape = RoundedCornerShape(26.dp), focusScale = 1f,
-        color = Color.Transparent,
-        contentColor = if (selected) colors.onSurface else colors.onSurfaceVariant,
+        label, onClick, modifier.height(44.dp).semantics { contentDescription = label },
+        shape = RoundedCornerShape(22.dp), focusScale = 1f, color = Color.Transparent,
+        contentColor = if (selected) colors.onSurface else colors.onSurface.copy(alpha = 0.8f),
     ) {
-        Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.width(52.dp).fillMaxHeight(), contentAlignment = Alignment.Center) { icon() }
-            Column(Modifier.tvMenuLabel(open)) {
-                Text(label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (detail != null) Text(detail, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-        }
+        Row(
+            Modifier.fillMaxHeight().padding(horizontal = 11.dp).clearAndSetSemantics { }, verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp), content = content,
+        )
     }
 }

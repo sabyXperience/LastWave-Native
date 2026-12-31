@@ -47,9 +47,9 @@ internal fun TvDetailLayout(
     var reading by remember { mutableStateOf(false) }
     TvBackdrop(artworkUrl, strength = 0.7f, fadeAt = 0.8f)
     // The list starts 8 dp higher, which is the space around a song's cover, so both covers are level.
-    Row(Modifier.fillMaxSize().padding(start = 100.dp, end = 40.dp, top = 19.dp), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
+    Row(Modifier.fillMaxSize().padding(start = 48.dp, end = 48.dp, top = 80.dp), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
         Column(Modifier.width(264.dp).fillMaxHeight().padding(top = 8.dp, bottom = 20.dp).focusRestorer().focusGroup()) {
-            TvArtwork(artworkUrl, Modifier.size(200.dp), if (round) CircleShape else RoundedCornerShape(8.dp), sizePx = 640)
+            TvArtwork(artworkUrl, Modifier.size(156.dp), if (round) CircleShape else RoundedCornerShape(8.dp), sizePx = 640)
             Spacer(Modifier.height(14.dp))
             if (kind != null) Text(kind, style = type.labelSmall, fontWeight = FontWeight.SemiBold, maxLines = 1)
             Text(title, style = type.headlineMedium, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)

@@ -88,7 +88,7 @@ private val TvFocusMemorySaver = Saver<TvFocusMemory, String>({ it.lastFocused }
 
 internal val LocalTvFocusMemory = staticCompositionLocalOf { TvFocusMemory() }
 
-/** What a page and the side menu need to know about each other. */
+/** What a page and the menu need to know about each other. */
 internal class TvMenuState {
     var focused by mutableStateOf(false)
     var reached by mutableStateOf(false)
@@ -102,7 +102,7 @@ internal class TvMenuState {
     /** The newest page. One that is still fading out no longer asks for the focus. */
     var page by mutableStateOf<Any?>(null)
 
-    /** The focus is on the page, so only a press to the side may bring it into the menu. */
+    /** The focus is on the page, so only a press upwards may bring it into the menu. */
     var pageFocused = false
 
     val selected = FocusRequester()
@@ -144,8 +144,8 @@ internal fun tvTypography(): Typography {
     }
 }
 
-/** Each destination owns its saved focus identity, independently of the navigation rail.
- *  Pages keep clear of the side menu and the TV's edges unless they are [fullScreen]. */
+/** Each destination owns its saved focus identity, independently of the menu.
+ *  Pages keep clear of the menu and the TV's edges unless they are [fullScreen]. */
 @Composable
 internal fun TvFocusScope(fullScreen: Boolean = false, content: @Composable () -> Unit) {
     val memory = rememberSaveable(saver = TvFocusMemorySaver) { TvFocusMemory() }
@@ -443,7 +443,7 @@ fun TvCard(
     val colors = MaterialTheme.colorScheme
     val shape = if (round) CircleShape else RoundedCornerShape(6.dp)
     TvAction(
-        "$title:$subtitle", onClick, modifier.width(152.dp), onHold = onHold, focusScale = 1.06f,
+        "$title:$subtitle", onClick, modifier.width(124.dp), onHold = onHold, focusScale = 1.06f,
         color = Color.Transparent, focusedColor = Color.Transparent, focusedContentColor = colors.onSurface,
     ) { focused ->
         Column(
@@ -457,11 +457,11 @@ fun TvCard(
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                title, Modifier.tvMarquee(focused), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                title, Modifier.tvMarquee(focused), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, maxLines = 1,
                 overflow = TextOverflow.Ellipsis, color = if (focused) colors.onSurface else colors.onSurface.copy(alpha = 0.85f),
             )
             if (!subtitle.isNullOrBlank()) Text(
-                subtitle, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
+                subtitle, style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
         }
@@ -529,5 +529,5 @@ fun TvTrackRow(
     if (options && track != null) TvTrackActions(track, { options = false })
 }
 
-/** Clears the side menu and the TV's edges. For pages whose background runs under both. */
-internal fun Modifier.tvPage(): Modifier = padding(start = 100.dp, end = 40.dp, top = 27.dp)
+/** Clears the menu and the TV's edges. For pages whose background runs under both. */
+internal fun Modifier.tvPage(): Modifier = padding(start = 48.dp, end = 48.dp, top = 88.dp)
