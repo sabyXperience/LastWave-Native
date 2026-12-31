@@ -190,10 +190,13 @@ class TvPhoneSync @Inject constructor(
             val tracks = item.list.p.map { track -> known[track.key] ?: track.toSong() }
             complete = playlists.writeFromSync(item.rowId, title, tracks, item.list.img, row?.tracks.orEmpty()) && complete
         }
-        merged.local.filter { !it.changed && it.rowId != null && it.list.img != null }.forEach { item ->
-            val id = item.rowId ?: return@forEach
-            if (now.rows[id]?.customCoverUri == null) playlists.setCustomCover(id, item.list.img)
-        }
+        playlists.setCustomCovers(buildMap {
+            merged.local.filterNot { it.changed }.forEach { item ->
+                val id = item.rowId ?: return@forEach
+                val cover = item.list.img ?: return@forEach
+                if (now.rows[id]?.customCoverUri == null) put(id, cover)
+            }
+        })
         removed.forEach { playlists.delete(it) }
         if (changed.isNotEmpty()) playlists.syncApplied()
         if (!complete) return null

@@ -102,6 +102,13 @@ class PlaylistRepository @Inject constructor(
     private val likedSongsMutex = Mutex()
     private val saveMutex = Mutex()
 
+    // Half a dozen readers ask for the whole library at launch and after every change. With thousands
+    // of songs, reading it several times at once filled the heap and kept a TV busy for minutes:
+    // one read at a time, and a playlist whose stored text did not change is not decoded again.
+    private val readMutex = Mutex()
+    private val decodedTracks: java.util.concurrent.ConcurrentMap<Long, Pair<String, List<GeneratedTrack>>> =
+        java.util.concurrent.ConcurrentHashMap()
+
     val playlists: Flow<List<SavedPlaylist>> = flow {
         try {
             emit(getAll())
@@ -205,7 +212,11 @@ class PlaylistRepository @Inject constructor(
      *  original reverses its append-ordered array before rendering). */
     suspend fun getAll(): List<SavedPlaylist> {
         return try {
-            dao.getAll().toDomainSorted()
+            readMutex.withLock {
+                val rows = dao.getAll()
+                decodedTracks.keys.retainAll(rows.mapTo(HashSet()) { it.id })
+                rows.toDomainSorted()
+            }
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
@@ -377,6 +388,16 @@ class PlaylistRepository @Inject constructor(
         val entity = dao.getById(id) ?: return null
         val cleanUri = uri?.trim()?.takeIf { it.isNotBlank() }
         return persist(entity.copy(customCoverUri = cleanUri))
+    }
+
+    /** Same as [setCustomCover] for many playlists, telling the screens only once. */
+    suspend fun setCustomCovers(covers: Map<Long, String>) {
+        if (covers.isEmpty()) return
+        awaitStartupSync()
+        saveMutex.withLock {
+            covers.forEach { (id, uri) -> dao.getById(id)?.let { dao.upsert(it.copy(customCoverUri = uri)) } }
+        }
+        notifyChanged()
     }
 
     suspend fun setPinned(id: Long, pinned: Boolean): SavedPlaylist? {
@@ -726,8 +747,9 @@ class PlaylistRepository @Inject constructor(
         withContext(Dispatchers.Default) { decodeDomain() }
 
     private fun SavedPlaylistEntity.decodeDomain(): SavedPlaylist {
-        val tracks = try {
-            json.decodeFromString<List<StoredTrack>>(tracksJson).map { it.toGenerated() }
+        val known = decodedTracks[id]?.takeIf { it.first == tracksJson }?.second
+        val tracks = known ?: try {
+            json.decodeFromString<List<StoredTrack>>(tracksJson).map { it.toGenerated() }.also { decodedTracks[id] = tracksJson to it }
         } catch (e: Exception) {
             Log.w(TAG, "Standard decode failed for playlist $id tracks, trying resilient element decode", e)
             try {

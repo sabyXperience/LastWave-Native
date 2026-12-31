@@ -143,10 +143,9 @@ class TvActivity : FragmentActivity() {
             if (!file.isFile) return@launch
             try {
                 val covers = org.json.JSONObject(file.readText())
-                playlists.get().getAll().forEach { playlist ->
-                    val cover = covers.optString(playlist.title)
-                    if (cover.startsWith("https://")) playlists.get().setCustomCover(playlist.id, cover)
-                }
+                playlists.get().setCustomCovers(
+                    playlists.get().getAll().associate { it.id to covers.optString(it.title) }.filterValues { it.startsWith("https://") },
+                )
                 file.delete()
             } catch (cancel: CancellationException) { throw cancel } catch (failure: Exception) {
                 android.util.Log.w("LastWaveTv", "Covers not applied", failure)
