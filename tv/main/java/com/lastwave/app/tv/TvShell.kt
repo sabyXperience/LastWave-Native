@@ -76,6 +76,7 @@ internal fun TvShell(
     showMenu: Boolean,
     onMenuPage: Boolean,
     onNavigate: (String) -> Unit,
+    onUpdate: (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     val menu = remember { TvMenuState() }
@@ -136,13 +137,17 @@ internal fun TvShell(
                     Text(item.label, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, maxLines = 1)
                 }
             }
-            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
+            // Until it is installed, a new version stands where the logo is.
+            Row(if (onUpdate == null) Modifier.weight(1f) else Modifier.padding(start = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
                 val settings = tvMenu.last()
                 val here = settings.route == selected
                 TvMenuButton(settings.label, here, { open(settings.route) }, if (here) Modifier.focusRequester(menu.selected) else Modifier) {
                     Icon(settings.icon, contentDescription = null, modifier = Modifier.size(24.dp))
                 }
-                TvLogo(40.dp)
+                if (onUpdate == null) TvLogo(40.dp) else TvAction(
+                    "update", { menu.reached = false; onUpdate() }, Modifier.height(36.dp), shape = RoundedCornerShape(18.dp), focusScale = 1f,
+                    color = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary,
+                ) { Text("Mettre à jour", Modifier.padding(horizontal = 14.dp).wrapContentHeight(), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, maxLines = 1) }
             }
         } } }
     }

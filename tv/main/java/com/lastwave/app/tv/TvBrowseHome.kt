@@ -194,6 +194,7 @@ fun TvHomeScreen(onNavigate: (String) -> Unit, viewModel: FeedViewModel = hiltVi
         loading = (loading && orderedRows.isEmpty()) || state.isLoadingMore,
         onChip = { viewModel.onHomeChipSelected(it) },
         onRadio = { play { viewModel.playInfiniteRadio() } },
+        onYear = { onNavigate(TV_WRAPPED_ROUTE) },
         onRefresh = { viewModel.refresh() },
         onMore = if (state.defaultContinuationToken != null || state.chipContinuationToken != null) ({ viewModel.loadMoreHomeShelves() }) else null,
     )

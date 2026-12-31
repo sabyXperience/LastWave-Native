@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Input
@@ -131,7 +132,7 @@ internal fun TvLibraryLayout(cards: List<TvLibraryCard>, message: String?, actio
             Column(Modifier.padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 TvHeading("Bibliothèque")
                 TvButtonRow {
-                    items(actions, key = { it.label }) { action -> TvButton(action.label, action.onClick, icon = action.icon) }
+                    itemsIndexed(actions, key = { _, it -> it.label }) { index, action -> TvButton(action.label, action.onClick, icon = action.icon, vivid = index) }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("Playlists", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)

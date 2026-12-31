@@ -34,7 +34,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
-private enum class TvPlayerPanelDialog { MORE, SONG, PLAYLIST, LYRICS, VIDEO }
+private enum class TvPlayerPanelDialog { MORE, SONG, PLAYLIST, LYRICS, VIDEO, SLEEP }
 
 @Composable
 fun TvNowPlayingScreen(
@@ -96,6 +96,7 @@ fun TvNowPlayingScreen(
                 TvControl.REPEAT -> player.cycleRepeatMode()
                 TvControl.LYRICS -> if (hasLyrics) { lyricsPanel = tvNextLyrics(panel); showQueue = false } else dialog = TvPlayerPanelDialog.LYRICS
                 TvControl.QUEUE -> showQueue = !showQueue
+                TvControl.SLEEP -> dialog = TvPlayerPanelDialog.SLEEP
                 TvControl.MORE -> dialog = TvPlayerPanelDialog.MORE
                 TvControl.ABOUT -> track?.let { onNavigate(Screen.ArtistDetail.createRoute(ArtistHelper.primaryArtist(it.artist), null)) }
                 TvControl.RETRY -> player.resume()
@@ -114,9 +115,16 @@ fun TvNowPlayingScreen(
         TvPlayerPanelDialog.PLAYLIST -> TvAddToPlaylistDialog(subject, close, viewModel)
         TvPlayerPanelDialog.LYRICS -> TvLyricsOptions(viewModel, lyricsUi, close)
         TvPlayerPanelDialog.VIDEO -> TvPlayerVideoDialog(track, player, close)
+        TvPlayerPanelDialog.SLEEP -> TvOptionsDialog("Minuterie de sommeil", tvSleepOptions(state.sleepTimerMode, player), close)
         null -> Unit
     }
 }
+
+/** When the music is to stop by itself. */
+private fun tvSleepOptions(mode: SleepTimerMode, player: MusicPlayer): List<TvOption> =
+    listOf(0, 15, 30, 45, 60, 90).map { minutes ->
+        TvOption(if (minutes == 0) "Désactivé" else "$minutes minutes", minutes == 0 && mode == SleepTimerMode.OFF) { player.setSleepTimerMinutes(minutes) }
+    } + TvOption("Fin du titre", mode == SleepTimerMode.END_OF_TRACK, player::setSleepTimerEndOfTrack)
 
 /** Everything the player can do that does not need a button on screen. */
 @Composable
@@ -148,14 +156,7 @@ private fun TvPlayerMore(
                 else -> "Minuterie de sommeil : désactivée"
             },
             {
-                pick = "Minuterie de sommeil" to listOf(0, 15, 30, 45, 60, 90).map { minutes ->
-                    TvOption(
-                        if (minutes == 0) "Désactivé" else "$minutes minutes",
-                        minutes == 0 && state.sleepTimerMode == SleepTimerMode.OFF && state.sleepTimerRemainingMs == null,
-                    ) { player.setSleepTimerMinutes(minutes) }
-                } + TvOption("Fin du titre", state.sleepTimerMode == SleepTimerMode.END_OF_TRACK) {
-                    player.setSleepTimerEndOfTrack()
-                }
+                pick = "Minuterie de sommeil" to tvSleepOptions(state.sleepTimerMode, player)
             },
             wide,
             Icons.Rounded.Bedtime,

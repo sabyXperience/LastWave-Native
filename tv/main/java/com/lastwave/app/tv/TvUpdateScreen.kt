@@ -13,6 +13,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
@@ -24,11 +25,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.lifecycle.compose.LifecycleStartEffect
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import com.lastwave.app.data.update.UpdateInfo
 import com.lastwave.app.ui.settings.SettingsViewModel
 import com.lastwave.app.ui.update.AppUpdateDialogViewModel
+import kotlinx.coroutines.delay
 
 @Composable
 internal fun TvUpdateScreen(viewModel: SettingsViewModel = hiltViewModel()) {
@@ -89,7 +93,7 @@ private fun TvUpdateAction(info: UpdateInfo, onCheck: () -> Unit, onInstall: () 
     TvButton(label, run, modifier)
 }
 
-/** Looks for a new version when the app starts or is opened again, and offers it once. [mayShow] keeps it off the player and sign-in. */
+/** Looks for a new version while the app is on screen, and offers each one once. The menu keeps a button for it. [mayShow] keeps it off the player and sign-in. */
 @Composable
 internal fun TvUpdateOffer(mayShow: Boolean, viewModel: AppUpdateDialogViewModel = hiltViewModel()) {
     val manager = viewModel.manager
@@ -97,13 +101,18 @@ internal fun TvUpdateOffer(mayShow: Boolean, viewModel: AppUpdateDialogViewModel
     val context = LocalContext.current
     // The manager itself looks once when the app starts.
     var checkedAt by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
-    LifecycleStartEffect(manager) {
-        val now = SystemClock.elapsedRealtime()
-        if (tvUpdateCheckDue(manager.updateInfo.value, now - checkedAt)) {
-            checkedAt = now
-            manager.checkForUpdate(isSilent = true)
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(manager) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                val now = SystemClock.elapsedRealtime()
+                if (tvUpdateCheckDue(manager.updateInfo.value, now - checkedAt)) {
+                    checkedAt = now
+                    manager.checkForUpdate(isSilent = true)
+                }
+                delay(UPDATE_LOOK_MS)
+            }
         }
-        onStopOrDispose { }
     }
     if (mayShow && info.showDialog && tvCanInstall(info)) {
         TvUpdatePrompt(info, { manager.startUpdate(context) }, manager::cancelDownload, manager::hideDialog)
@@ -122,7 +131,8 @@ internal fun TvUpdatePrompt(info: UpdateInfo, onInstall: () -> Unit, onCancel: (
     }
 }
 
-private const val UPDATE_CHECK_MS = 12 * 60 * 60 * 1_000L
+private const val UPDATE_CHECK_MS = 60 * 60 * 1_000L
+private const val UPDATE_LOOK_MS = 5 * 60_000L
 private const val UPDATE_RETRY_MS = 60_000L
 
 /** TVs keep an app open for days, and at power-on it can start before the network does. */

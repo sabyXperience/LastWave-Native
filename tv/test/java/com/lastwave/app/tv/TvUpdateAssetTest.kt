@@ -23,11 +23,11 @@ class TvUpdateAssetTest {
         assertThat(AppUpdateManager.selectBestAsset(listOf(tv), false, 34)).isNull()
     }
 
-    @Test fun looksAgainAfterHalfADayOrSoonWhenTheFirstLookFailed() {
+    @Test fun looksAgainAfterAnHourOrSoonWhenTheFirstLookFailed() {
         val hour = 3_600_000L
         val known = UpdateInfo(latestVersion = "5.5.0")
-        assertThat(tvUpdateCheckDue(known, 11 * hour)).isFalse()
-        assertThat(tvUpdateCheckDue(known, 12 * hour)).isTrue()
+        assertThat(tvUpdateCheckDue(known, hour / 2)).isFalse()
+        assertThat(tvUpdateCheckDue(known, hour)).isTrue()
         assertThat(tvUpdateCheckDue(UpdateInfo(), 61_000L)).isTrue()
         assertThat(tvUpdateCheckDue(known.copy(downloadProgress = 10), 20 * hour)).isFalse()
     }

@@ -8,8 +8,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Casino
+import androidx.compose.material.icons.rounded.Celebration
 import androidx.compose.material.icons.rounded.LibraryMusic
-import androidx.compose.material.icons.rounded.Radio
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -56,6 +57,7 @@ internal fun TvHomeLayout(
     error: String?,
     onChip: (HomeChip?) -> Unit,
     onRadio: () -> Unit,
+    onYear: () -> Unit,
     onRefresh: () -> Unit,
     onMore: (() -> Unit)?,
     loading: Boolean = false,
@@ -102,10 +104,12 @@ internal fun TvHomeLayout(
                 item(key = "chips", contentType = "chips") {
                     TvButtonRow(Modifier.tvWholeInView(), edge = 48.dp) {
                         item(key = "all") { TvButton("Pour toi", { onChip(null) }, selected = selectedChip == null) }
+                        // Something of the viewer's own taste, picked at random, and more like it after that.
+                        item(key = "surprise") { TvButton("Surprends-moi", onRadio, icon = Icons.Rounded.Casino, vivid = 1) }
+                        item(key = "year") { TvButton("Ton année", onYear, icon = Icons.Rounded.Celebration, vivid = 0) }
                         itemsIndexed(chips, key = { index, _ -> chipKeys[index] }) { _, chip ->
                             TvButton(tvFr(chip.title), { onChip(chip) }, selected = chip.title == selectedChip?.title)
                         }
-                        item(key = "radio") { TvButton("Radio infinie", onRadio, icon = Icons.Rounded.Radio) }
                         item(key = "refresh") { TvIconButton(Icons.Rounded.Refresh, "Actualiser", onRefresh, size = 48.dp, filled = true) }
                     }
                 }

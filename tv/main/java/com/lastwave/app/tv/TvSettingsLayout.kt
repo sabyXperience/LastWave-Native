@@ -74,7 +74,7 @@ internal fun TvSettingsLayout(groups: List<TvSettingsGroup>) {
                 TvButton(
                     item.title, { shown = index },
                     (if (index == shown) Modifier.focusRequester(current) else Modifier).fillMaxWidth().onFocusChanged { if (it.isFocused) shown = index },
-                    item.icon, selected = index == shown,
+                    item.icon, selected = index == shown, vivid = index,
                 )
             }
         }

@@ -23,6 +23,7 @@ import com.lastwave.app.ui.navigation.*
 import com.lastwave.app.ui.player.LocalAddToPlaylist
 import com.lastwave.app.ui.player.LocalMusicPlayer
 import com.lastwave.app.ui.player.PlayerViewModel
+import com.lastwave.app.ui.update.AppUpdateDialogViewModel
 import com.lastwave.app.ui.theme.LocalLiquidGlass
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collect
@@ -88,9 +89,11 @@ fun TvApp(notice: String? = null, onNoticeRead: () -> Unit = {}) {
                     .collectAsStateWithLifecycle(player.chromeState.value.current)
                 var menuRoute by rememberSaveable { mutableStateOf(Screen.MainShell.route) }
                 LaunchedEffect(route) { tvMenuRoute(route)?.let { menuRoute = it } }
-                val menu = route !in listOf(null, Screen.Splash.route, Screen.Login.route)
+                val menu = route !in listOf(null, Screen.Splash.route, Screen.Login.route, TV_WRAPPED_ROUTE)
                 val sounding by remember(player) { player.chromeState.map { it.isPlaying || it.isBuffering }.distinctUntilChanged() }
                     .collectAsStateWithLifecycle(player.chromeState.value.isPlaying)
+                val updates: AppUpdateDialogViewModel = hiltViewModel()
+                val update by updates.manager.updateInfo.collectAsStateWithLifecycle()
                 var rests by remember { mutableIntStateOf(0) }
                 TvStayOn(sounding, { if (route == TV_PLAYER_ROUTE) rests++ else if (menu) navigate(TV_PLAYER_ROUTE) }) { CompositionLocalProvider(LocalTvRests provides rests) { TvShell(menuRoute, playing, menu, tvMenuRoute(route) != null, { target ->
                     val here = target == menuRoute
@@ -111,10 +114,10 @@ fun TvApp(notice: String? = null, onNoticeRead: () -> Unit = {}) {
                             restoreState = true
                         }
                     }
-                }) { TvNavHost(nav) } } }
+                }, onUpdate = if (tvCanInstall(update)) { { navigate("tv_updates") } } else null) { TvNavHost(nav) } } }
                 addTrack?.let { track -> TvAddToPlaylistDialog(track, { addTrack = null }, player) }
                 notice?.let { TvNoticeDialog(it, onNoticeRead) }
-                TvUpdateOffer(mayShow = menu && route != TV_PLAYER_ROUTE)
+                TvUpdateOffer(mayShow = menu && route !in listOf(TV_PLAYER_ROUTE, "tv_updates"), updates)
                 playbackNotice?.let { message ->
                     Box(Modifier.fillMaxSize().padding(48.dp), contentAlignment = Alignment.BottomCenter) {
                         Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.inverseSurface, contentColor = MaterialTheme.colorScheme.inverseOnSurface) {

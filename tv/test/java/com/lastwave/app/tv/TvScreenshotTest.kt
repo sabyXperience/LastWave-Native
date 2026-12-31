@@ -82,6 +82,9 @@ import com.lastwave.app.ui.theme.Md3SchemeBuilder
 import io.mockk.every
 import io.mockk.mockk
 import java.io.File
+import com.lastwave.app.data.wrapped.WrappedHabitsSummary
+import com.lastwave.app.data.wrapped.WrappedRankedArtist
+import com.lastwave.app.data.wrapped.WrappedRankedTrack
 import java.time.Duration
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.random.Random
@@ -206,6 +209,7 @@ class TvScreenshotTest {
             TvSearchLayout(SearchUiState(recentSearches = listOf("nova reyes", "rain playlist", "lofi for work", "kite parade live")), null, actions)
         }
         val results = tracks.mapIndexed { index, it -> SearchResultItem(it.title, it.artist, "u$index", artworkUrl = it.artworkUrl) }
+        page("13b-search-start", route = route) { TvSearchLayout(SearchUiState(), null, actions) }
         page("14-search-songs", route = route) { TvSearchLayout(SearchUiState("coast", SearchTab.TRACKS, SearchStatus.RESULTS, results), null, actions) }
         page("15-search-artists", route = route) { TvSearchLayout(SearchUiState("coast", SearchTab.ARTISTS, SearchStatus.RESULTS, results), null, actions) }
     }
@@ -298,6 +302,28 @@ class TvScreenshotTest {
         playing = false
         idle(200)
         assertThat(awake()).isFalse()
+    }
+
+    @Test fun wrapped() {
+        val songs = tracks.mapIndexed { index, it ->
+            WrappedRankedTrack(index + 1, "t$index", it.title, it.artist, "", 90 - index * 7, 1L, it.artworkUrl)
+        }
+        val artists = tracks.mapIndexed { index, it -> WrappedRankedArtist(index + 1, "a$index", it.artist, 210 - index * 9, 1L, 14.2 - index, it.artworkUrl) }
+        val year = TvYear(2026, 18_231, 1_284, 312, 198, songs, artists, WrappedHabitsSummary(22, "10 PM", "", "August", 12, "12 days", emptyList()), "Pop", 24)
+        var played = 0
+        show(light = false) { TvFocusScope(fullScreen = true) { TvWrappedLayout(year) { played++ } } }
+        val right = KeyEvent.KEYCODE_DPAD_RIGHT
+        TvWrappedSlide.entries.forEach { slide ->
+            idle(700)
+            save("6${slide.ordinal}-wrapped-${slide.name.lowercase()}")
+            press(if (slide == TvWrappedSlide.TIME) KeyEvent.KEYCODE_DPAD_CENTER else if (slide == TvWrappedSlide.SUMMARY) 0 else right)
+        }
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        assertThat(played).isEqualTo(1)
+        assertThat(TvYear(2026, 3, 1, 1, 1, songs.take(1), emptyList(), null, null, null).slides)
+            .containsExactly(TvWrappedSlide.INTRO, TvWrappedSlide.TIME, TvWrappedSlide.SONG, TvWrappedSlide.SUMMARY).inOrder()
+        assertThat(tvWrappedYear(java.time.LocalDate.of(2027, 1, 5)) to tvWrappedYear(java.time.LocalDate.of(2026, 12, 31))).isEqualTo(2026 to 2026)
+        assertThat(tvMonth("August") to tvMonth("—")).isEqualTo("août" to null)
     }
 
     @Test fun `Down leaves the menu for the page`() {
@@ -486,6 +512,12 @@ class TvScreenshotTest {
         }
         press(KeyEvent.KEYCODE_DPAD_CENTER)
         save("46-update-offer")
+        var asked = 0
+        show(light = false) { TvShell("tv_explore", tracks[0], true, true, { opened += it }, { asked++ }) { TvFocusScope { TvExploreScreen {} } } }
+        press(KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_RIGHT)
+        save("47-update-button")
+        press(KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_CENTER)
+        assertThat(asked).isEqualTo(1)
         page("43-update-download", route = Screen.Settings.route) { TvUpdateLayout(info.copy(downloadProgress = 42), {}, {}, {}) }
         page("44-update-failed", route = Screen.Settings.route) { TvUpdateLayout(info.copy(installError = "The download stopped."), {}, {}, {}) }
         page("45-account-error", route = Screen.Settings.route) {
@@ -525,7 +557,7 @@ class TvScreenshotTest {
                 TvHomeRow("Top artists", cards.map { it.copy(title = it.subtitle.orEmpty(), subtitle = null) }, "d", TvRowStyle.CIRCLES),
             ),
             chips = listOf("Energize", "Relax", "Focus", "Commute").map { HomeChip(it) }, selectedChip = null,
-            status = null, error = null, onChip = {}, onRadio = {}, onRefresh = {}, onMore = null,
+            status = null, error = null, onChip = {}, onRadio = {}, onYear = {}, onRefresh = {}, onMore = null,
         )
     }
 

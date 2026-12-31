@@ -193,9 +193,9 @@ class AppUpdateManager @Inject constructor(
                 val isDismissed = dismissedVersion == cleanTag
 
                 // Like the desktop app: a new, not-dismissed release opens the
-                // update dialog by itself once per launch.
-                val autoOpen = isSilent && hasNewer && !isDismissed && !autoDialogShown
-                if (autoOpen) autoDialogShown = true
+                // update dialog by itself once per launch. A TV can stay open across several.
+                val autoOpen = isSilent && hasNewer && !isDismissed && offeredVersion != cleanTag
+                if (autoOpen) offeredVersion = cleanTag
                 _updateInfo.update {
                     it.copy(
                         isChecking = false,
@@ -254,7 +254,7 @@ class AppUpdateManager @Inject constructor(
         } catch (_: Exception) { }
     }
 
-    @Volatile private var autoDialogShown = false
+    @Volatile private var offeredVersion: String? = null
     @Volatile private var activeDownload: okhttp3.Call? = null
     @Volatile private var downloadedApk: File? = null
 

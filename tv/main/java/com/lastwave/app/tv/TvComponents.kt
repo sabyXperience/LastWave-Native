@@ -253,12 +253,6 @@ internal fun TvAction(
                 scaleY = scaleX
                 this.shape = shape
                 clip = true
-                // A soft glow. Only under a solid fill: it would show through a see-through one.
-                if (focusedColor.alpha == 1f) {
-                    shadowElevation = 16.dp.toPx() * lift.value
-                    ambientShadowColor = focusedColor
-                    spotShadowColor = focusedColor
-                }
             }
             .tvFocusMemory(identity, focused) {
                 if (it != focused) {
@@ -310,6 +304,8 @@ fun TvButton(
     icon: ImageVector? = null,
     selected: Boolean = false,
     green: Boolean = false,
+    /** Puts the icon on a disc of this [tvVivid] colour. */
+    vivid: Int? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     TvAction(
@@ -319,11 +315,12 @@ fun TvButton(
         contentColor = if (green) colors.onPrimary else if (selected) colors.onPrimaryContainer else colors.onSurface,
     ) {
         Row(
-            Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
+            if (vivid == null) Modifier.padding(horizontal = 20.dp, vertical = 10.dp) else Modifier.padding(start = 8.dp, end = 20.dp, top = 6.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            if (icon != null) Icon(icon, contentDescription = null, modifier = Modifier.size(22.dp))
+            if (icon != null && vivid != null) TvVividIcon(icon, vivid)
+            else if (icon != null) Icon(icon, contentDescription = null, modifier = Modifier.size(22.dp))
             Text(
                 label, style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 fontWeight = if (selected) FontWeight.Bold else null,

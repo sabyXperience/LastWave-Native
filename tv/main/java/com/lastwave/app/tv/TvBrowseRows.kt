@@ -192,7 +192,7 @@ internal fun tvUniqueKeys(ids: List<String>): List<String> {
     }
 }
 
-/** A shortcut: small cover beside its name, or a colour stripe for moods and genres, which have no cover. */
+/** A shortcut: small cover beside its name, or a colour of its own for moods and genres, which have no cover. */
 @Composable
 private fun TvWideTile(card: TvBrowseCard, modifier: Modifier, onHold: (() -> Unit)?, cover: Dp = 68.dp) {
     val colors = MaterialTheme.colorScheme
@@ -201,9 +201,10 @@ private fun TvWideTile(card: TvBrowseCard, modifier: Modifier, onHold: (() -> Un
         shape = RoundedCornerShape(6.dp), focusScale = 1.05f,
         focusedColor = colors.surfaceContainerHighest, focusedContentColor = colors.onSurface, focusedBorder = colors.onSurface,
     ) {
-        Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        val vivid = if (card.artwork == null) Modifier.background(tvVivid(card.title.hashCode())).padding(start = 4.dp) else Modifier
+        Row(Modifier.fillMaxSize().then(vivid), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             if (card.artwork != null) TvArtwork(card.artwork, Modifier.size(cover), RoundedCornerShape(0.dp), sizePx = 160)
-            else Box(Modifier.width(6.dp).fillMaxHeight().background(colors.outline))
+            else Spacer(Modifier)
             Column(Modifier.weight(1f).padding(end = 12.dp)) {
                 Text(card.title, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, maxLines = if (card.subtitle == null) 2 else 1, overflow = TextOverflow.Ellipsis)
                 if (!card.subtitle.isNullOrBlank()) Text(card.subtitle, style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)

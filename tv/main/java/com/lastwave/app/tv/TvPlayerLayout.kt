@@ -5,6 +5,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.material3.Icon
 import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.AddCircleOutline
@@ -75,6 +76,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.Player
 import com.lastwave.app.playback.MusicPlayerState
 import com.lastwave.app.playback.PlaybackProgressState
+import com.lastwave.app.playback.SleepTimerMode
 import java.util.Date
 import kotlin.math.PI
 import kotlin.math.cos
@@ -88,7 +90,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 internal enum class TvPanel { LYRICS, QUEUE, LYRICS_FULL }
-internal enum class TvControl { LIKE, SHUFFLE, PREVIOUS, PLAY, NEXT, REPEAT, LYRICS, QUEUE, ABOUT, DARK, MORE, RETRY }
+internal enum class TvControl { LIKE, SHUFFLE, PREVIOUS, PLAY, NEXT, REPEAT, LYRICS, QUEUE, ABOUT, DARK, SLEEP, MORE, RETRY }
 
 private const val CONTROLS_HIDE_MS = 7_000L
 private const val LYRICS_HIDE_MS = 4_000L
@@ -428,6 +430,7 @@ private fun TvPlayerControls(
         TvControl.QUEUE to "File d'attente",
         TvControl.ABOUT to "À propos",
         TvControl.DARK to "Mode sombre",
+        TvControl.SLEEP to "Minuterie",
         TvControl.MORE to "Plus",
         TvControl.RETRY to "Réessayer",
     )
@@ -448,6 +451,7 @@ private fun TvPlayerControls(
     // Beside lyrics or the queue there is no room above the bar, so these two join the buttons below it.
     if (panel == null) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End)) {
         pill(TvControl.LIKE, save, liked)
+        pill(TvControl.SLEEP, Icons.Rounded.Timer, state.sleepTimerMode != SleepTimerMode.OFF)
         control(TvControl.MORE, Icons.Rounded.MoreHoriz)
     }
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {

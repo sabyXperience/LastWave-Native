@@ -56,6 +56,7 @@ internal fun TvNavHost(navController: NavHostController) {
         composable("tv_history") { TvFocusScope { TvHistoryScreen(open) } }
         composable("tv_explore") { TvFocusScope { TvExploreScreen(open) } }
         composable(TV_PLAYER_ROUTE) { TvFocusScope(fullScreen = true) { TvNowPlayingScreen(open) } }
+        composable(TV_WRAPPED_ROUTE) { TvFocusScope(fullScreen = true) { TvWrappedScreen(open) } }
         composable("tv_automix") { TvFocusScope { TvAutomixScreen(open) } }
         composable("tv_audio_settings") { TvFocusScope { TvAudioSettingsScreen(open) } }
         composable("tv_youtube_account") { TvFocusScope { TvYouTubeAccountScreen() } }
