@@ -264,10 +264,10 @@ internal fun TvPlayerLayout(
             val back = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
             Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    "Rien en lecture. Choisis de la musique dans Accueil, Bibliothèque ou Recherche.", Modifier.padding(24.dp),
+                    tr("Rien en lecture. Choisis de la musique dans Accueil, Bibliothèque ou Recherche."), Modifier.padding(24.dp),
                     style = MaterialTheme.typography.titleMedium, color = colors.onSurfaceVariant,
                 )
-                TvButton("Revenir", { back?.onBackPressed() }, Modifier.focusRequester(play))
+                TvButton(tr("Revenir"), { back?.onBackPressed() }, Modifier.focusRequester(play))
             }
             return@Box
         }
@@ -358,7 +358,7 @@ private fun TvAmbientInfo(state: MusicPlayerState, withNext: Boolean, modifier: 
     val next = if (!withNext || state.shuffleEnabled || state.repeatMode == Player.REPEAT_MODE_ONE) null else state.queue.getOrNull(state.currentIndex + 1)
     Row(modifier.fillMaxWidth().padding(horizontal = 56.dp, vertical = 36.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(
-            if (next == null) "" else "Ensuite : ${next.title} · ${next.artist}", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium,
+            if (next == null) "" else tr("Ensuite : {0} · {1}", next.title, next.artist), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium,
             color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
         Text(clock, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold, color = colors.onSurface)
@@ -378,7 +378,7 @@ private fun TvPlayerTitles(
         state.samplingRateKHz?.let { "${if (it % 1.0 == 0.0) it.toInt() else it} kHz" },
     ).joinToString(" · ")
     val status = state.error ?: notice ?: when {
-        buffering -> "Mise en mémoire…"
+        buffering -> tr("Mise en mémoire…")
         !alwaysStatus -> null
         format.isNotEmpty() -> format
         else -> tvSource(state.sourceLabel)
@@ -412,27 +412,27 @@ private fun TvPlayerControls(
     seekBar: @Composable RowScope.() -> Unit,
 ) {
     val labels = mapOf(
-        TvControl.LIKE to if (liked) "Enregistré" else "Sauvegarder",
-        TvControl.SHUFFLE to "Aléatoire : ${enabled(state.shuffleEnabled).lowercase()}",
-        TvControl.PREVIOUS to "Précédent",
-        TvControl.PLAY to if (state.isPlaying) "Pause" else "Lire",
-        TvControl.NEXT to "Suivant",
-        TvControl.REPEAT to "Répéter : " + when (state.repeatMode) {
-            Player.REPEAT_MODE_ONE -> "ce titre"
-            Player.REPEAT_MODE_ALL -> "tout"
-            else -> "désactivé"
+        TvControl.LIKE to if (liked) tr("Enregistré") else tr("Sauvegarder"),
+        TvControl.SHUFFLE to tr("Aléatoire : {0}", enabled(state.shuffleEnabled).lowercase()),
+        TvControl.PREVIOUS to tr("Précédent"),
+        TvControl.PLAY to if (state.isPlaying) tr("Pause") else tr("Lire"),
+        TvControl.NEXT to tr("Suivant"),
+        TvControl.REPEAT to tr("Répéter : ") + when (state.repeatMode) {
+            Player.REPEAT_MODE_ONE -> tr("ce titre")
+            Player.REPEAT_MODE_ALL -> tr("tout")
+            else -> tr("désactivé")
         },
         TvControl.LYRICS to when (panel) {
-            TvPanel.LYRICS -> "Plein écran"
-            TvPanel.LYRICS_FULL -> "Masquer"
-            else -> "Paroles"
+            TvPanel.LYRICS -> tr("Plein écran")
+            TvPanel.LYRICS_FULL -> tr("Masquer")
+            else -> tr("Paroles")
         },
-        TvControl.QUEUE to "File d'attente",
-        TvControl.ABOUT to "À propos",
-        TvControl.DARK to "Mode sombre",
-        TvControl.SLEEP to "Minuterie",
-        TvControl.MORE to "Plus",
-        TvControl.RETRY to "Réessayer",
+        TvControl.QUEUE to tr("File d'attente"),
+        TvControl.ABOUT to tr("À propos"),
+        TvControl.DARK to tr("Mode sombre"),
+        TvControl.SLEEP to tr("Minuterie"),
+        TvControl.MORE to tr("Plus"),
+        TvControl.RETRY to tr("Réessayer"),
     )
     @Composable
     fun control(id: TvControl, icon: ImageVector, on: Boolean = false) =
@@ -569,7 +569,7 @@ private fun TvSeekBar(progress: StateFlow<PlaybackProgressState>, song: String, 
             }
             .onKeyEvent { seek.onKey(it, progress.value, onSeek) }
             .focusable()
-            .semantics { contentDescription = "Position, ${tvTime(seconds)} sur $length" },
+            .semantics { contentDescription = tr("Position, {0} sur {1}", tvTime(seconds), length) },
     ) {
         // As high as the play button beside it, so the bar runs from its middle.
         Box(

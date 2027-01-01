@@ -118,13 +118,13 @@ internal fun TvPhoneAddonsDialog(
             expired = true
         }
     }
-    TvPlayerDialog("Ajouter depuis ton téléphone", onDismiss) {
+    TvPlayerDialog(tr("Ajouter depuis ton téléphone"), onDismiss) {
         if (expired) {
-            item { Text("Ce code est trop ancien.", style = MaterialTheme.typography.bodyLarge) }
-            item { TvButton("Afficher un nouveau code", { link = TvPhoneLink() }, Modifier.fillMaxWidth()) }
+            item { Text(tr("Ce code est trop ancien."), style = MaterialTheme.typography.bodyLarge) }
+            item { TvButton(tr("Afficher un nouveau code"), { link = TvPhoneLink() }, Modifier.fillMaxWidth()) }
             return@TvPlayerDialog
         }
-        item { Text("Scanne ce code avec l'appareil photo de ton téléphone, puis colle toutes tes extensions sur la page qui s'ouvre.", style = MaterialTheme.typography.bodyLarge) }
+        item { Text(tr("Scanne ce code avec l'appareil photo de ton téléphone, puis colle toutes tes extensions sur la page qui s'ouvre."), style = MaterialTheme.typography.bodyLarge) }
         item {
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Image(code, "QR code", Modifier.size(260.dp).clip(RoundedCornerShape(20.dp)), filterQuality = FilterQuality.None)
@@ -132,7 +132,7 @@ internal fun TvPhoneAddonsDialog(
         }
         item {
             Text(
-                if (offline) "Connexion impossible. Vérifie l'internet de cette télé." else "En attente de ton téléphone…",
+                if (offline) tr("Connexion impossible. Vérifie l'internet de cette télé.") else tr("En attente de ton téléphone…"),
                 style = MaterialTheme.typography.bodyLarge,
                 color = if (offline) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
             )

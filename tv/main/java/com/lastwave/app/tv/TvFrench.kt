@@ -1,15 +1,15 @@
 package com.lastwave.app.tv
 
-/** Labels that come from code shared with the phone app, in French. Anything unknown is shown as it is. */
-internal fun tvFr(text: String): String = TV_FRENCH[text] ?: text
+/** Labels that come from code shared with the phone app, in English there. Anything unknown is shown as it is. */
+internal fun tvFr(text: String): String = if (tvLocale.language == "en") tr(text) else tr(TV_FRENCH[text] ?: text)
 
 /** Where the music comes from. Radios carry the artist's name, as in "Stromae Radio". */
 internal fun tvSource(label: String): String = when {
-    label.endsWith(" Radio") && label !in TV_FRENCH -> "Radio ${label.removeSuffix(" Radio")}"
+    label.endsWith(" Radio") && label !in TV_FRENCH -> tr("Radio {0}", label.removeSuffix(" Radio"))
     else -> tvFr(label)
 }
 
-private val TV_FRENCH = mapOf(
+internal val TV_FRENCH = mapOf(
     "Home" to "Accueil",
     "Search" to "Recherche",
     "Downloads" to "Téléchargements",

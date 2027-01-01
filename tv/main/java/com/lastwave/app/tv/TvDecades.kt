@@ -21,7 +21,7 @@ internal const val TV_DECADE_ROUTE = "tv_decade/{decade}"
 private val decades = listOf(80, 90, 2000, 2010, 2020)
 
 internal fun tvDecadeCards(onNavigate: (String) -> Unit) = decades.map { decade ->
-    TvBrowseCard("Années $decade", "Les tubes, déjà prêts") { onNavigate("tv_decade/$decade") }
+    TvBrowseCard(tr("Années {0}", decade), tr("Les tubes, déjà prêts")) { onNavigate("tv_decade/$decade") }
 }
 
 @Serializable
@@ -49,8 +49,8 @@ internal class TvDecadeViewModel @Inject constructor(private val http: OkHttpCli
 @Composable
 internal fun TvDecadeScreen(decade: String, onNavigate: (String) -> Unit, viewModel: TvDecadeViewModel = hiltViewModel()) {
     val songs by produceState<List<GeneratedTrack>?>(null, decade) { value = viewModel.songs(decade) }
-    TvStylePage("Années $decade", songs, "La liste ne répond pas pour l'instant. Reviens dans un moment.") { list, index ->
-        viewModel.play(list, index, "Années $decade")
+    TvStylePage(tr("Années {0}", decade), songs, tr("La liste ne répond pas pour l'instant. Reviens dans un moment.")) { list, index ->
+        viewModel.play(list, index, tr("Années {0}", decade))
         onNavigate("tv_player")
     }
 }

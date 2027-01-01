@@ -121,13 +121,13 @@ class TvPhoneSync @Inject constructor(
     }
 
     internal suspend fun link(text: String) {
-        val code = syncCodeOf(text) ?: return say("Le code a 8 lettres. Il est sur l'iPhone, dans Créer, puis Synchroniser iPhone, PC et télé.")
+        val code = syncCodeOf(text) ?: return say(tr("Le code a 8 lettres. Il est sur l'iPhone, dans Créer, puis Synchroniser iPhone, PC et télé."))
         _ui.update { it.copy(busy = true, message = null) }
         val status = try { call(code, "GET").status } catch (cancel: CancellationException) { throw cancel } catch (_: Exception) { 0 }
         when (status) {
             200, 204 -> { lock.withLock { write(TvSyncMemory(code)) }; syncNow(true) }
-            401 -> say("Ce code n'est pas le bon.")
-            else -> say("La synchro ne répond pas pour l'instant.")
+            401 -> say(tr("Ce code n'est pas le bon."))
+            else -> say(tr("La synchro ne répond pas pour l'instant."))
         }
     }
 
@@ -145,12 +145,12 @@ class TvPhoneSync @Inject constructor(
         _ui.value = TvSyncUi(linked = true, busy = told, at = memory.at)
         try {
             val done = withContext(Dispatchers.Default) { run(memory, onlyIfEdited).let { if (onlyIfEdited) it else syncParts(it, told) } }
-            _ui.value = TvSyncUi(linked = true, at = done.at, message = if (told) "Tout est à jour." else null)
+            _ui.value = TvSyncUi(linked = true, at = done.at, message = if (told) tr("Tout est à jour.") else null)
         } catch (cancel: CancellationException) {
             throw cancel
         } catch (failure: Exception) {
             Log.w("LastWaveTv", "Phone sync failed", failure)
-            _ui.value = TvSyncUi(linked = true, at = memory.at, message = if (told) failure.message.takeIf { failure is SyncRefused } ?: "La synchro ne répond pas pour l'instant." else null)
+            _ui.value = TvSyncUi(linked = true, at = memory.at, message = if (told) failure.message.takeIf { failure is SyncRefused } ?: tr("La synchro ne répond pas pour l'instant.") else null)
         }
     }
 
@@ -188,7 +188,7 @@ class TvPhoneSync @Inject constructor(
         val there = text?.let { syncJson.decodeFromString(SyncListens.serializer(), it) } ?: SyncListens()
         if (there.vide > 0) history.deleteUntil(there.vide)
         val covers = plays.getAll().associate { listeningTrackKey(it.title, it.artist) to it.artworkUrl?.takeIf { url -> url.startsWith("https:") } }
-        val mine = history.getAll().filter { it.source == HERE && !it.artist.equals("Podcast", true) }.map { row ->
+        val mine = history.getAll().filter { it.source == HERE && !it.artist.equals(tr("Podcast"), true) }.map { row ->
             val seconds = row.durationMs / 1000
             Triple(row.listenedAtMillis, SyncTrack(row.title, row.artist, row.album.ifBlank { null }, seconds.takeIf { it > 0 }?.toDouble(), covers[row.trackKey]), if (seconds > 0) seconds else USUAL_SECONDS)
         }
@@ -231,7 +231,7 @@ class TvPhoneSync @Inject constructor(
                 304 -> return memory.copy(at = System.currentTimeMillis()).also { write(it) }
                 204 -> SyncLibrary()
                 200 -> syncJson.decodeFromString(SyncLibrary.serializer(), unzip(answer.body))
-                401 -> throw SyncRefused("Ce code n'est plus valable. Arrête la synchro, puis saisis le nouveau.")
+                401 -> throw SyncRefused(tr("Ce code n'est plus valable. Arrête la synchro, puis saisis le nouveau."))
                 else -> throw IOException("Sync answered ${answer.status}")
             }
             // Read again after the download: what was edited meanwhile counts too.

@@ -48,25 +48,25 @@ internal fun TvLoginScreen(onNavigate: (String) -> Unit, viewModel: AuthViewMode
                     val content = withContext(Dispatchers.IO) {
                         context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
                     }
-                    if (content != null) viewModel.restoreBackupOnly(content) else error = "Impossible de lire cette sauvegarde."
+                    if (content != null) viewModel.restoreBackupOnly(content) else error = tr("Impossible de lire cette sauvegarde.")
                 } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel }
-                catch (failure: Exception) { error = "Impossible d'ouvrir cette sauvegarde. Choisis à nouveau le fichier." }
+                catch (failure: Exception) { error = tr("Impossible d'ouvrir cette sauvegarde. Choisis à nouveau le fichier.") }
             }
         }
     }
     TvWelcomeLayout(
         error = error ?: (auth as? WebAuthState.Error)?.message,
         actions = listOf(
-            TvPageAction("Continuer sans compte", Icons.Rounded.PlayArrow) { if (!restoring) viewModel.continueAsGuest() },
-            TvPageAction("Connecter YouTube Music", Icons.Rounded.AccountCircle) { onNavigate("tv_youtube_account") },
-            TvPageAction(if (restoring) "Restauration de ta sauvegarde…" else "Restaurer une sauvegarde", Icons.Rounded.Restore) {
+            TvPageAction(tr("Continuer sans compte"), Icons.Rounded.PlayArrow) { if (!restoring) viewModel.continueAsGuest() },
+            TvPageAction(tr("Connecter YouTube Music"), Icons.Rounded.AccountCircle) { onNavigate("tv_youtube_account") },
+            TvPageAction(if (restoring) tr("Restauration de ta sauvegarde…") else tr("Restaurer une sauvegarde"), Icons.Rounded.Restore) {
                 if (restoring) return@TvPageAction
                 error = null
                 viewModel.dismissError()
                 runCatching { restore.launch(arrayOf("application/json", "text/plain", "*/*")) }
-                    .onFailure { error = TV_NO_FILE_APP }
+                    .onFailure { error = tr(TV_NO_FILE_APP) }
             },
-            TvPageAction("Ouvrir les téléchargements", Icons.Rounded.Download) { onNavigate(Screen.Downloads.route) },
+            TvPageAction(tr("Ouvrir les téléchargements"), Icons.Rounded.Download) { onNavigate(Screen.Downloads.route) },
         ),
     )
 }
@@ -78,8 +78,8 @@ internal fun TvWelcomeLayout(error: String?, actions: List<TvPageAction>) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             TvLogo(112.dp)
             Text("Wasaby", style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Bold)
-            Text("Ta musique, sur grand écran.", style = MaterialTheme.typography.titleLarge, color = colors.onSurfaceVariant)
-            Text("Déplace-toi avec les flèches et appuie sur OK pour choisir.", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            Text(tr("Ta musique, sur grand écran."), style = MaterialTheme.typography.titleLarge, color = colors.onSurfaceVariant)
+            Text(tr("Déplace-toi avec les flèches et appuie sur OK pour choisir."), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
         }
         Column(Modifier.width(340.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             actions.forEachIndexed { index, action ->
@@ -110,12 +110,12 @@ internal fun TvYouTubeAccountScreen(
             browserAttempt = false
         }
     }
-    val name = account.accountName.ifBlank { state.connectedName ?: "ton compte" }
+    val name = account.accountName.ifBlank { state.connectedName ?: tr("ton compte") }
     TvYouTubeAccountLayout(
         status = when {
-            state.verifying -> "Connexion"
-            account.isConnected -> "Connecté : $name"
-            else -> "Connecte-toi pour voir ici tes playlists, tes titres aimés et tes mix."
+            state.verifying -> tr("Connexion")
+            account.isConnected -> tr("Connecté : {0}", name)
+            else -> tr("Connecte-toi pour voir ici tes playlists, tes titres aimés et tes mix.")
         },
         connected = account.isConnected, busy = state.verifying, error = state.errorMessage,
         cookies = cookies, onCookies = { cookies = it },
@@ -130,7 +130,7 @@ internal fun TvYouTubeAccountScreen(
         onCookie = { browserAttempt = true; viewModel.attemptConnect(it) },
         onDismiss = { browser = false },
     )
-    if (leaving) TvConfirmDialog("Se déconnecter de YouTube Music ?", "Les playlists de ton compte disparaissent de cette télé. Ton compte lui-même ne change pas.", "Se déconnecter", { leaving = false }) {
+    if (leaving) TvConfirmDialog(tr("Se déconnecter de YouTube Music ?"), tr("Les playlists de ton compte disparaissent de cette télé. Ton compte lui-même ne change pas."), tr("Se déconnecter"), { leaving = false }) {
         settings.disconnectYouTube()
     }
     ui.toastMessage?.let { TvNoticeDialog(it, settings::dismissToast) }
@@ -146,13 +146,13 @@ internal fun TvYouTubeAccountLayout(
         item(key = "title") { TvHeading("YouTube Music") }
         item(key = "status") { if (busy) TvWorkLine(status) else Text(status, style = MaterialTheme.typography.bodyLarge) }
         if (error != null && !busy) item(key = "error") { Text(error, style = MaterialTheme.typography.bodyLarge, color = colors.error) }
-        if (connected) item(key = "done") { TvButton("Terminé", onDone, Modifier.width(300.dp), Icons.Rounded.Check) }
-        item(key = "sign_in") { TvButton(if (connected) "Utiliser un autre compte" else "Se connecter", onSignIn, Modifier.width(300.dp), Icons.Rounded.AccountCircle) }
-        if (connected) item(key = "sign_out") { TvButton("Se déconnecter", onSignOut, Modifier.width(300.dp), Icons.AutoMirrored.Rounded.Logout) }
+        if (connected) item(key = "done") { TvButton(tr("Terminé"), onDone, Modifier.width(300.dp), Icons.Rounded.Check) }
+        item(key = "sign_in") { TvButton(if (connected) tr("Utiliser un autre compte") else tr("Se connecter"), onSignIn, Modifier.width(300.dp), Icons.Rounded.AccountCircle) }
+        if (connected) item(key = "sign_out") { TvButton(tr("Se déconnecter"), onSignOut, Modifier.width(300.dp), Icons.AutoMirrored.Rounded.Logout) }
         else {
-            item(key = "cookies_title") { Text("Ou, avec un clavier, colle les cookies d'un navigateur déjà connecté. Ils restent sur cette télé.", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant) }
-            item(key = "cookies") { TvTextField(cookies, onCookies, "Cookies de session", secret = true, onDone = { if (cookies.isNotBlank()) onConnect() }) }
-            if (cookies.isNotBlank()) item(key = "connect") { TvButton("Connecter", onConnect) }
+            item(key = "cookies_title") { Text(tr("Ou, avec un clavier, colle les cookies d'un navigateur déjà connecté. Ils restent sur cette télé."), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant) }
+            item(key = "cookies") { TvTextField(cookies, onCookies, tr("Cookies de session"), secret = true, onDone = { if (cookies.isNotBlank()) onConnect() }) }
+            if (cookies.isNotBlank()) item(key = "connect") { TvButton(tr("Connecter"), onConnect) }
         }
     }
 }

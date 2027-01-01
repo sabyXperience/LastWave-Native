@@ -59,13 +59,13 @@ internal fun TvRecognitionScreen(viewModel: MusicRecognitionViewModel = hiltView
     val projection = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == Activity.RESULT_OK && result.data != null) {
             viewModel.startWithProjectionResult(context, result.resultCode, result.data!!)
-        } else notice = "La capture du son n'a pas été autorisée. La lecture continue normalement."
+        } else notice = tr("La capture du son n'a pas été autorisée. La lecture continue normalement.")
     }
     val startCapture: () -> Unit = {
         if (internalAudio && Build.VERSION.SDK_INT >= 29) {
             val manager = context.getSystemService(Context.MEDIA_PROJECTION_SERVICE) as? MediaProjectionManager
             runCatching { projection.launch(checkNotNull(manager).createScreenCaptureIntent()) }
-                .onFailure { notice = "La capture du son interne n'est pas disponible sur cette télé." }
+                .onFailure { notice = tr("La capture du son interne n'est pas disponible sur cette télé.") }
         } else viewModel.start(context = context)
     }
     val microphone = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -82,11 +82,11 @@ internal fun TvRecognitionScreen(viewModel: MusicRecognitionViewModel = hiltView
     val found = state as? RecognitionState.Found
     TvRecognitionLayout(
         status = when (val current = state) {
-            RecognitionState.Listening -> "Écoute en cours…"
-            RecognitionState.Identifying -> "Identification…"
-            is RecognitionState.Found -> if (current.isResolving) "Ouverture du titre…" else current.error?.let { "Impossible d'ouvrir ce titre. Vérifie ta connexion et réessaie." }
+            RecognitionState.Listening -> tr("Écoute en cours…")
+            RecognitionState.Identifying -> tr("Identification…")
+            is RecognitionState.Found -> if (current.isResolving) tr("Ouverture du titre…") else current.error?.let { tr("Impossible d'ouvrir ce titre. Vérifie ta connexion et réessaie.") }
             is RecognitionState.Failed -> current.error.tvMessage()
-            else -> notice ?: if (hasMic) null else "Cette télé n'a pas de micro utilisable par les applis. Tu peux quand même reconnaître ce que joue cette télé."
+            else -> notice ?: if (hasMic) null else tr("Cette télé n'a pas de micro utilisable par les applis. Tu peux quand même reconnaître ce que joue cette télé.")
         },
         busy = busy,
         title = found?.song?.title, artist = found?.song?.artist, cover = found?.song?.coverUrl,
@@ -98,13 +98,13 @@ internal fun TvRecognitionScreen(viewModel: MusicRecognitionViewModel = hiltView
 }
 
 private fun RecognitionError.tvMessage(): String = when (this) {
-    RecognitionError.PERMISSION -> "Wasaby n'a pas le droit d'utiliser le micro. Autorise-le dans les paramètres de la télé."
-    RecognitionError.MICROPHONE -> "Impossible d'utiliser le micro. Réessaie."
-    RecognitionError.SILENCE -> "Aucun son entendu. Monte la musique et réessaie."
-    RecognitionError.NO_MATCH -> "Aucun titre trouvé. Réessaie à un autre moment du morceau."
-    RecognitionError.RATE_LIMITED -> "Trop d'essais. Attends une minute et réessaie."
-    RecognitionError.NETWORK -> "Pas de connexion. Vérifie le réseau et réessaie."
-    RecognitionError.PLAYBACK -> "Impossible d'ouvrir ce titre. Réessaie."
+    RecognitionError.PERMISSION -> tr("Wasaby n'a pas le droit d'utiliser le micro. Autorise-le dans les paramètres de la télé.")
+    RecognitionError.MICROPHONE -> tr("Impossible d'utiliser le micro. Réessaie.")
+    RecognitionError.SILENCE -> tr("Aucun son entendu. Monte la musique et réessaie.")
+    RecognitionError.NO_MATCH -> tr("Aucun titre trouvé. Réessaie à un autre moment du morceau.")
+    RecognitionError.RATE_LIMITED -> tr("Trop d'essais. Attends une minute et réessaie.")
+    RecognitionError.NETWORK -> tr("Pas de connexion. Vérifie le réseau et réessaie.")
+    RecognitionError.PLAYBACK -> tr("Impossible d'ouvrir ce titre. Réessaie.")
 }
 
 /** One thing in the middle: the microphone, or the song it found. */
@@ -128,14 +128,14 @@ internal fun TvRecognitionLayout(
             Box(Modifier.fillMaxSize().background(if (busy) colors.primary else colors.primaryContainer, CircleShape))
             Icon(Icons.Rounded.Mic, contentDescription = null, Modifier.size(72.dp), tint = if (busy) colors.surface else colors.onPrimaryContainer)
         }
-        Text(title ?: "Reconnaître un titre", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(status ?: artist ?: "Trouve le nom d'un titre joué près de toi ou sur cette télé.", style = MaterialTheme.typography.titleMedium, color = colors.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.widthIn(max = 640.dp))
+        Text(title ?: tr("Reconnaître un titre"), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(status ?: artist ?: tr("Trouve le nom d'un titre joué près de toi ou sur cette télé."), style = MaterialTheme.typography.titleMedium, color = colors.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.widthIn(max = 640.dp))
         Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            if (busy) TvButton("Annuler", onCancel, icon = Icons.Rounded.Close)
+            if (busy) TvButton(tr("Annuler"), onCancel, icon = Icons.Rounded.Close)
             else {
-                if (title != null) TvButton("Lire ce titre", onPlay, icon = Icons.Rounded.PlayArrow, selected = true)
-                if (onListen != null) TvButton("Écouter avec le micro", onListen, icon = Icons.Rounded.Mic)
-                if (onDeviceAudio != null) TvButton("Reconnaître le son de cette télé", onDeviceAudio, icon = Icons.Rounded.Tv)
+                if (title != null) TvButton(tr("Lire ce titre"), onPlay, icon = Icons.Rounded.PlayArrow, selected = true)
+                if (onListen != null) TvButton(tr("Écouter avec le micro"), onListen, icon = Icons.Rounded.Mic)
+                if (onDeviceAudio != null) TvButton(tr("Reconnaître le son de cette télé"), onDeviceAudio, icon = Icons.Rounded.Tv)
             }
         }
     }

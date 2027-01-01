@@ -96,7 +96,7 @@ internal fun TvShell(
         if (menu.leaving) {
             val context = LocalContext.current
             // The music keeps playing, as it does with the Home key.
-            TvConfirmDialog("Quitter Wasaby ?", if (playing != null) "La musique en cours continue." else null, "Quitter", { menu.leaving = false }, cancel = "Rester") {
+            TvConfirmDialog(tr("Quitter Wasaby ?"), if (playing != null) tr("La musique en cours continue.") else null, tr("Quitter"), { menu.leaving = false }, cancel = tr("Rester")) {
                 context.findActivity()?.moveTaskToBack(true)
             }
         }
@@ -125,29 +125,29 @@ internal fun TvShell(
                 if (LocalTvTouch.current && !atHome) TvBackButton(44.dp)
                 val source = menu.source
                 if (playing != null && source == null) TvAction(
-                    "playing", { open(TV_PLAYER_ROUTE) }, Modifier.semantics { contentDescription = "En lecture : ${playing.title}" },
+                    "playing", { open(TV_PLAYER_ROUTE) }, Modifier.semantics { contentDescription = tr("En lecture : {0}", playing.title) },
                     shape = RoundedCornerShape(4.dp), focusScale = 1.03f, color = Color.Transparent,
                 ) { TvMenuSong(playing, playing.title, playing.artist, Icons.Rounded.PlayArrow) }
-                if (playing != null && !source.isNullOrEmpty()) TvMenuSong(playing, "Lecture à partir de", source)
+                if (playing != null && !source.isNullOrEmpty()) TvMenuSong(playing, tr("Lecture à partir de"), source)
             }
             tvMenu.filter { it.route != Screen.Settings.route }.forEach { item ->
                 val here = item.route == selected
-                TvMenuButton(item.label, here, { open(item.route) }, if (here) Modifier.focusRequester(menu.selected) else Modifier) {
+                TvMenuButton(tr(item.label), here, { open(item.route) }, if (here) Modifier.focusRequester(menu.selected) else Modifier) {
                     Icon(item.icon, contentDescription = null, modifier = Modifier.size(22.dp))
-                    Text(item.label, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                    Text(tr(item.label), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, maxLines = 1)
                 }
             }
             // Until it is installed, a new version stands where the logo is.
             Row(if (onUpdate == null) Modifier.weight(1f) else Modifier.padding(start = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
                 val settings = tvMenu.last()
                 val here = settings.route == selected
-                TvMenuButton(settings.label, here, { open(settings.route) }, if (here) Modifier.focusRequester(menu.selected) else Modifier) {
+                TvMenuButton(tr(settings.label), here, { open(settings.route) }, if (here) Modifier.focusRequester(menu.selected) else Modifier) {
                     Icon(settings.icon, contentDescription = null, modifier = Modifier.size(24.dp))
                 }
                 if (onUpdate == null) TvLogo(40.dp) else TvAction(
                     "update", { menu.reached = false; onUpdate() }, Modifier.height(36.dp), shape = RoundedCornerShape(18.dp), focusScale = 1f,
                     color = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary,
-                ) { Text("Mettre à jour", Modifier.padding(horizontal = 14.dp).wrapContentHeight(), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, maxLines = 1) }
+                ) { Text(tr("Mettre à jour"), Modifier.padding(horizontal = 14.dp).wrapContentHeight(), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, maxLines = 1) }
             }
         } } }
     }
@@ -180,7 +180,7 @@ internal fun TvLogo(size: Dp) = androidx.compose.foundation.Image(
 @Composable
 internal fun TvBackButton(size: Dp, modifier: Modifier = Modifier) {
     val back = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
-    TvIconButton(Icons.AutoMirrored.Rounded.ArrowBack, "Retour", { back?.onBackPressed() }, modifier, size)
+    TvIconButton(Icons.AutoMirrored.Rounded.ArrowBack, tr("Retour"), { back?.onBackPressed() }, modifier, size)
 }
 
 @Composable

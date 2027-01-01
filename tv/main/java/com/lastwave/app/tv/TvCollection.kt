@@ -25,7 +25,7 @@ internal fun tvCollection(playlists: List<SavedPlaylist>, added: List<FeedAlbum>
 }
 
 internal fun tvStyleCards(styles: List<TvStyle>, onNavigate: (String) -> Unit) = styles.map { style ->
-    TvBrowseCard(style.name, "${style.songs.size} titres") { onNavigate(tvStyleRoute(style.name)) }
+    TvBrowseCard(tr(style.name), tvCount(style.songs.size, "titre")) { onNavigate(tvStyleRoute(style.name)) }
 }
 
 internal const val TV_YEARS = "Par années"

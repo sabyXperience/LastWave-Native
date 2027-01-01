@@ -1,5 +1,7 @@
 package com.lastwave.app.tv
 
+import java.util.Locale
+import android.content.res.Configuration
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -211,6 +213,28 @@ class TvScreenshotTest {
         // OK pressed by mistake stays in the app.
         press(KeyEvent.KEYCODE_DPAD_CENTER)
         assertThat(ShadowDialog.getLatestDialog()?.isShowing).isFalse()
+    }
+
+    /** German has the longest words, so it shows first where a text no longer fits. */
+    @Test fun languages() {
+        fun speak(language: String) = InstrumentationRegistry.getInstrumentation().targetContext.let { context ->
+            tvLoadWords(context.createConfigurationContext(Configuration(context.resources.configuration).apply { setLocale(Locale.forLanguageTag(language)) }))
+        }
+        try {
+            speak("pt-BR")
+            assertThat(listOf(tr("Accueil"), tvFr("Home"), tvCount(0, "titre"), tr("Le nom d'une playlist"))).containsExactly("Início", "Início", "0 música", "Le nom d'une playlist").inOrder()
+            speak("nl")
+            assertThat(listOf(tr("Accueil"), tvFr("Liked Songs"), tvCount(0, "titre"), tr("Supprimer « {0} » ?", "Soirée"))).containsExactly("Home", "Liked Songs", "0 songs", "Delete “Soirée”?").inOrder()
+            speak("de")
+            page("70-german-home", fullScreen = true) { HomePage() }
+            press(KeyEvent.KEYCODE_BACK)
+            save("71-german-leaving")
+            page("72-german-explore", route = "tv_explore") { TvExploreScreen {} }
+            player("73-german-player", null)
+        } finally {
+            speak("fr")
+        }
+        assertThat(tr("Accueil")).isEqualTo("Accueil")
     }
 
     @Test fun search() {

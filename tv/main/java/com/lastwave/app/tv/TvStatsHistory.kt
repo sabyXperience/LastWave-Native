@@ -72,18 +72,18 @@ internal fun TvHistoryScreen(onNavigate: (String) -> Unit, viewModel: HomeViewMo
         verticalArrangement = Arrangement.spacedBy(6.dp),
         contentPadding = PaddingValues(start = 4.dp, end = 4.dp, bottom = 40.dp),
     ) {
-        item("title") { TvHeading("Historique et favoris") }
+        item("title") { TvHeading(tr("Historique et favoris")) }
         item("actions") {
             TvButtonRow {
-                item { TvButton("Actualiser", viewModel::refresh) }
-                item { TvButton("Statistiques d'écoute", { onNavigate(Screen.ListeningStats.route) }) }
-                item { TvButton("Genres", { onNavigate(Screen.Genres.route) }) }
+                item { TvButton(tr("Actualiser"), viewModel::refresh) }
+                item { TvButton(tr("Statistiques d'écoute"), { onNavigate(Screen.ListeningStats.route) }) }
+                item { TvButton(tr("Genres"), { onNavigate(Screen.Genres.route) }) }
             }
         }
         state.stats?.let { stats -> item("stats") {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("${stats.scrobbles} écoutes", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                Text("${stats.trackCount} titres · ${stats.artistCount} artistes · ${stats.albumCount} albums", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(tvCount(stats.scrobbles.toInt(), "écoute"), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                Text(tr("{0} titres · {1} artistes · {2} albums", stats.trackCount, stats.artistCount, stats.albumCount), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 TvHistoryTimer(stats.timerBaseSeconds, viewModel)
             }
         } }
@@ -95,10 +95,10 @@ internal fun TvHistoryScreen(onNavigate: (String) -> Unit, viewModel: HomeViewMo
                 }
             }
         }
-        state.error?.let { error -> item("error") { TvEmptyPage(Icons.Rounded.CloudOff, error, action = "Réessayer", onAction = viewModel::refresh) } }
-        if (keyedRows.isEmpty() && (state.isLoading || state.isRefreshing)) item("loading") { TvLoading("Chargement de l'historique") }
+        state.error?.let { error -> item("error") { TvEmptyPage(Icons.Rounded.CloudOff, error, action = tr("Réessayer"), onAction = viewModel::refresh) } }
+        if (keyedRows.isEmpty() && (state.isLoading || state.isRefreshing)) item("loading") { TvLoading(tr("Chargement de l'historique")) }
         else {
-            if (keyedRows.isEmpty() && state.error == null) item("empty") { TvEmptyPage(Icons.Rounded.History, "Rien ici pour l'instant", detail = "Les titres que tu écoutes apparaissent ici.") }
+            if (keyedRows.isEmpty() && state.error == null) item("empty") { TvEmptyPage(Icons.Rounded.History, tr("Rien ici pour l'instant"), detail = tr("Les titres que tu écoutes apparaissent ici.")) }
             items(keyedRows, key = { it.key }, contentType = { item ->
                 when (item.row) {
                     is HomeRow.DateHeader -> "date"
@@ -110,27 +110,27 @@ internal fun TvHistoryScreen(onNavigate: (String) -> Unit, viewModel: HomeViewMo
                 when (val row = item.row) {
                     is HomeRow.DateHeader -> TvHeading(tvFr(row.label))
                     is HomeRow.Track -> TvTrackRow(
-                        (if (row.track.isNowPlaying) "En lecture · " else "") + row.track.name,
+                        (if (row.track.isNowPlaying) tr("En lecture · ") else "") + row.track.name,
                         listOfNotNull(row.track.artist, row.badge).joinToString(" · "),
                         row.track.artworkUrl,
                         {
                             if (item.queueIndex in queue.indices) {
-                                player.playQueue(queue, item.queueIndex, sourceLabel = "Historique")
+                                player.playQueue(queue, item.queueIndex, sourceLabel = tr("Historique"))
                                 onNavigate("tv_player")
                             }
                         },
                         track = remember(row) { row.track.historyPlayable() },
                     )
-                    is HomeRow.Album -> TvTrackRow(row.album.name, "${row.album.artist} · ${row.album.playCount} écoutes", row.album.artworkUrl, {
+                    is HomeRow.Album -> TvTrackRow(row.album.name, tr("{0} · {1} écoutes", row.album.artist, row.album.playCount), row.album.artworkUrl, {
                         onNavigate(Screen.AlbumDetail.createRoute(row.album.name, row.album.artist))
                     })
-                    is HomeRow.Artist -> TvTrackRow(row.artist.name, "${row.artist.playCount} écoutes", row.artist.artworkUrl, {
+                    is HomeRow.Artist -> TvTrackRow(row.artist.name, tvCount(row.artist.playCount.toInt(), "écoute"), row.artist.artworkUrl, {
                         onNavigate(Screen.ArtistDetail.createRoute(row.artist.name))
                     })
                 }
             }
             if (state.sortMode == HomeSortMode.RECENT && state.page < state.totalPages) item("more") {
-                TvButton("Charger l'historique plus ancien", viewModel::loadNextPage)
+                TvButton(tr("Charger l'historique plus ancien"), viewModel::loadNextPage)
             }
         }
     }
@@ -139,7 +139,7 @@ internal fun TvHistoryScreen(onNavigate: (String) -> Unit, viewModel: HomeViewMo
 @Composable
 private fun TvHistoryTimer(baseSeconds: Long, viewModel: HomeViewModel) {
     val elapsed by viewModel.listenElapsedSeconds.collectAsStateWithLifecycle()
-    Text("Temps d'écoute total estimé · ${formatTimer(baseSeconds + elapsed)}", style = MaterialTheme.typography.bodyLarge)
+    Text(tr("Temps d'écoute total estimé · {0}", formatTimer(baseSeconds + elapsed)), style = MaterialTheme.typography.bodyLarge)
 }
 
 private data class HistoryRowItem(
@@ -159,17 +159,17 @@ internal fun TvExcludedSongsScreen(viewModel: ExcludedSongsViewModel = hiltViewM
         verticalArrangement = Arrangement.spacedBy(6.dp),
         contentPadding = PaddingValues(start = 4.dp, end = 4.dp, bottom = 40.dp),
     ) {
-        item("title") { TvHeading("Titres exclus") }
-        if (exclusions.isEmpty()) item("empty") { TvEmptyPage(Icons.Rounded.Block, "Aucun titre exclu", detail = "Les titres que tu ne veux plus voir recommandés apparaissent ici.") }
+        item("title") { TvHeading(tr("Titres exclus")) }
+        if (exclusions.isEmpty()) item("empty") { TvEmptyPage(Icons.Rounded.Block, tr("Aucun titre exclu"), detail = tr("Les titres que tu ne veux plus voir recommandés apparaissent ici.")) }
         else item("summary") {
-            Text("Ces titres ne sont jamais recommandés. OK sur un titre l'autorise à nouveau.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(tr("Ces titres ne sont jamais recommandés. OK sur un titre l'autorise à nouveau."), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         // Rows are known by their place: after a song leaves the list, the focus is on the next one.
         itemsIndexed(exclusions, key = { index, _ -> index }, contentType = { _, _ -> "track" }) { _, exclusion ->
             val legacy = exclusion.trackKey.split('|', limit = 2)
-            val title = exclusion.trackName.ifBlank { legacy.firstOrNull().orEmpty().historyDisplayName("Titre inconnu") }
-            val artist = exclusion.artistName.ifBlank { legacy.getOrNull(1).orEmpty().historyDisplayName("Artiste inconnu") }
-            TvTrackRow(title, "$artist · Exclu le ${dateFormat.format(Date(exclusion.excludedAtMillis))}", null, {
+            val title = exclusion.trackName.ifBlank { legacy.firstOrNull().orEmpty().historyDisplayName(tr("Titre inconnu")) }
+            val artist = exclusion.artistName.ifBlank { legacy.getOrNull(1).orEmpty().historyDisplayName(tr("Artiste inconnu")) }
+            TvTrackRow(title, tr("{0} · Exclu le {1}", artist, dateFormat.format(Date(exclusion.excludedAtMillis))), null, {
                 viewModel.allowAgain(exclusion.trackKey)
             })
         }

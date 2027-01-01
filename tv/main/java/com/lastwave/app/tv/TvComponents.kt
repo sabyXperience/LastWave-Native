@@ -388,7 +388,7 @@ fun TvHeading(text: String) {
 fun TvMessage(text: String, onRetry: (() -> Unit)? = null) {
     Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text(text, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        if (onRetry != null) TvButton("Réessayer", onRetry)
+        if (onRetry != null) TvButton(tr("Réessayer"), onRetry)
     }
 }
 
@@ -517,7 +517,7 @@ fun TvTrackRow(
                 TvArtwork(artworkUrl, Modifier.size(cover), RoundedCornerShape(4.dp), sizePx = 128)
                 Column(Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        if (marked) Icon(Icons.Rounded.BarChart, contentDescription = "En lecture", Modifier.size(20.dp), tint = colors.primary)
+                        if (marked) Icon(Icons.Rounded.BarChart, contentDescription = tr("En lecture"), Modifier.size(20.dp), tint = colors.primary)
                         Text(
                             title, Modifier.tvMarquee(focused), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, maxLines = 1,
                             overflow = TextOverflow.Ellipsis, color = if (marked) colors.primary else colors.onSurface,
@@ -528,7 +528,7 @@ fun TvTrackRow(
                         maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                 }
-                if (focused && hold != null) Icon(Icons.Rounded.MoreVert, contentDescription = "Maintiens OK pour les options", tint = colors.onSurfaceVariant)
+                if (focused && hold != null) Icon(Icons.Rounded.MoreVert, contentDescription = tr("Maintiens OK pour les options"), tint = colors.onSurfaceVariant)
             }
         }
         trailing?.invoke()

@@ -334,7 +334,7 @@ private fun LaunchGate() {
             Spacer(Modifier.height(18.dp))
             Text("Wasaby", style = MaterialTheme.typography.headlineSmall)
             Spacer(Modifier.height(20.dp))
-            ExpressiveLoadingIndicator(message = "Préparation de ta musique")
+            ExpressiveLoadingIndicator(message = tr("Préparation de ta musique"))
         }
     }
 }

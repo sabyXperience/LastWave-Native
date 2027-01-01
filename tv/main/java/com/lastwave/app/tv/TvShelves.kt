@@ -139,15 +139,15 @@ internal fun TvPlacePlaylistDialog(playlist: SavedPlaylist, viewModel: TvLibrary
     var taken by remember { mutableStateOf(false) }
     val place = library.shelves.placeOf(playlist)
     val wide = Modifier.fillMaxWidth()
-    TvPlayerDialog("Mettre « ${playlist.title} » dans…", onDismiss) {
-        item { TvButton("Automatique, selon son nom", { viewModel.place(playlist, ""); onDismiss() }, wide, selected = place.isEmpty()) }
+    TvPlayerDialog(tr("Mettre « {0} » dans…", playlist.title), onDismiss) {
+        item { TvButton(tr("Automatique, selon son nom"), { viewModel.place(playlist, ""); onDismiss() }, wide, selected = place.isEmpty()) }
         items(library.shelves.all.filter { it.n !in withoutPlaylists }, key = { it.n }) { shelf ->
-            TvButton(shelf.n, { viewModel.place(playlist, shelf.n); onDismiss() }, wide, selected = place == shelf.n)
+            TvButton(tr(shelf.n), { viewModel.place(playlist, shelf.n); onDismiss() }, wide, selected = place == shelf.n)
         }
-        item { TvButton(TV_OTHERS, { viewModel.place(playlist, NO_SHELF); onDismiss() }, wide, selected = place == NO_SHELF) }
-        item { TvTextField(name, { name = it; taken = false }, "Nom d'une nouvelle rangée") }
+        item { TvButton(tr(TV_OTHERS), { viewModel.place(playlist, NO_SHELF); onDismiss() }, wide, selected = place == NO_SHELF) }
+        item { TvTextField(name, { name = it; taken = false }, tr("Nom d'une nouvelle rangée")) }
         if (name.isNotBlank()) item {
-            TvButton(if (taken) "Ce nom est déjà pris" else "Créer la rangée et l'y mettre", {
+            TvButton(if (taken) tr("Ce nom est déjà pris") else tr("Créer la rangée et l'y mettre"), {
                 val shelf = viewModel.create(name)
                 if (shelf == null) taken = true else { viewModel.place(playlist, shelf); onDismiss() }
             }, wide)
@@ -165,12 +165,12 @@ internal fun TvShelvesScreen(viewModel: TvLibraryViewModel = hiltViewModel()) {
 internal fun TvShelvesPage(shelves: List<SyncShelf>, onOrder: (List<SyncShelf>) -> Unit, onDelete: (String) -> Unit) {
     var editing by remember { mutableStateOf<String?>(null) }
     LazyColumn(Modifier.fillMaxSize().focusRestorer(), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(start = 4.dp, end = 4.dp, bottom = 40.dp)) {
-        item(key = "title") { TvHeading("Organiser les rangées") }
+        item(key = "title") { TvHeading(tr("Organiser les rangées")) }
         item(key = "hint") {
-            Text("OK affiche ou masque une rangée ; ses playlists restent dans « $TV_OTHERS ». Maintiens OK pour la déplacer.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(tr("OK affiche ou masque une rangée ; ses playlists restent dans « {0} ». Maintiens OK pour la déplacer.", tr(TV_OTHERS)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         items(shelves, key = { it.n }) { shelf ->
-            TvSettingRow(shelf.n, enabled(!shelf.hidden), { onOrder(shelves.map { if (it == shelf) it.copy(c = if (it.hidden) null else 1) else it }) }, onHold = { editing = shelf.n })
+            TvSettingRow(tr(shelf.n), enabled(!shelf.hidden), { onOrder(shelves.map { if (it == shelf) it.copy(c = if (it.hidden) null else 1) else it }) }, onHold = { editing = shelf.n })
         }
     }
     val index = shelves.indexOfFirst { it.n == editing }
@@ -178,10 +178,10 @@ internal fun TvShelvesPage(shelves: List<SyncShelf>, onOrder: (List<SyncShelf>) 
     val close = { editing = null }
     val wide = Modifier.fillMaxWidth()
     fun move(by: Int) { if (index + by in shelves.indices) onOrder(shelves.toMutableList().apply { add(index + by, removeAt(index)) }) }
-    TvPlayerDialog("${index + 1} · ${shelf.n}", close) {
-        item { TvButton("Monter", { move(-1) }, wide) }
-        item { TvButton("Descendre", { move(1) }, wide) }
-        if (shelf.n !in builtIn) item { TvButton("Supprimer la rangée, garder ses playlists", { onDelete(shelf.n); close() }, wide) }
-        item { TvButton("Terminé", close, wide) }
+    TvPlayerDialog("${index + 1} · ${tr(shelf.n)}", close) {
+        item { TvButton(tr("Monter"), { move(-1) }, wide) }
+        item { TvButton(tr("Descendre"), { move(1) }, wide) }
+        if (shelf.n !in builtIn) item { TvButton(tr("Supprimer la rangée, garder ses playlists"), { onDelete(shelf.n); close() }, wide) }
+        item { TvButton(tr("Terminé"), close, wide) }
     }
 }

@@ -35,32 +35,32 @@ internal fun TvPlayerTrackDetailsDialog(
     LaunchedEffect(track) {
         viewModel.load(track.title, track.artist, track.album, track.artworkUrl, track.videoId, track.durationMs)
     }
-    TvPlayerDialog("Détails audio et informations", onDismiss) {
+    TvPlayerDialog(tr("Détails audio et informations"), onDismiss) {
         val details = specs
         if (details == null || details.title != track.title || details.artist != track.artist) {
-            item { TvLoading("Recherche des détails du titre") }
+            item { TvLoading(tr("Recherche des détails du titre")) }
         } else {
             val rows = listOfNotNull(
-                "Titre" to details.title,
-                "Artiste" to details.artist,
-                details.album?.let { "Album" to it },
-                "Qualité" to details.qualityBadge,
-                "Codec audio" to details.audioCodec,
-                "Résolution" to details.bitDepthSampleRate,
-                details.bitrate?.let { "Débit" to it },
-                "Source" to details.provider,
-                "Durée" to details.durationText,
-                if (details.downloadedEntity != null) "Téléchargement" to "Enregistré sur cet appareil" else if (details.isDownloading) "Téléchargement" to "En cours" else null,
-                details.genre?.let { "Genre" to it },
-                details.composer?.let { "Compositeur" to it },
-                details.releaseDate?.let { "Date de sortie" to it },
-                details.label?.let { "Label" to it },
-                details.trackNumber?.let { "Numéro de piste" to "$it${details.trackCount?.let { total -> " sur $total" }.orEmpty()}" },
-                details.discNumber?.let { "Numéro de disque" to "$it${details.discCount?.let { total -> " sur $total" }.orEmpty()}" },
-                details.contentRating?.let { "Classification" to it },
-                if (details.isScrobbleStatsLoaded) "Tes écoutes" to details.userPlayCount.toString() else null,
-                details.lastPlayedText?.let { "Dernière écoute" to it },
-                details.wikiSummary?.let { "À propos de ce titre" to it },
+                tr("Titre") to details.title,
+                tr("Artiste") to details.artist,
+                details.album?.let { tr("Album") to it },
+                tr("Qualité") to details.qualityBadge,
+                tr("Codec audio") to details.audioCodec,
+                tr("Résolution") to details.bitDepthSampleRate,
+                details.bitrate?.let { tr("Débit") to it },
+                tr("Source") to details.provider,
+                tr("Durée") to details.durationText,
+                if (details.downloadedEntity != null) tr("Téléchargement") to tr("Enregistré sur cet appareil") else if (details.isDownloading) tr("Téléchargement") to tr("En cours") else null,
+                details.genre?.let { tr("Genre") to it },
+                details.composer?.let { tr("Compositeur") to it },
+                details.releaseDate?.let { tr("Date de sortie") to it },
+                details.label?.let { tr("Label") to it },
+                details.trackNumber?.let { tr("Numéro de piste") to (details.trackCount?.let { total -> tr("{0} sur {1}", it, total) } ?: "$it") },
+                details.discNumber?.let { tr("Numéro de disque") to (details.discCount?.let { total -> tr("{0} sur {1}", it, total) } ?: "$it") },
+                details.contentRating?.let { tr("Classification") to it },
+                if (details.isScrobbleStatsLoaded) tr("Tes écoutes") to details.userPlayCount.toString() else null,
+                details.lastPlayedText?.let { tr("Dernière écoute") to it },
+                details.wikiSummary?.let { tr("À propos de ce titre") to it },
             )
             items(rows, key = { it.first }) { (label, value) -> TvTrackDetailRow(label, value) }
         }

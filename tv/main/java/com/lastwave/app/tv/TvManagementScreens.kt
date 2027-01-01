@@ -95,10 +95,10 @@ internal fun TvDownloadsScreen(onNavigate: (String) -> Unit, viewModel: Download
                 consentTrack = event.track
                 runCatching { consent.launch(IntentSenderRequest.Builder(event.request).build()) }.onFailure {
                     consentTrack = null
-                    message = "La télé n'a pas pu demander l'autorisation de supprimer. Le fichier a été gardé."
+                    message = tr("La télé n'a pas pu demander l'autorisation de supprimer. Le fichier a été gardé.")
                 }
             }
-            DownloadsViewModel.DeleteEvent.Failed -> message = "Impossible de supprimer le fichier."
+            DownloadsViewModel.DeleteEvent.Failed -> message = tr("Impossible de supprimer le fichier.")
         } }
     }
     TvStorageEvents(storage) { working = null; message = it }
@@ -108,9 +108,9 @@ internal fun TvDownloadsScreen(onNavigate: (String) -> Unit, viewModel: Download
     BackHandler(options && !menu.inUse) { options = false }
     if (options) {
         TvDownloadOptions(viewModel, working, { message = it }) { deleteFiles ->
-            ask = if (deleteFiles) TvAsk("Supprimer tous les téléchargements ?", "Les fichiers de musique seront supprimés de cette télé.", "Tout supprimer") {
-                if (working == null) { working = "Suppression…"; storage.deleteDownloadedMusic() }
-            } else TvAsk("Oublier tous les téléchargements ?", "Les fichiers de musique restent sur cette télé, mais quittent cette liste.", "Tout oublier") { viewModel.clearHistoryOnly() }
+            ask = if (deleteFiles) TvAsk(tr("Supprimer tous les téléchargements ?"), tr("Les fichiers de musique seront supprimés de cette télé."), tr("Tout supprimer")) {
+                if (working == null) { working = tr("Suppression…"); storage.deleteDownloadedMusic() }
+            } else TvAsk(tr("Oublier tous les téléchargements ?"), tr("Les fichiers de musique restent sur cette télé, mais quittent cette liste."), tr("Tout oublier")) { viewModel.clearHistoryOnly() }
         }
         return
     }
@@ -154,46 +154,46 @@ internal fun TvDownloadsScreen(onNavigate: (String) -> Unit, viewModel: Download
     }
     val places = rememberSaveableStateHolder()
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        TvHeading(artist?.name ?: album?.title ?: "Téléchargements")
+        TvHeading(artist?.name ?: album?.title ?: tr("Téléchargements"))
         Text(
             if (opened != null) tvCount(songs.size, "titre") else "${tvCount(tracks.size, "titre")} · ${Formatter.formatFileSize(context, bytes ?: 0L)}",
             style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        if (opened == null) TvPillRow(tvChoices(listOf("Titres", "Artistes", "Albums"), tab, { it }) { tab = it })
+        if (opened == null) TvPillRow(tvChoices(listOf("Titres", "Artistes", "Albums"), tab, { tr(it) }) { tab = it })
         places.SaveableStateProvider(opened ?: tab) {
             LazyColumn(Modifier.weight(1f).focusRestorer(), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = TvPageRows) {
                 if (opened == null && transfers.isNotEmpty()) {
-                    item("active_title") { TvHeading("Téléchargements en cours") }
+                    item("active_title") { TvHeading(tr("Téléchargements en cours")) }
                     items(transfers, key = { "active:$it" }) { key ->
                         active.value[key]?.let { transfer ->
-                            val progress = if (transfer.error != null) "Échec" else if (transfer.isWaitingForConnection) "En attente du réseau" else "${transfer.progressPercent}%"
-                            TvSettingRow(transfer.title, "$progress · Annuler", { viewModel.cancelDownload(key) })
+                            val progress = if (transfer.error != null) tr("Échec") else if (transfer.isWaitingForConnection) tr("En attente du réseau") else "${transfer.progressPercent}%"
+                            TvSettingRow(transfer.title, tr("{0} · Annuler", progress), { viewModel.cancelDownload(key) })
                         }
                     }
-                    if (transfers.size > 1) item("cancel_all") { TvButton("Tout annuler", viewModel::cancelAllDownloads) }
+                    if (transfers.size > 1) item("cancel_all") { TvButton(tr("Tout annuler"), viewModel::cancelAllDownloads) }
                 }
                 item("actions") {
                     val play = if (!inSongs || songs.isEmpty()) emptyList<TvOption>() else listOf(
-                        tvAction("Tout lire") { viewModel.playTracks(songs); onNavigate("tv_player") },
-                        tvAction("Aléatoire") { viewModel.playTracks(songs, startShuffled = true); onNavigate("tv_player") },
+                        tvAction(tr("Tout lire")) { viewModel.playTracks(songs); onNavigate("tv_player") },
+                        tvAction(tr("Aléatoire")) { viewModel.playTracks(songs, startShuffled = true); onNavigate("tv_player") },
                     )
                     val filters = if (!inSongs) emptyList<TvOption>() else listOf(
-                        TvOption("Sans perte uniquement", losslessOnly) { losslessOnly = !losslessOnly },
-                        TvOption("Avec paroles", lyricsOnly) { lyricsOnly = !lyricsOnly },
+                        TvOption(tr("Sans perte uniquement"), losslessOnly) { losslessOnly = !losslessOnly },
+                        TvOption(tr("Avec paroles"), lyricsOnly) { lyricsOnly = !lyricsOnly },
                     )
                     val pages = if (opened != null) emptyList<TvOption>() else listOf(
-                        tvAction("Réglages de téléchargement") { options = true },
-                        tvAction("Stockage") { onNavigate(Screen.Storage.route) },
+                        tvAction(tr("Réglages de téléchargement")) { options = true },
+                        tvAction(tr("Stockage")) { onNavigate(Screen.Storage.route) },
                     )
-                    TvPillRow(play + tvAction("Trier") { sorting = true } + filters + pages)
+                    TvPillRow(play + tvAction(tr("Trier")) { sorting = true } + filters + pages)
                 }
-                item("search") { TvTextField(query, { query = it }, "Rechercher dans les téléchargements", icon = Icons.Rounded.Search) }
+                item("search") { TvTextField(query, { query = it }, tr("Rechercher dans les téléchargements"), icon = Icons.Rounded.Search) }
                 val empty = if (inSongs) songs.isEmpty() else if (tab == "Artistes") orderedArtists.isEmpty() else orderedAlbums.isEmpty()
                 if (empty) item("empty") {
                     when {
-                        tracks.isEmpty() && !settled -> TvLoading("Chargement des téléchargements")
-                        tracks.isEmpty() -> TvMessage("Pas encore de téléchargement. Maintiens OK sur un titre pour le télécharger. S'il manque des fichiers, autorise « Musique sur cette télé » dans Paramètres › Appli › Autorisations.")
-                        else -> TvMessage("Rien ne correspond ici.")
+                        tracks.isEmpty() && !settled -> TvLoading(tr("Chargement des téléchargements"))
+                        tracks.isEmpty() -> TvMessage(tr("Pas encore de téléchargement. Maintiens OK sur un titre pour le télécharger. S'il manque des fichiers, autorise « Musique sur cette télé » dans Paramètres › Appli › Autorisations."))
+                        else -> TvMessage(tr("Rien ne correspond ici."))
                     }
                 }
                 when {
@@ -215,23 +215,23 @@ internal fun TvDownloadsScreen(onNavigate: (String) -> Unit, viewModel: Download
             }
         }
     }
-    if (sorting) TvOptionsDialog("Trier par", when {
+    if (sorting) TvOptionsDialog(tr("Trier par"), when {
         inSongs -> tvChoices(SongSortOption.entries, songSort, { tvFr(it.label) }) { viewModel.setSongSort(it) }
         tab == "Artistes" -> tvChoices(ArtistSortOption.entries, artistSort, { tvFr(it.label) }) { viewModel.setArtistSort(it) }
         else -> tvChoices(AlbumSortOption.entries, albumSort, { tvFr(it.label) }) { viewModel.setAlbumSort(it) }
     }) { sorting = false }
     selected?.let { track -> TvPlayerDialog(track.title, { selected = null }) {
         val wide = Modifier.fillMaxWidth()
-        item { TvButton("Lire ensuite", { selected = null; viewModel.playNext(track) }, wide) }
-        item { TvButton("Ajouter à la file d'attente", { selected = null; viewModel.addToQueue(track) }, wide) }
-        item { TvButton("Ajouter à une playlist", { selected = null; addToPlaylist(track.toPlayableTrack()) }, wide) }
-        item { TvButton("Supprimer le fichier", {
+        item { TvButton(tr("Lire ensuite"), { selected = null; viewModel.playNext(track) }, wide) }
+        item { TvButton(tr("Ajouter à la file d'attente"), { selected = null; viewModel.addToQueue(track) }, wide) }
+        item { TvButton(tr("Ajouter à une playlist"), { selected = null; addToPlaylist(track.toPlayableTrack()) }, wide) }
+        item { TvButton(tr("Supprimer le fichier"), {
             selected = null
-            ask = TvAsk("Supprimer « ${track.title} » ?", "Le fichier de musique sera supprimé de cette télé.", "Supprimer") { deletion.start(songKeys, track.id); viewModel.deleteTrack(track) }
+            ask = TvAsk(tr("Supprimer « {0} » ?", track.title), tr("Le fichier de musique sera supprimé de cette télé."), tr("Supprimer")) { deletion.start(songKeys, track.id); viewModel.deleteTrack(track) }
         }, wide) }
-        item { TvButton("Oublier, mais garder le fichier", {
+        item { TvButton(tr("Oublier, mais garder le fichier"), {
             selected = null
-            ask = TvAsk("Oublier « ${track.title} » ?", "Le fichier reste sur cette télé, mais quitte cette liste.", "Oublier") { deletion.start(songKeys, track.id); viewModel.deleteHistoryRecordOnly(track) }
+            ask = TvAsk(tr("Oublier « {0} » ?", track.title), tr("Le fichier reste sur cette télé, mais quitte cette liste."), tr("Oublier")) { deletion.start(songKeys, track.id); viewModel.deleteHistoryRecordOnly(track) }
         }, wide) }
     } }
 }
@@ -249,31 +249,31 @@ private fun TvDownloadOptions(viewModel: DownloadsViewModel, working: String?, o
     val location = rememberLauncherForActivityResult(PersistableOpenDocumentTree()) { uri ->
         if (uri != null) {
             if (SafTreeFiles.takePersistedAccess(context, uri)) viewModel.setDownloadTreeUri(uri.toString())
-            else onMessage("La télé n'a pas autorisé ce dossier. Choisis-en un autre.")
+            else onMessage(tr("La télé n'a pas autorisé ce dossier. Choisis-en un autre."))
         }
     }
     // Asks the system, so not on every redraw.
     val place = remember(tree, folder) { viewModel.describeCustomLocation() ?: "Music/$folder" }
     val titles = DownloadFolderStructure.entries.associateWith { stringResource(it.titleRes) }
     LazyColumn(Modifier.fillMaxSize().focusRestorer(), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = TvPageRows) {
-        item("title") { TvHeading("Réglages de téléchargement") }
+        item("title") { TvHeading(tr("Réglages de téléchargement")) }
         if (working != null) item("working") { TvWorkLine(working) }
-        item("lyrics") { TvPreferenceRow(tvToggle("Télécharger aussi les paroles", lyrics) { viewModel.setDownloadLyrics(it) }) }
-        item("folders") { TvHeading("Dossiers") }
+        item("lyrics") { TvPreferenceRow(tvToggle(tr("Télécharger aussi les paroles"), lyrics) { viewModel.setDownloadLyrics(it) }) }
+        item("folders") { TvHeading(tr("Dossiers")) }
         item("location") {
-            TvPreferenceRow(tvLink("Enregistrer la musique dans", place) {
-                runCatching { location.launch(null) }.onFailure { onMessage(TV_NO_FILE_APP) }
+            TvPreferenceRow(tvLink(tr("Enregistrer la musique dans"), place) {
+                runCatching { location.launch(null) }.onFailure { onMessage(tr(TV_NO_FILE_APP)) }
             })
         }
-        if (tree.isNotBlank()) item("reset_location") { TvPreferenceRow(tvLink("Revenir au dossier Musique") { viewModel.clearDownloadTreeUri() }) }
-        item("folder") { TvTextField(name, { name = it }, "Nom du dossier", onDone = { if (name.isNotBlank()) viewModel.setDownloadFolder(name) }) }
-        if (name != folder && name.isNotBlank()) item("save_folder") { TvButton("Enregistrer le nom du dossier", { viewModel.setDownloadFolder(name) }) }
-        item("structure") { TvPreferenceRow(tvChoice("Ranger les fichiers dans", structure, DownloadFolderStructure.entries, { titles.getValue(it) }) { viewModel.setDownloadStructure(it) }) }
-        item("album_artist") { TvPreferenceRow(tvToggle("Nommer les dossiers d'après l'artiste de l'album", albumArtist) { viewModel.setUseAlbumArtistForFolders(it) }) }
-        item("primary_artist") { TvPreferenceRow(tvToggle("Garder seulement le premier artiste", primaryArtist) { viewModel.setPrimaryArtistOnly(it) }) }
-        item("clear") { TvHeading("Effacer") }
-        item("clear_history") { TvPreferenceRow(tvLink("Oublier tous les téléchargements", hint = "Garde les fichiers de musique.") { onClear(false) }) }
-        item("clear_files") { TvPreferenceRow(tvLink("Supprimer tous les téléchargements", hint = "Supprime les fichiers de musique.") { onClear(true) }) }
+        if (tree.isNotBlank()) item("reset_location") { TvPreferenceRow(tvLink(tr("Revenir au dossier Musique")) { viewModel.clearDownloadTreeUri() }) }
+        item("folder") { TvTextField(name, { name = it }, tr("Nom du dossier"), onDone = { if (name.isNotBlank()) viewModel.setDownloadFolder(name) }) }
+        if (name != folder && name.isNotBlank()) item("save_folder") { TvButton(tr("Enregistrer le nom du dossier"), { viewModel.setDownloadFolder(name) }) }
+        item("structure") { TvPreferenceRow(tvChoice(tr("Ranger les fichiers dans"), structure, DownloadFolderStructure.entries, { titles.getValue(it) }) { viewModel.setDownloadStructure(it) }) }
+        item("album_artist") { TvPreferenceRow(tvToggle(tr("Nommer les dossiers d'après l'artiste de l'album"), albumArtist) { viewModel.setUseAlbumArtistForFolders(it) }) }
+        item("primary_artist") { TvPreferenceRow(tvToggle(tr("Garder seulement le premier artiste"), primaryArtist) { viewModel.setPrimaryArtistOnly(it) }) }
+        item("clear") { TvHeading(tr("Effacer")) }
+        item("clear_history") { TvPreferenceRow(tvLink(tr("Oublier tous les téléchargements"), hint = tr("Garde les fichiers de musique.")) { onClear(false) }) }
+        item("clear_files") { TvPreferenceRow(tvLink(tr("Supprimer tous les téléchargements"), hint = tr("Supprime les fichiers de musique.")) { onClear(true) }) }
     }
 }
 
@@ -289,24 +289,24 @@ internal fun TvStorageScreen(onNavigate: (String) -> Unit, viewModel: StorageVie
     TvStorageEvents(viewModel) { working = null; message = it }
     LaunchedEffect(viewModel) { viewModel.refreshCacheUsage() }
     LazyColumn(Modifier.fillMaxSize().focusRestorer(), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = TvPageRows) {
-        item("title") { TvHeading("Stockage") }
+        item("title") { TvHeading(tr("Stockage")) }
         item("working") { working?.let { TvWorkLine(it) } }
-        item("cache") { TvHeading("Fichiers temporaires") }
+        item("cache") { TvHeading(tr("Fichiers temporaires")) }
         item("limit") {
-            TvPreferenceRow(tvChoice("Espace maximum", state.cacheLimitMb, listOf(128, 192, 256, 320, 512, 768, 1024, 1536, 2048, 3072, 4000), { "$it MB" }, "Les pochettes et les titres écoutés sont gardés ici pour s'ouvrir plus vite.") { viewModel.setCacheLimit(it) })
+            TvPreferenceRow(tvChoice(tr("Espace maximum"), state.cacheLimitMb, listOf(128, 192, 256, 320, 512, 768, 1024, 1536, 2048, 3072, 4000), { "$it MB" }, tr("Les pochettes et les titres écoutés sont gardés ici pour s'ouvrir plus vite.")) { viewModel.setCacheLimit(it) })
         }
         item("clear") {
             val cleared = if (state.lastCacheClearAtEpochMs <= 0L) "" else
-                " · Dernier nettoyage le ${java.text.DateFormat.getDateInstance().format(java.util.Date(state.lastCacheClearAtEpochMs))}, ${size(state.lastCacheClearFreedBytes)} libérés"
-            TvPreferenceRow(tvLink("Effacer les fichiers temporaires", size(state.cacheBytes), "Pochettes ${size(state.artworkCacheBytes)} · Titres ${size(state.streamedAudioCacheBytes)}$cleared") {
-                ask = TvAsk("Effacer les fichiers temporaires ?", "Ta musique téléchargée est gardée.", "Effacer") { start("Nettoyage…", viewModel::clearCache) }
+                tr(" · Dernier nettoyage le {0}, {1} libérés", java.text.DateFormat.getDateInstance().format(java.util.Date(state.lastCacheClearAtEpochMs)), size(state.lastCacheClearFreedBytes))
+            TvPreferenceRow(tvLink(tr("Effacer les fichiers temporaires"), size(state.cacheBytes), tr("Pochettes {0} · Titres {1}{2}", size(state.artworkCacheBytes), size(state.streamedAudioCacheBytes), cleared)) {
+                ask = TvAsk(tr("Effacer les fichiers temporaires ?"), tr("Ta musique téléchargée est gardée."), tr("Effacer")) { start(tr("Nettoyage…"), viewModel::clearCache) }
             })
         }
-        item("downloads_title") { TvHeading("Téléchargements") }
-        item("downloads") { TvPreferenceRow(tvLink("Musique téléchargée", "${tvCount(state.downloadCount, "titre")} · ${size(state.downloadBytes)}") { onNavigate(Screen.Downloads.route) }) }
+        item("downloads_title") { TvHeading(tr("Téléchargements")) }
+        item("downloads") { TvPreferenceRow(tvLink(tr("Musique téléchargée"), "${tvCount(state.downloadCount, "titre")} · ${size(state.downloadBytes)}") { onNavigate(Screen.Downloads.route) }) }
         if (state.downloadCount > 0) item("delete") {
-            TvPreferenceRow(tvLink("Supprimer la musique téléchargée") {
-                ask = TvAsk("Supprimer toute la musique téléchargée ?", "Cela supprime ${tvCount(state.downloadCount, "titre")} de cette télé.", "Tout supprimer") { start("Suppression…", viewModel::deleteDownloadedMusic) }
+            TvPreferenceRow(tvLink(tr("Supprimer la musique téléchargée")) {
+                ask = TvAsk(tr("Supprimer toute la musique téléchargée ?"), tr("Cela supprime {0} de cette télé.", tvCount(state.downloadCount, "titre")), tr("Tout supprimer")) { start(tr("Suppression…"), viewModel::deleteDownloadedMusic) }
             })
         }
     }
@@ -333,18 +333,18 @@ internal fun TvModulesScreen(@Suppress("UNUSED_PARAMETER") onNavigate: (String) 
     val keys = addons.map { "addon:${it.id}" } + modules.map { "module:${it.manifest.id}" }
     val deletion = rememberTvDeletion(keys)
     LazyColumn(Modifier.fillMaxSize().focusRestorer(), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = TvPageRows) {
-        item("title") { TvHeading("Extensions") }
-        item("about") { Text("Les extensions donnent à Wasaby plus d'endroits où trouver des titres.", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        item("busy") { if (busy) TvWorkLine("En cours…") }
-        item("phone") { TvPreferenceRow(tvLink("Ajouter depuis ton téléphone", hint = "Scanne un QR code et colle toutes tes extensions d'un coup.") { if (!busy) phone = true }) }
-        item("add") { TvPreferenceRow(tvLink("Ajouter une extension par son adresse") { if (!busy) { url = ""; editing = "" } }) }
+        item("title") { TvHeading(tr("Extensions")) }
+        item("about") { Text(tr("Les extensions donnent à Wasaby plus d'endroits où trouver des titres."), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        item("busy") { if (busy) TvWorkLine(tr("En cours…")) }
+        item("phone") { TvPreferenceRow(tvLink(tr("Ajouter depuis ton téléphone"), hint = tr("Scanne un QR code et colle toutes tes extensions d'un coup.")) { if (!busy) phone = true }) }
+        item("add") { TvPreferenceRow(tvLink(tr("Ajouter une extension par son adresse")) { if (!busy) { url = ""; editing = "" } }) }
         item("install") {
-            TvPreferenceRow(tvLink("Installer une extension depuis un fichier") {
-                if (!busy) runCatching { picker.launch(arrayOf("*/*")) }.onFailure { message = TV_NO_FILE_APP }
+            TvPreferenceRow(tvLink(tr("Installer une extension depuis un fichier")) {
+                if (!busy) runCatching { picker.launch(arrayOf("*/*")) }.onFailure { message = tr(TV_NO_FILE_APP) }
             })
         }
-        if (addons.isEmpty() && modules.isEmpty()) item("none") { TvMessage("Pas encore d'extension.") }
-        else item("installed") { TvHeading("Tes extensions") }
+        if (addons.isEmpty() && modules.isEmpty()) item("none") { TvMessage(tr("Pas encore d'extension.")) }
+        else item("installed") { TvHeading(tr("Tes extensions")) }
         items(addons, key = { "addon:${it.id}" }) { addon ->
             TvPreferenceRow(tvLink(addon.name.ifBlank { addon.url }, tvAddonStatus(addon.enabled, health[addon.id])) { managing = "addon:${addon.id}" }, deletion.mark("addon:${addon.id}"))
         }
@@ -365,12 +365,12 @@ internal fun TvModulesScreen(@Suppress("UNUSED_PARAMETER") onNavigate: (String) 
             else -> null
         }
         TvPlayerDialog(name, close) {
-            item { TvButton(if (addon.enabled) "Désactiver" else "Activer", { viewModel.toggleAddon(addon.id, !addon.enabled); close() }, wide) }
-            item { TvButton("Tester la connexion", { if (!busy) viewModel.testAddon(addon.id); close() }, wide) }
-            item { TvButton("Changer l'adresse", { url = addon.url; editing = addon.id; close() }, wide) }
-            item { TvButton("Retirer", {
+            item { TvButton(if (addon.enabled) tr("Désactiver") else tr("Activer"), { viewModel.toggleAddon(addon.id, !addon.enabled); close() }, wide) }
+            item { TvButton(tr("Tester la connexion"), { if (!busy) viewModel.testAddon(addon.id); close() }, wide) }
+            item { TvButton(tr("Changer l'adresse"), { url = addon.url; editing = addon.id; close() }, wide) }
+            item { TvButton(tr("Retirer"), {
                 close()
-                ask = TvAsk("Retirer $name ?", null, "Retirer") { deletion.start(keys, "addon:${addon.id}"); viewModel.removeAddon(addon.id) }
+                ask = TvAsk(tr("Retirer {0} ?", name), null, tr("Retirer")) { deletion.start(keys, "addon:${addon.id}"); viewModel.removeAddon(addon.id) }
             }, wide) }
             item { Text(listOfNotNull(addon.url, problem).joinToString("\n\n"), Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium) }
         }
@@ -379,12 +379,12 @@ internal fun TvModulesScreen(@Suppress("UNUSED_PARAMETER") onNavigate: (String) 
         val manifest = module.manifest
         val name = manifest.name.ifBlank { manifest.id }
         TvPlayerDialog(name, close) {
-            item { TvButton(if (module.enabled) "Désactiver" else "Activer", { viewModel.setEnabled(manifest.id, !module.enabled); close() }, wide) }
-            item { TvButton("Retirer", {
+            item { TvButton(if (module.enabled) tr("Désactiver") else tr("Activer"), { viewModel.setEnabled(manifest.id, !module.enabled); close() }, wide) }
+            item { TvButton(tr("Retirer"), {
                 close()
-                ask = TvAsk("Retirer $name ?", null, "Retirer") { deletion.start(keys, "module:${manifest.id}"); viewModel.remove(manifest.id) }
+                ask = TvAsk(tr("Retirer {0} ?", name), null, tr("Retirer")) { deletion.start(keys, "module:${manifest.id}"); viewModel.remove(manifest.id) }
             }, wide) }
-            item { Text("Version ${manifest.version} · ${manifest.author}\n\n${manifest.description}", Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium) }
+            item { Text(tr("Version {0} · {1}\n\n{2}", manifest.version, manifest.author, manifest.description), Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium) }
         }
     }
     if (phone) TvPhoneAddonsDialog({ phone = false }) { phone = false; viewModel.saveAddons(it) }
@@ -395,9 +395,9 @@ internal fun TvModulesScreen(@Suppress("UNUSED_PARAMETER") onNavigate: (String) 
                 editing = null
             }
         }
-        TvPlayerDialog(if (id.isBlank()) "Nouvelle extension" else "Adresse de l'extension", { editing = null }) {
-            item { TvTextField(url, { url = it }, "Adresse de l'extension", onDone = save) }
-            item { TvButton("Enregistrer", save, wide) }
+        TvPlayerDialog(if (id.isBlank()) tr("Nouvelle extension") else tr("Adresse de l'extension"), { editing = null }) {
+            item { TvTextField(url, { url = it }, tr("Adresse de l'extension"), onDone = save) }
+            item { TvButton(tr("Enregistrer"), save, wide) }
         }
     }
     ask?.let { TvAskDialog(it) { ask = null } }
@@ -406,11 +406,11 @@ internal fun TvModulesScreen(@Suppress("UNUSED_PARAMETER") onNavigate: (String) 
 
 // Never "On" or "Off": a row shows those as a switch, and these open a panel.
 private fun tvAddonStatus(enabled: Boolean, health: AddonHealth?): String = when {
-    !enabled -> "Désactivée"
-    health is AddonHealth.Ok -> "Connecté"
-    health is AddonHealth.Rejected -> "Refusé"
-    health is AddonHealth.Unreachable -> "Pas de réponse"
-    else -> "Utilisée"
+    !enabled -> tr("Désactivée")
+    health is AddonHealth.Ok -> tr("Connecté")
+    health is AddonHealth.Rejected -> tr("Refusé")
+    health is AddonHealth.Unreachable -> tr("Pas de réponse")
+    else -> tr("Utilisée")
 }
 
 @Composable
@@ -431,7 +431,7 @@ internal fun TvJamScreen(onNavigate: (String) -> Unit, initialCode: String? = nu
     var managing by remember { mutableStateOf<String?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
     val join: (String) -> Unit = { code ->
-        if (code.isBlank()) message = "Saisis d'abord un code de salon ou un lien d'invitation."
+        if (code.isBlank()) message = tr("Saisis d'abord un code de salon ou un lien d'invitation.")
         else {
             viewModel.setPendingCode(code)
             viewModel.joinJamSession(code)
@@ -457,78 +457,78 @@ internal fun TvJamScreen(onNavigate: (String) -> Unit, initialCode: String? = nu
     }
     val canControl = state.isHost || state.roomMode == JamProtocolConstants.MODE_COLLABORATIVE
     val modes = listOf(JamProtocolConstants.MODE_COLLABORATIVE, JamProtocolConstants.MODE_HOST_ONLY)
-    val modeLabel: (String) -> String = { if (it == JamProtocolConstants.MODE_COLLABORATIVE) "Tout le monde" else "Seulement l'hôte" }
+    val modeLabel: (String) -> String = { if (it == JamProtocolConstants.MODE_COLLABORATIVE) tr("Tout le monde") else tr("Seulement l'hôte") }
     // Newest first, so a new message is in view without scrolling.
     val messages = remember(chats) { chats.asReversed() }
     LazyColumn(Modifier.fillMaxSize().focusRestorer(), verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = TvPageRows) {
-        item("title") { TvHeading(if (state.isConnected) state.roomName.ifBlank { "Salon ${state.roomCode}" } else "Écouter ensemble") }
+        item("title") { TvHeading(if (state.isConnected) state.roomName.ifBlank { tr("Salon {0}", state.roomCode) } else tr("Écouter ensemble")) }
         state.errorMessage?.let { error -> item("error") { Text(error, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.error) } }
         if (state.isConnecting) {
-            item("connecting") { TvWorkLine("Connexion au salon…") }
-            item("cancel") { TvButton("Annuler", viewModel::leaveSession) }
+            item("connecting") { TvWorkLine(tr("Connexion au salon…")) }
+            item("cancel") { TvButton(tr("Annuler"), viewModel::leaveSession) }
         } else if (!state.isConnected) {
-            item("about") { Text("Écoute les mêmes titres en même temps que d'autres personnes.", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            item("about") { Text(tr("Écoute les mêmes titres en même temps que d'autres personnes."), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             item("stations") {
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     JamStations.forEach { station ->
                         TvAction(station.title, { join(station.code) }, Modifier.weight(1f).heightIn(min = 104.dp), color = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.onPrimaryContainer) {
                             Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text(station.title, style = MaterialTheme.typography.titleLarge)
-                                Text(counts[station.code]?.let { "$it en écoute" } ?: "Toujours ouvert", style = MaterialTheme.typography.bodyMedium)
+                                Text(counts[station.code]?.let { tr("{0} en écoute", it) } ?: tr("Toujours ouvert"), style = MaterialTheme.typography.bodyMedium)
                             }
                         }
                     }
                 }
             }
-            item("name") { TvTextField(state.pendingDisplayName, viewModel::setPendingDisplayName, "Ton nom dans le salon") }
-            item("join_title") { TvHeading("Rejoindre un salon") }
-            item("code") { TvTextField(roomInput, { roomInput = it }, "Code du salon ou lien d'invitation", onDone = { join(parseJamCode(roomInput)) }) }
-            item("join") { TvButton("Rejoindre", { join(parseJamCode(roomInput)) }) }
-            item("create_title") { TvHeading("Créer ton propre salon") }
-            item("modes") { TvPreferenceRow(tvChoice("Qui contrôle la musique", state.roomMode, modes, modeLabel) { viewModel.setPendingRoomMode(it) }) }
-            item("create") { TvButton("Créer un salon", { viewModel.startJamSession() }) }
+            item("name") { TvTextField(state.pendingDisplayName, viewModel::setPendingDisplayName, tr("Ton nom dans le salon")) }
+            item("join_title") { TvHeading(tr("Rejoindre un salon")) }
+            item("code") { TvTextField(roomInput, { roomInput = it }, tr("Code du salon ou lien d'invitation"), onDone = { join(parseJamCode(roomInput)) }) }
+            item("join") { TvButton(tr("Rejoindre"), { join(parseJamCode(roomInput)) }) }
+            item("create_title") { TvHeading(tr("Créer ton propre salon")) }
+            item("modes") { TvPreferenceRow(tvChoice(tr("Qui contrôle la musique"), state.roomMode, modes, modeLabel) { viewModel.setPendingRoomMode(it) }) }
+            item("create") { TvButton(tr("Créer un salon"), { viewModel.startJamSession() }) }
         } else {
             item("room") {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                    if (!state.isRadio) Text("Code du salon : ${state.roomCode}", style = MaterialTheme.typography.titleLarge)
-                    TvButton("Quitter le salon", viewModel::leaveSession)
+                    if (!state.isRadio) Text(tr("Code du salon : {0}", state.roomCode), style = MaterialTheme.typography.titleLarge)
+                    TvButton(tr("Quitter le salon"), viewModel::leaveSession)
                 }
             }
-            item("sections") { TvPillRow(tvChoices(listOf("Lecteur", "Discussion", "Participants", "File d'attente"), section, { it }) { section = it }) }
+            item("sections") { TvPillRow(tvChoices(listOf("Lecteur", "Discussion", "Participants", "File d'attente"), section, { tr(it) }) { section = it }) }
             when (section) {
                 "Lecteur" -> {
                     val playing = state.currentTrackTitle.isNotBlank()
                     item("track") {
-                        TvTrackRow(state.currentTrackTitle.ifBlank { "Rien en lecture" }, state.currentTrackArtist.ifBlank { "Appuie sur OK pour trouver de la musique" }, state.currentArtworkUrl, {
+                        TvTrackRow(state.currentTrackTitle.ifBlank { tr("Rien en lecture") }, state.currentTrackArtist.ifBlank { tr("Appuie sur OK pour trouver de la musique") }, state.currentArtworkUrl, {
                             onNavigate(if (playing) "tv_player" else Screen.Search.createRoute())
                         })
                     }
                     if (canControl) item("controls") {
                         TvPillRow(listOf(
-                            tvAction("Précédent") { viewModel.skipPrevious() },
-                            tvAction(if (state.isPlaying) "Pause" else "Lire") { viewModel.togglePlayback() },
-                            tvAction("Suivant") { viewModel.skipNext() },
-                            tvAction("Reculer de 10 s") { viewModel.seekTo((viewModel.progress.value.positionMs - 10_000L).coerceAtLeast(0L)) },
-                            tvAction("Avancer de 10 s") {
+                            tvAction(tr("Précédent")) { viewModel.skipPrevious() },
+                            tvAction(if (state.isPlaying) tr("Pause") else tr("Lire")) { viewModel.togglePlayback() },
+                            tvAction(tr("Suivant")) { viewModel.skipNext() },
+                            tvAction(tr("Reculer de 10 s")) { viewModel.seekTo((viewModel.progress.value.positionMs - 10_000L).coerceAtLeast(0L)) },
+                            tvAction(tr("Avancer de 10 s")) {
                                 val progress = viewModel.progress.value
                                 val target = progress.positionMs + 10_000L
                                 viewModel.seekTo(if (progress.durationMs > 0) target.coerceAtMost(progress.durationMs) else target)
                             },
                         ))
-                    } else item("host_only") { Text("L'hôte contrôle la musique.", style = MaterialTheme.typography.bodyLarge) }
+                    } else item("host_only") { Text(tr("L'hôte contrôle la musique."), style = MaterialTheme.typography.bodyLarge) }
                     if (cooldown > 0L) item("cooldown") {
-                        Text("Quelqu'un vient de changer de titre. Pause et Suivant remarchent à ${java.text.DateFormat.getTimeInstance().format(java.util.Date(cooldown))}.", style = MaterialTheme.typography.bodyLarge)
+                        Text(tr("Quelqu'un vient de changer de titre. Pause et Suivant remarchent à {0}.", java.text.DateFormat.getTimeInstance().format(java.util.Date(cooldown))), style = MaterialTheme.typography.bodyLarge)
                     }
                     if (state.isHost && !state.isRadio) item("modes") {
-                        TvPreferenceRow(tvChoice("Qui contrôle la musique", state.roomMode, modes, modeLabel) { viewModel.changeActiveRoomMode(it) })
+                        TvPreferenceRow(tvChoice(tr("Qui contrôle la musique"), state.roomMode, modes, modeLabel) { viewModel.changeActiveRoomMode(it) })
                     }
-                    item("find") { TvButton("Trouver de la musique", { onNavigate(Screen.Search.createRoute()) }) }
+                    item("find") { TvButton(tr("Trouver de la musique"), { onNavigate(Screen.Search.createRoute()) }) }
                 }
                 "Discussion" -> {
-                    reply?.let { target -> item("reply") { TvPreferenceRow(tvLink("Réponse à ${target.userName}", "Annuler", target.text) { reply = null }) } }
-                    item("input") { TvTextField(chatInput, { chatInput = it }, "Message", onDone = send) }
-                    item("send") { TvButton("Envoyer", send) }
-                    if (messages.isEmpty()) item("empty_chat") { TvMessage("Pas encore de message.") }
+                    reply?.let { target -> item("reply") { TvPreferenceRow(tvLink(tr("Réponse à {0}", target.userName), tr("Annuler"), target.text) { reply = null }) } }
+                    item("input") { TvTextField(chatInput, { chatInput = it }, tr("Message"), onDone = send) }
+                    item("send") { TvButton(tr("Envoyer"), send) }
+                    if (messages.isEmpty()) item("empty_chat") { TvMessage(tr("Pas encore de message.")) }
                     itemsIndexed(messages, key = { index, _ -> "chat:$index" }) { index, chat ->
                         TvAction("chat:$index", { selectedChat = chat }, Modifier.fillMaxWidth(), focusScale = 1.015f, color = MaterialTheme.colorScheme.surfaceContainerLow) {
                             Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
@@ -539,13 +539,13 @@ internal fun TvJamScreen(onNavigate: (String) -> Unit, initialCode: String? = nu
                     }
                 }
                 "Participants" -> itemsIndexed(state.participants, key = { index, _ -> "person:$index" }) { _, person ->
-                    val role = when { person.isCoHost -> "Second hôte"; person.isHost -> "Hôte"; else -> "" }
-                    TvSettingRow(person.name + if (person.userId == state.myUserId) " (you)" else "", role, {
+                    val role = when { person.isCoHost -> tr("Second hôte"); person.isHost -> tr("Hôte"); else -> "" }
+                    TvSettingRow(person.name + if (person.userId == state.myUserId) tr(" (toi)") else "", role, {
                         if (state.isMainHost && person.userId != state.myUserId) managing = person.userId
                     })
                 }
                 "File d'attente" -> {
-                    if (state.queue.isEmpty()) item("empty_queue") { TvMessage("Rien à suivre.") }
+                    if (state.queue.isEmpty()) item("empty_queue") { TvMessage(tr("Rien à suivre.")) }
                     itemsIndexed(state.queue, key = { index, _ -> "queue:$index" }) { _, track ->
                         TvTrackRow(track.title, track.artist, track.artworkUrl, { onNavigate("tv_player") })
                     }
@@ -554,15 +554,15 @@ internal fun TvJamScreen(onNavigate: (String) -> Unit, initialCode: String? = nu
         }
     }
     selectedChat?.let { chat -> TvPlayerDialog(chat.userName, { selectedChat = null }) {
-        item { TvButton("Répondre", { reply = chat; selectedChat = null }, Modifier.fillMaxWidth()) }
+        item { TvButton(tr("Répondre"), { reply = chat; selectedChat = null }, Modifier.fillMaxWidth()) }
         item { Text(chat.text, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyLarge) }
     } }
     state.participants.firstOrNull { it.userId == managing }?.let { person ->
         val label = when {
-            state.isRadio -> "Lui donner le contrôle du salon"
-            person.isCoHost -> "Lui retirer le rôle d'hôte"
-            state.coHostId.isEmpty() -> "En faire aussi un hôte"
-            else -> "Il y a déjà un second hôte"
+            state.isRadio -> tr("Lui donner le contrôle du salon")
+            person.isCoHost -> tr("Lui retirer le rôle d'hôte")
+            state.coHostId.isEmpty() -> tr("En faire aussi un hôte")
+            else -> tr("Il y a déjà un second hôte")
         }
         TvPlayerDialog(person.name, { managing = null }) {
             item {
@@ -591,7 +591,7 @@ private fun TvStorageEvents(viewModel: StorageViewModel, onMessage: (String) -> 
         val approved = result.resultCode == Activity.RESULT_OK
         pending?.let { viewModel.onDeleteDownloadedMusicConsentResult(it, approved) }
         pending = null
-        if (!approved) message("Les fichiers restants ont été gardés.")
+        if (!approved) message(tr("Les fichiers restants ont été gardés."))
     }
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event -> when (event) {
@@ -599,7 +599,7 @@ private fun TvStorageEvents(viewModel: StorageViewModel, onMessage: (String) -> 
             is StorageViewModel.Event.DeleteConsentRequired -> {
                 pending = event.tracks
                 runCatching { consent.launch(IntentSenderRequest.Builder(event.request).build()) }.onFailure {
-                    pending = null; message("La télé n'a pas pu demander l'autorisation de supprimer. Les fichiers restants ont été gardés.")
+                    pending = null; message(tr("La télé n'a pas pu demander l'autorisation de supprimer. Les fichiers restants ont été gardés."))
                 }
             }
         } }

@@ -113,13 +113,13 @@ internal fun TvPlayerVideoDialog(
                 Text(shown.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(shown.artist, style = MaterialTheme.typography.bodyLarge, color = Color.White.copy(alpha = 0.75f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    TvIconButton(if (chrome.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (chrome.isPlaying) "Pause" else "Lire", player::togglePlayPause, Modifier.focusRequester(play), filled = true)
-                    TvIconButton(Icons.Rounded.Replay10, "Reculer de 10 secondes", { seekRelative(player, -10_000L) }, filled = true)
-                    TvIconButton(Icons.Rounded.Forward10, "Avancer de 10 secondes", { seekRelative(player, 10_000L) }, filled = true)
+                    TvIconButton(if (chrome.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (chrome.isPlaying) tr("Pause") else tr("Lire"), player::togglePlayPause, Modifier.focusRequester(play), filled = true)
+                    TvIconButton(Icons.Rounded.Replay10, tr("Reculer de 10 secondes"), { seekRelative(player, -10_000L) }, filled = true)
+                    TvIconButton(Icons.Rounded.Forward10, tr("Avancer de 10 secondes"), { seekRelative(player, 10_000L) }, filled = true)
                     Spacer(Modifier.weight(1f))
-                    TvButton("Qualité", { quality = true }, icon = Icons.Rounded.HighQuality)
-                    TvButton("Choisir la vidéo", { viewModel.openVideoPicker(shown.title, shown.artist, shown.videoId, shown.durationMs) }, icon = Icons.Rounded.VideoLibrary)
-                    TvButton("Fermer", onDismiss, icon = Icons.Rounded.Close)
+                    TvButton(tr("Qualité"), { quality = true }, icon = Icons.Rounded.HighQuality)
+                    TvButton(tr("Choisir la vidéo"), { viewModel.openVideoPicker(shown.title, shown.artist, shown.videoId, shown.durationMs) }, icon = Icons.Rounded.VideoLibrary)
+                    TvButton(tr("Fermer"), onDismiss, icon = Icons.Rounded.Close)
                 }
             }
         }
@@ -129,8 +129,8 @@ internal fun TvPlayerVideoDialog(
         val ready = video as? SyncedVideoUiState.Ready
         val streams = ready?.bundle?.availableStreams.orEmpty().distinctBy { it.height }.sortedByDescending { it.height ?: 0 }
         TvOptionsDialog(
-            "Qualité de la vidéo",
-            listOf(TvOption("Auto", ready?.isAuto != false) { viewModel.selectQuality(null) }) + streams.map { stream ->
+            tr("Qualité de la vidéo"),
+            listOf(TvOption(tr("Auto"), ready?.isAuto != false) { viewModel.selectQuality(null) }) + streams.map { stream ->
                 TvOption(stream.displayQuality, ready?.isAuto == false && stream.height == ready.selectedHeight) { viewModel.selectQuality(stream.height) }
             },
         ) { quality = false }
@@ -143,13 +143,13 @@ private fun TvPlayerVideoPicker(viewModel: SyncedVideoViewModel, track: Playable
     val picker by viewModel.videoPickerState.collectAsStateWithLifecycle()
     var link by remember(track) { mutableStateOf("") }
     var invalidLink by remember { mutableStateOf(false) }
-    if (picker != VideoPickerUiState.Hidden) TvPlayerDialog("Choisir un clip vidéo", viewModel::dismissVideoPicker) {
-        item { TvTextField(link, { link = it; invalidLink = false }, "Lien YouTube ou identifiant de la vidéo", error = invalidLink) }
-        if (link.isNotBlank()) item { TvButton("Utiliser ce lien", { invalidLink = !viewModel.selectVideoUrl(link) }, Modifier.fillMaxWidth()) }
-        item { TvButton("Utiliser le choix automatique", viewModel::clearVideoOverride, Modifier.fillMaxWidth()) }
+    if (picker != VideoPickerUiState.Hidden) TvPlayerDialog(tr("Choisir un clip vidéo"), viewModel::dismissVideoPicker) {
+        item { TvTextField(link, { link = it; invalidLink = false }, tr("Lien YouTube ou identifiant de la vidéo"), error = invalidLink) }
+        if (link.isNotBlank()) item { TvButton(tr("Utiliser ce lien"), { invalidLink = !viewModel.selectVideoUrl(link) }, Modifier.fillMaxWidth()) }
+        item { TvButton(tr("Utiliser le choix automatique"), viewModel::clearVideoOverride, Modifier.fillMaxWidth()) }
         when (val state = picker) {
             VideoPickerUiState.Hidden -> Unit
-            VideoPickerUiState.Loading -> item { TvLoading("Recherche de clips vidéo") }
+            VideoPickerUiState.Loading -> item { TvLoading(tr("Recherche de clips vidéo")) }
             is VideoPickerUiState.Error -> item { TvMessage(state.message) { viewModel.openVideoPicker(track.title, track.artist, track.videoId, track.durationMs) } }
             is VideoPickerUiState.Results -> items(state.candidates, key = { it.videoId }) { candidate ->
                 TvButton("${candidate.title} · ${candidate.channel}", { viewModel.selectVideo(candidate) }, Modifier.fillMaxWidth())

@@ -54,15 +54,15 @@ internal fun TvExploreScreen(onNavigate: (String) -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(14.dp),
         contentPadding = PaddingValues(start = 4.dp, end = 4.dp, bottom = 40.dp),
     ) {
-        item(key = "title", span = { GridItemSpan(maxLineSpan) }) { TvHeading("Explorer") }
+        item(key = "title", span = { GridItemSpan(maxLineSpan) }) { TvHeading(tr("Explorer")) }
         item(key = TV_WRAPPED_ROUTE, span = { GridItemSpan(2) }) {
-            TvColourTile("Ton année ${tvWrappedYear()} en musique", Icons.Rounded.Celebration, 7, { onNavigate(TV_WRAPPED_ROUTE) }, Modifier.fillMaxWidth().height(92.dp), "Tes titres, tes artistes et tes habitudes", focusScale = 1.02f)
+            TvColourTile(tr("Ton année {0} en musique", tvWrappedYear()), Icons.Rounded.Celebration, 7, { onNavigate(TV_WRAPPED_ROUTE) }, Modifier.fillMaxWidth().height(92.dp), tr("Tes titres, tes artistes et tes habitudes"), focusScale = 1.02f)
         }
         item(key = TV_RELEASES_ROUTE, span = { GridItemSpan(2) }) {
-            TvColourTile("Sorties du vendredi", Icons.Rounded.NewReleases, 6, { onNavigate(TV_RELEASES_ROUTE) }, Modifier.fillMaxWidth().height(92.dp), "Les nouveautés de la semaine", focusScale = 1.02f)
+            TvColourTile(tr("Sorties du vendredi"), Icons.Rounded.NewReleases, 6, { onNavigate(TV_RELEASES_ROUTE) }, Modifier.fillMaxWidth().height(92.dp), tr("Les nouveautés de la semaine"), focusScale = 1.02f)
         }
         itemsIndexed(tvDestinations, key = { _, place -> place.route }) { index, place ->
-            TvColourTile(place.title, place.icon, index, { onNavigate(place.route) }, Modifier.fillMaxWidth().height(128.dp), place.detail)
+            TvColourTile(tr(place.title), place.icon, index, { onNavigate(place.route) }, Modifier.fillMaxWidth().height(128.dp), tr(place.detail))
         }
     }
 }

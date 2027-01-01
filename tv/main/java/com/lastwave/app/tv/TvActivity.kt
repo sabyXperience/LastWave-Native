@@ -66,7 +66,7 @@ class TvActivity : FragmentActivity() {
     private var touch by mutableStateOf(false)
 
     private val permission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        systemMessage = if (granted) "Autorisation accordée" else "Autorisation refusée. L'écoute en ligne reste possible. Tu peux changer cela dans les paramètres Android."
+        systemMessage = if (granted) tr("Autorisation accordée") else tr("Autorisation refusée. L'écoute en ligne reste possible. Tu peux changer cela dans les paramètres Android.")
         if (granted && ContextCompat.checkSelfPermission(this, TrackDownloadManager.getRequiredAudioPermission()) == PackageManager.PERMISSION_GRANTED) {
             lifecycleScope.launch(Dispatchers.IO) {
                 try { downloads.get().restoreDownloadsAfterReinstall() }
@@ -85,7 +85,7 @@ class TvActivity : FragmentActivity() {
     }
 
     override fun attachBaseContext(newBase: Context) {
-        super.attachBaseContext(AppLocaleManager.wrap(newBase))
+        super.attachBaseContext(AppLocaleManager.wrap(newBase).also(::tvLoadWords))
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -132,7 +132,7 @@ class TvActivity : FragmentActivity() {
             } catch (cancel: CancellationException) { throw cancel } catch (failure: Exception) { Result.failure(failure) }
             result.onSuccess { file.delete() }
                 .onFailure { android.util.Log.w("LastWaveTv", "Playlist import failed", it) }
-            val message = result.fold({ "${tvCount(it, "playlist")} dans ta bibliothèque" }, { "Les playlists n'ont pas pu être ajoutées." })
+            val message = result.fold({ tr("{0} dans ta bibliothèque", tvCount(it, "playlist")) }, { tr("Les playlists n'ont pas pu être ajoutées.") })
             kotlinx.coroutines.withContext(Dispatchers.Main) { systemMessage = message }
         }
     }
@@ -204,19 +204,19 @@ class TvActivity : FragmentActivity() {
     private fun startVoiceSearch() {
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
             .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            .putExtra(RecognizerIntent.EXTRA_PROMPT, "Rechercher dans Wasaby")
+            .putExtra(RecognizerIntent.EXTRA_PROMPT, tr("Rechercher dans Wasaby"))
         runCatching { voiceSearch.launch(intent) }.onFailure {
-            systemMessage = "La saisie vocale n'est pas disponible sur cet appareil. Utilise la recherche avec la télécommande ou un clavier."
+            systemMessage = tr("La saisie vocale n'est pas disponible sur cet appareil. Utilise la recherche avec la télécommande ou un clavier.")
         }
     }
 
     private fun requestOptionalPermission(name: String) {
         if (name == Manifest.permission.POST_NOTIFICATIONS && Build.VERSION.SDK_INT < 33) {
-            systemMessage = "Cette version d'Android n'a pas besoin de l'autorisation des notifications."
+            systemMessage = tr("Cette version d'Android n'a pas besoin de l'autorisation des notifications.")
             return
         }
         runCatching { permission.launch(name) }.onFailure {
-            systemMessage = "Cette autorisation ne peut pas être demandée sur cet appareil. L'écoute en ligne reste possible."
+            systemMessage = tr("Cette autorisation ne peut pas être demandée sur cet appareil. L'écoute en ligne reste possible.")
         }
     }
 

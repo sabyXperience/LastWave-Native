@@ -72,18 +72,18 @@ internal fun TvSearchLayout(state: SearchUiState, message: String?, actions: TvS
     val tabs = remember { FocusRequester() }
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(Modifier.padding(start = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            TvIconButton(Icons.Rounded.Mic, "Recherche vocale", actions.onVoice, size = 56.dp, green = true)
+            TvIconButton(Icons.Rounded.Mic, tr("Recherche vocale"), actions.onVoice, size = 56.dp, green = true)
             TvTextField(
-                state.query, actions.onQuery, "Titres, artistes, albums, podcasts", Modifier.weight(1f).focusRequester(field), Icons.Rounded.Search,
+                state.query, actions.onQuery, tr("Titres, artistes, albums, podcasts"), Modifier.weight(1f).focusRequester(field), Icons.Rounded.Search,
                 action = ImeAction.Search, onDone = actions.onSearch,
             )
             // The button goes away with the text, so the focus moves to the field first.
-            if (!blank) TvIconButton(Icons.Rounded.Close, "Effacer", { field.requestFocus(); actions.onClear() }, size = 56.dp, filled = true)
+            if (!blank) TvIconButton(Icons.Rounded.Close, tr("Effacer"), { field.requestFocus(); actions.onClear() }, size = 56.dp, filled = true)
         }
         TvButtonRow(Modifier.padding(start = 4.dp), first = tabs) {
             items(SearchTab.entries, key = { it.name }) { tab ->
                 TvButton(
-                    if (tab == SearchTab.TRACKS) "Titres" else if (tab == SearchTab.LOCAL) "Sur cette télé" else tab.name.tvLabel(), { actions.onTab(tab) },
+                    if (tab == SearchTab.TRACKS) tr("Titres") else if (tab == SearchTab.LOCAL) tr("Sur cette télé") else tab.name.tvLabel(), { actions.onTab(tab) },
                     if (state.tab == tab) Modifier.focusRequester(tabs) else Modifier, selected = state.tab == tab,
                 )
             }
@@ -97,37 +97,37 @@ internal fun TvSearchLayout(state: SearchUiState, message: String?, actions: TvS
             fun line(key: String, content: @Composable () -> Unit) =
                 item(key = key, span = { GridItemSpan(maxLineSpan) }, contentType = key) { Box(Modifier.padding(horizontal = 4.dp)) { content() } }
             if (blank) {
-                line("genres") { TvHeading("Envie de quoi ?") }
+                line("genres") { TvHeading(tr("Envie de quoi ?")) }
                 items(tvGenres.size, key = { "genre:$it" }, span = { GridItemSpan(2) }, contentType = { "genre" }) { index ->
                     val (genre, icon) = tvGenres[index]
-                    TvColourTile(genre, icon, index, { actions.onSuggestion(genre) }, Modifier.padding(4.dp).fillMaxWidth().height(92.dp))
+                    TvColourTile(tr(genre), icon, index, { actions.onSuggestion(tr(genre)) }, Modifier.padding(4.dp).fillMaxWidth().height(92.dp))
                 }
             }
             // Only a few suggestions, so the results below them do not jump with every letter.
             val suggestions = if (blank) state.recentSearches else if (state.isShowingSuggestions) state.suggestions.take(6) else emptyList()
-            if (suggestions.isNotEmpty()) line("heading") { TvHeading(if (blank) "Recherches récentes" else "Suggestions") }
+            if (suggestions.isNotEmpty()) line("heading") { TvHeading(if (blank) tr("Recherches récentes") else tr("Suggestions")) }
             items(suggestions.size, key = { "suggestion:$it" }, span = { GridItemSpan(COLUMNS / 2) }, contentType = { "suggestion" }) { index ->
                 val query = suggestions[index]
                 TvSuggestion(query, index, { actions.onSuggestion(query) }, if (blank) ({ actions.onForget(query) }) else null)
             }
             if (blank && suggestions.isNotEmpty()) line("clear") {
                 Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    TvButton("Effacer l'historique", actions.onForgetAll)
-                    Text("Maintiens OK sur une recherche pour la retirer", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+                    TvButton(tr("Effacer l'historique"), actions.onForgetAll)
+                    Text(tr("Maintiens OK sur une recherche pour la retirer"), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
                 }
             }
             if (blank) return@LazyVerticalGrid
             // While a new search runs, the last results stay until the new ones are here.
             if (state.results.isEmpty()) {
-                if (state.status == SearchStatus.LOADING) line("loading") { TvLoading("Recherche en cours", if (songs) TvLoadingShape.ROWS else TvLoadingShape.CARDS) }
+                if (state.status == SearchStatus.LOADING) line("loading") { TvLoading(tr("Recherche en cours"), if (songs) TvLoadingShape.ROWS else TvLoadingShape.CARDS) }
                 else if (state.status == SearchStatus.EMPTY) line("empty") {
                     TvEmptyPage(
-                        Icons.Rounded.SearchOff, "Aucun résultat pour « ${state.query.trim()} »",
-                        detail = if (state.tab == SearchTab.LOCAL) "Cet onglet cherche seulement sur cette télé. Titres cherche partout." else "Vérifie l'orthographe et la connexion, ou essaie un autre onglet.",
-                        action = "Réessayer", onAction = actions.onSearch,
+                        Icons.Rounded.SearchOff, tr("Aucun résultat pour « {0} »", state.query.trim()),
+                        detail = if (state.tab == SearchTab.LOCAL) tr("Cet onglet cherche seulement sur cette télé. Titres cherche partout.") else tr("Vérifie l'orthographe et la connexion, ou essaie un autre onglet."),
+                        action = tr("Réessayer"), onAction = actions.onSearch,
                     )
                 }
-            } else if (suggestions.isNotEmpty()) line("results") { TvHeading("Résultats") }
+            } else if (suggestions.isNotEmpty()) line("results") { TvHeading(tr("Résultats")) }
             // Results are known by their place: new ones fill the same rows instead of building them again.
             items(state.results.size, key = { it }, span = { GridItemSpan(if (songs) COLUMNS / 2 else 2) }, contentType = { songs }) { index ->
                 val result = state.results[index]
@@ -135,7 +135,7 @@ internal fun TvSearchLayout(state: SearchUiState, message: String?, actions: TvS
                     result.name, result.artist?.takeIf(String::isNotBlank) ?: result.subtitle, result.artworkUrl, { actions.onResult(result) },
                     track = if (result.entityId?.startsWith("offline_playlist:") == true) null else remember(result, state.tab) { result.toPlayableTrack(podcast = state.tab == SearchTab.PODCASTS) },
                 ) else {
-                    val subtitle = if (state.tab == SearchTab.ARTISTS) result.subtitle?.takeIf(String::isNotBlank) ?: "Artiste" else result.artist?.takeIf(String::isNotBlank) ?: result.subtitle
+                    val subtitle = if (state.tab == SearchTab.ARTISTS) result.subtitle?.takeIf(String::isNotBlank) ?: tr("Artiste") else result.artist?.takeIf(String::isNotBlank) ?: result.subtitle
                     TvCard(result.name, subtitle, result.artworkUrl, { actions.onResult(result) }, Modifier.fillMaxWidth(), round = state.tab == SearchTab.ARTISTS)
                 }
             }

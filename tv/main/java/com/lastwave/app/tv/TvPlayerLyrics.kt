@@ -301,42 +301,42 @@ internal fun TvLyricsOptions(viewModel: PlayerViewModel, ui: PlayerLyricsUiState
     // Stays once shown: a button that goes away under the focus would leave the remote with nothing.
     val missing = remember { lyrics !is LyricsUiState.Success }
     val provider = providerForSource((lyrics as? LyricsUiState.Success)?.source)
-    TvPlayerDialog("Options des paroles", onDismiss) {
+    TvPlayerDialog(tr("Options des paroles"), onDismiss) {
         item {
             val status = when (val current = lyrics) {
-                LyricsUiState.Idle -> "Lance un titre pour voir ses paroles."
-                LyricsUiState.Loading -> "Recherche des paroles…"
-                LyricsUiState.Empty -> "Aucune parole trouvée."
+                LyricsUiState.Idle -> tr("Lance un titre pour voir ses paroles.")
+                LyricsUiState.Loading -> tr("Recherche des paroles…")
+                LyricsUiState.Empty -> tr("Aucune parole trouvée.")
                 is LyricsUiState.Error -> current.message
-                is LyricsUiState.Success -> if (current.isInstrumental) "Instrumental" else "Paroles : ${current.source ?: "ce titre"}"
+                is LyricsUiState.Success -> if (current.isInstrumental) tr("Instrumental") else tr("Paroles : {0}", current.source ?: tr("ce titre"))
             }
             Text(status, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        if (missing || lyrics !is LyricsUiState.Success) item { TvButton("Chercher à nouveau", viewModel::retryLyrics, Modifier.fillMaxWidth()) }
-        item { TvSettingRow("Style", tvFr(settings.lyricsStyle.displayName), { styles = true }) }
+        if (missing || lyrics !is LyricsUiState.Success) item { TvButton(tr("Chercher à nouveau"), viewModel::retryLyrics, Modifier.fillMaxWidth()) }
+        item { TvSettingRow(tr("Style"), tvFr(settings.lyricsStyle.displayName), { styles = true }) }
         item {
-            TvSliderRow("Taille", settings.lyricsFontScale, 0.7f..1.5f, 0.1f, "${(settings.lyricsFontScale * 100).roundToInt()}%") { viewModel.setLyricsFontScale(it) }
+            TvSliderRow(tr("Taille"), settings.lyricsFontScale, 0.7f..1.5f, 0.1f, "${(settings.lyricsFontScale * 100).roundToInt()}%") { viewModel.setLyricsFontScale(it) }
         }
         item {
             // A higher offset shows the lyrics earlier, and earlier belongs on the left.
-            TvSliderRow("Décalage", -offset.toFloat(), -10_000f..10_000f, 100f, tvLyricTiming(offset)) { viewModel.setLyricsOffsetMs(-it.roundToLong()) }
+            TvSliderRow(tr("Décalage"), -offset.toFloat(), -10_000f..10_000f, 100f, tvLyricTiming(offset)) { viewModel.setLyricsOffsetMs(-it.roundToLong()) }
         }
-        item { TvButton("Remettre le décalage à zéro", { viewModel.setLyricsOffsetMs(0L) }, Modifier.fillMaxWidth()) }
-        item { TvSettingRow("Romaniser", enabled(ui.displayMode.showsRomanization), { ui.toggle(LyricsDisplayMode.Romanized) }) }
-        item { TvSettingRow("Traduire", enabled(ui.displayMode.showsTranslation), { ui.toggle(LyricsDisplayMode.Translated) }) }
-        item { TvSettingRow("Source", provider?.title ?: "Choisir", { sources = true; viewModel.probeLyricsProviders() }) }
-        item { TvButton("Essayer une autre source", { viewModel.tryAnotherLyricsSource(); onDismiss() }, Modifier.fillMaxWidth()) }
+        item { TvButton(tr("Remettre le décalage à zéro"), { viewModel.setLyricsOffsetMs(0L) }, Modifier.fillMaxWidth()) }
+        item { TvSettingRow(tr("Romaniser"), enabled(ui.displayMode.showsRomanization), { ui.toggle(LyricsDisplayMode.Romanized) }) }
+        item { TvSettingRow(tr("Traduire"), enabled(ui.displayMode.showsTranslation), { ui.toggle(LyricsDisplayMode.Translated) }) }
+        item { TvSettingRow(tr("Source"), provider?.title ?: tr("Choisir"), { sources = true; viewModel.probeLyricsProviders() }) }
+        item { TvButton(tr("Essayer une autre source"), { viewModel.tryAnotherLyricsSource(); onDismiss() }, Modifier.fillMaxWidth()) }
     }
-    if (styles) TvOptionsDialog("Style des paroles", LyricsStyle.entries.map { style ->
+    if (styles) TvOptionsDialog(tr("Style des paroles"), LyricsStyle.entries.map { style ->
         TvOption(tvFr(style.displayName), style == settings.lyricsStyle) { viewModel.setLyricsStyle(style) }
     }) { styles = false }
-    if (sources) TvOptionsDialog("Source des paroles", (LyricsProvider.entries - LyricsProvider.SPOTIFY).map { choice ->
+    if (sources) TvOptionsDialog(tr("Source des paroles"), (LyricsProvider.entries - LyricsProvider.SPOTIFY).map { choice ->
         TvOption("${choice.title}${providerStatuses[choice]?.label?.let { " · $it" }.orEmpty()}", choice == provider) { viewModel.selectLyricsProvider(choice) }
     }) { sources = false }
 }
 
 internal fun tvLyricTiming(offsetMs: Long): String =
-    if (offsetMs == 0L) "À l'heure" else "%.1f s %s".format(abs(offsetMs) / 1_000f, if (offsetMs > 0L) "en avance" else "en retard")
+    if (offsetMs == 0L) tr("À l'heure") else "%.1f s %s".format(abs(offsetMs) / 1_000f, if (offsetMs > 0L) "en avance" else "en retard")
 
 /** One line with its backing vocals and, when switched on, how it sounds and what it means. */
 @Composable
@@ -371,7 +371,7 @@ private fun TvLyricLine(
     TvAction(
         "${group.startMs}:$text", onClick,
         modifier.padding(bottom = if (group.stanzaGapAfter) 12.dp else 0.dp).fillMaxWidth()
-            .semantics { contentDescription = if (synced) "Aller à la phrase : $text" else text },
+            .semantics { contentDescription = if (synced) tr("Aller à la phrase : {0}", text) else text },
         focusScale = 1f, color = Color.Transparent, focusedColor = if (marked) color.onSurface.copy(alpha = 0.12f) else Color.Transparent,
         focusedContentColor = color.onSurface,
     ) { focused ->
@@ -430,7 +430,7 @@ private fun TvLyricDots(gap: LyricsItem, active: Boolean, progress: StateFlow<Pl
     val lit = animateFloatAsState(if (active) 1f else 0f, tween(400), label = "tvLyricDots")
     Box(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(if (large) 72.dp else 44.dp)
-            .then(if (active) Modifier.semantics { contentDescription = "Instrumental" } else Modifier)
+            .then(if (active) Modifier.semantics { contentDescription = tr("Instrumental") } else Modifier)
             .drawBehind {
                 if (lit.value == 0f) return@drawBehind
                 val radius = (if (large) 7.dp else 5.dp).toPx()

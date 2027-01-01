@@ -48,23 +48,23 @@ internal fun TvRemoteDialog(onDismiss: () -> Unit, viewModel: TvRemoteViewModel 
         link = viewModel.link(renew = round > 0)
         ready = true
     }
-    TvPlayerDialog("Télécommande sur l'iPhone", onDismiss) {
+    TvPlayerDialog(tr("Télécommande sur l'iPhone"), onDismiss) {
         val address = link
         if (address == null) {
-            if (ready) item { Text("Relie d'abord cette télé à ton Wi-Fi.", style = MaterialTheme.typography.bodyLarge) }
+            if (ready) item { Text(tr("Relie d'abord cette télé à ton Wi-Fi."), style = MaterialTheme.typography.bodyLarge) }
             return@TvPlayerDialog
         }
-        item { Text("Avec l'iPhone sur le même Wi-Fi que la télé, scanne ce code avec l'appareil photo.", style = MaterialTheme.typography.bodyLarge) }
+        item { Text(tr("Avec l'iPhone sur le même Wi-Fi que la télé, scanne ce code avec l'appareil photo."), style = MaterialTheme.typography.bodyLarge) }
         item {
             val code = remember(address) { BarcodeEncoder().encodeBitmap(address, BarcodeFormat.QR_CODE, 720, 720).asImageBitmap() }
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Image(code, "QR code", Modifier.size(260.dp).clip(RoundedCornerShape(20.dp)), filterQuality = FilterQuality.None)
             }
         }
-        item { TvButton("Changer le code", { round++ }, Modifier.fillMaxWidth()) }
+        item { TvButton(tr("Changer le code"), { round++ }, Modifier.fillMaxWidth()) }
         item {
             Text(
-                "Changer le code déconnecte les téléphones déjà reliés.",
+                tr("Changer le code déconnecte les téléphones déjà reliés."),
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }

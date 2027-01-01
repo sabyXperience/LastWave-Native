@@ -65,7 +65,7 @@ class TvPlayerViewModel @Inject constructor(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                _message.value = error.message ?: "Impossible d'enregistrer le réglage"
+                _message.value = error.message ?: tr("Impossible d'enregistrer le réglage")
             }
         }
     }

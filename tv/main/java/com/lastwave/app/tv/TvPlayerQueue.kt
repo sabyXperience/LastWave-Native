@@ -88,11 +88,11 @@ internal fun TvPlayerQueue(state: MusicPlayerState, player: MusicPlayer) {
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                TvHeading("À suivre")
-                Text("${state.queue.size} titres · ${tvSource(state.sourceLabel)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                TvHeading(tr("À suivre"))
+                Text("${tvCount(state.queue.size, "titre")} · ${tvSource(state.sourceLabel)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
             }
-            TvIconButton(if (locked) Icons.Rounded.Lock else Icons.Rounded.LockOpen, if (locked) "Déverrouiller la file" else "Verrouiller la file", { locked = !locked }, Modifier.focusRequester(controls), size = 48.dp, selected = locked)
-            if (!locked && state.queue.size > 1) TvIconButton(Icons.Rounded.ClearAll, "Vider la file", { clearing = true }, size = 48.dp)
+            TvIconButton(if (locked) Icons.Rounded.Lock else Icons.Rounded.LockOpen, if (locked) tr("Déverrouiller la file") else tr("Verrouiller la file"), { locked = !locked }, Modifier.focusRequester(controls), size = 48.dp, selected = locked)
+            if (!locked && state.queue.size > 1) TvIconButton(Icons.Rounded.ClearAll, tr("Vider la file"), { clearing = true }, size = 48.dp)
         }
         LazyColumn(Modifier.weight(1f), state = list, verticalArrangement = Arrangement.spacedBy(2.dp), contentPadding = PaddingValues(vertical = 4.dp)) {
             itemsIndexed(state.queue, key = { index, _ -> keys[index] }, contentType = { _, _ -> "song" }) { index, track ->
@@ -109,9 +109,9 @@ internal fun TvPlayerQueue(state: MusicPlayerState, player: MusicPlayer) {
             }
         }
     }
-    if (clearing) TvPlayerDialog("Vider la file", { clearing = false }) {
-        item { TvButton("Retirer les titres à venir", { player.clearUpcoming(); clearing = false; restoreFocus = true }, Modifier.fillMaxWidth()) }
-        item { TvButton("Garder seulement le titre en cours", { player.clearQueueKeepCurrent(); clearing = false; restoreFocus = true }, Modifier.fillMaxWidth()) }
+    if (clearing) TvPlayerDialog(tr("Vider la file"), { clearing = false }) {
+        item { TvButton(tr("Retirer les titres à venir"), { player.clearUpcoming(); clearing = false; restoreFocus = true }, Modifier.fillMaxWidth()) }
+        item { TvButton(tr("Garder seulement le titre en cours"), { player.clearQueueKeepCurrent(); clearing = false; restoreFocus = true }, Modifier.fillMaxWidth()) }
     }
     val index = keys.indexOf(actionKey)
     if (index >= 0 && !locked) {
@@ -122,13 +122,13 @@ internal fun TvPlayerQueue(state: MusicPlayerState, player: MusicPlayer) {
             actionKey = null
         }
         TvPlayerDialog(track.title, { actionKey = null }) {
-            item { TvButton("Lire maintenant", { player.seekToQueueItem(index); actionKey = null }, Modifier.fillMaxWidth()) }
-            if (index > 0) item { TvButton("Monter", { move(index - 1) }, Modifier.fillMaxWidth()) }
-            if (index < state.queue.lastIndex) item { TvButton("Descendre", { move(index + 1) }, Modifier.fillMaxWidth()) }
+            item { TvButton(tr("Lire maintenant"), { player.seekToQueueItem(index); actionKey = null }, Modifier.fillMaxWidth()) }
+            if (index > 0) item { TvButton(tr("Monter"), { move(index - 1) }, Modifier.fillMaxWidth()) }
+            if (index < state.queue.lastIndex) item { TvButton(tr("Descendre"), { move(index + 1) }, Modifier.fillMaxWidth()) }
             if (index > state.currentIndex + 1 && state.currentIndex >= 0) {
-                item { TvButton("Lire ensuite", { move(state.currentIndex + 1) }, Modifier.fillMaxWidth()) }
+                item { TvButton(tr("Lire ensuite"), { move(state.currentIndex + 1) }, Modifier.fillMaxWidth()) }
             }
-            item { TvButton("Retirer de la file d'attente", {
+            item { TvButton(tr("Retirer de la file d'attente"), {
                 // The focus goes to the next song first, as this row is about to vanish.
                 focus.moveFocus(if (index < state.queue.lastIndex) FocusDirection.Down else FocusDirection.Up)
                 player.removeQueueItem(index)

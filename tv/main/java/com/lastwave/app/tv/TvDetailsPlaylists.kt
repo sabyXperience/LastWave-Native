@@ -59,8 +59,8 @@ fun TvPlaylistDetailScreen(playlistId: Long, onNavigate: (String) -> Unit, viewM
         if (opened && playlist == null && !state.isDetailLoading) back?.onBackPressed()
     }
     if (playlist == null) {
-        if (state.isDetailLoading || opened) Box(Modifier.tvPage()) { TvLoading("Chargement de la playlist", TvLoadingShape.DETAIL) }
-        else TvErrorPage("Impossible d'ouvrir cette playlist") { viewModel.loadDetail(playlistId) }
+        if (state.isDetailLoading || opened) Box(Modifier.tvPage()) { TvLoading(tr("Chargement de la playlist"), TvLoadingShape.DETAIL) }
+        else TvErrorPage(tr("Impossible d'ouvrir cette playlist")) { viewModel.loadDetail(playlistId) }
         return
     }
     if (playlist.mode == LOCAL_SONGS_MODE) {
@@ -76,21 +76,21 @@ fun TvPlaylistDetailScreen(playlistId: Long, onNavigate: (String) -> Unit, viewM
     var songOptions by remember { mutableStateOf<PlayableTrack?>(null) }
     TvDetailLayout(
         title = playlist.title,
-        subtitle = "${playlist.remoteTrackCount ?: playlist.tracks.size} titres",
+        subtitle = tvCount(playlist.remoteTrackCount ?: playlist.tracks.size, "titre"),
         artworkUrl = playlist.tvCover(),
-        kind = "Playlist",
+        kind = tr("Playlist"),
         photo = rememberTvArtistPhoto(playlist.tracks.firstOrNull()?.artist),
         onPlay = { play(0) },
         actions = listOf(
-            TvPageAction("Aléatoire", Icons.Rounded.Shuffle) { play(0, true) },
-            TvPageAction("Options de la playlist", Icons.Rounded.MoreHoriz) { actions = true },
-            TvPageAction("Actualiser", Icons.Rounded.Refresh) { viewModel.loadDetail(playlistId) },
+            TvPageAction(tr("Aléatoire"), Icons.Rounded.Shuffle) { play(0, true) },
+            TvPageAction(tr("Options de la playlist"), Icons.Rounded.MoreHoriz) { actions = true },
+            TvPageAction(tr("Actualiser"), Icons.Rounded.Refresh) { viewModel.loadDetail(playlistId) },
         ),
     ) {
         // A refresh keeps the songs in place; only an empty list shows that it is loading.
         if (playlist.tracks.isEmpty()) item(key = "empty") {
-            if (state.isDetailLoading) TvLoading("Chargement des titres")
-            else TvEmptyPage(Icons.Rounded.MusicOff, "Cette playlist est encore vide", detail = "Maintiens OK sur un titre et choisis Ajouter à une playlist.")
+            if (state.isDetailLoading) TvLoading(tr("Chargement des titres"))
+            else TvEmptyPage(Icons.Rounded.MusicOff, tr("Cette playlist est encore vide"), detail = tr("Maintiens OK sur un titre et choisis Ajouter à une playlist."))
         }
         // Rows are known by their place: after a song is removed or moved, the focus stays where it is.
         itemsIndexed(playlist.tracks, key = { index, _ -> index }, contentType = { _, _ -> "track" }) { index, track ->
@@ -105,12 +105,12 @@ fun TvPlaylistDetailScreen(playlistId: Long, onNavigate: (String) -> Unit, viewM
         val dismiss = { trackActions = null }
         val wide = Modifier.fillMaxWidth()
         TvPlayerDialog(track.name, dismiss) {
-            item { TvButton("Options du titre", { songOptions = track.toPlayableTrack(); dismiss() }, wide, Icons.Rounded.MoreHoriz) }
+            item { TvButton(tr("Options du titre"), { songOptions = track.toPlayableTrack(); dismiss() }, wide, Icons.Rounded.MoreHoriz) }
             if (!playlist.isYouTubeOnly) {
-                if (index > 0) item { TvButton("Monter", { viewModel.moveTrack(playlistId, index, index - 1); dismiss() }, wide, Icons.Rounded.ArrowUpward) }
-                if (index < playlist.tracks.lastIndex) item { TvButton("Descendre", { viewModel.moveTrack(playlistId, index, index + 1); dismiss() }, wide, Icons.Rounded.ArrowDownward) }
+                if (index > 0) item { TvButton(tr("Monter"), { viewModel.moveTrack(playlistId, index, index - 1); dismiss() }, wide, Icons.Rounded.ArrowUpward) }
+                if (index < playlist.tracks.lastIndex) item { TvButton(tr("Descendre"), { viewModel.moveTrack(playlistId, index, index + 1); dismiss() }, wide, Icons.Rounded.ArrowDownward) }
             }
-            item { TvButton("Retirer de la playlist", { viewModel.removeTrack(playlistId, index); dismiss() }, wide, Icons.Rounded.Delete) }
+            item { TvButton(tr("Retirer de la playlist"), { viewModel.removeTrack(playlistId, index); dismiss() }, wide, Icons.Rounded.Delete) }
         }
     }
 }
@@ -124,22 +124,22 @@ internal fun TvLocalFoldersPanel(viewModel: LocalSongsViewModel = hiltViewModel(
         if (uri != null) viewModel.addFolder(uri)
     }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        TvHeading("Dossiers")
+        TvHeading(tr("Dossiers"))
         TvButtonRow {
-            item { TvButton("Ajouter un dossier", {
+            item { TvButton(tr("Ajouter un dossier"), {
                 try { folderPicker.launch(null) } catch (_: android.content.ActivityNotFoundException) {
-                    error = "Cette télé n'a pas de sélecteur de fichiers. Installe un gestionnaire de fichiers pour choisir un dossier."
+                    error = tr("Cette télé n'a pas de sélecteur de fichiers. Installe un gestionnaire de fichiers pour choisir un dossier.")
                 }
             }) }
-            item { TvButton("Analyser à nouveau les dossiers", viewModel::rescan) }
+            item { TvButton(tr("Analyser à nouveau les dossiers"), viewModel::rescan) }
         }
         folders.forEach { folder ->
-            TvTrackRow(viewModel.label(folder), "Dossier importé", null, { viewModel.rescan() }, trailing = {
-                TvButton("Oublier", { viewModel.forget(folder) })
+            TvTrackRow(viewModel.label(folder), tr("Dossier importé"), null, { viewModel.rescan() }, trailing = {
+                TvButton(tr("Oublier"), { viewModel.forget(folder) })
             })
         }
         if (importState is com.lastwave.app.data.localmusic.LocalMusicLibrary.ImportState.Scanning ||
-            importState is com.lastwave.app.data.localmusic.LocalMusicLibrary.ImportState.Copying) TvMessage("Importation de la musique de l'appareil…")
+            importState is com.lastwave.app.data.localmusic.LocalMusicLibrary.ImportState.Copying) TvMessage(tr("Importation de la musique de l'appareil…"))
         error?.let { TvMessage(it) }
     }
 }
@@ -149,31 +149,31 @@ fun TvFeedPlaylistScreen(playlistId: String, onNavigate: (String) -> Unit, viewM
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     LaunchedEffect(playlistId) { viewModel.load(playlistId) }
     when (val current = state) {
-        FeedPlaylistDetailUiState.Loading -> Box(Modifier.tvPage()) { TvLoading("Chargement de la playlist", TvLoadingShape.DETAIL) }
+        FeedPlaylistDetailUiState.Loading -> Box(Modifier.tvPage()) { TvLoading(tr("Chargement de la playlist"), TvLoadingShape.DETAIL) }
         is FeedPlaylistDetailUiState.Error -> TvErrorPage(current.message) { viewModel.load(playlistId, true) }
         is FeedPlaylistDetailUiState.Success -> {
             val playlist = current.playlist
             TvDetailLayout(
                 title = playlist.title,
-                subtitle = listOfNotNull(playlist.author?.takeIf(String::isNotBlank), "${maxOf(playlist.trackCount, playlist.tracks.size)} titres").joinToString(" · "),
+                subtitle = listOfNotNull(playlist.author?.takeIf(String::isNotBlank), tvCount(maxOf(playlist.trackCount, playlist.tracks.size), "titre")).joinToString(" · "),
                 artworkUrl = playlist.artworkUrl ?: playlist.tracks.firstOrNull()?.artworkUrl,
-                kind = "Playlist",
+                kind = tr("Playlist"),
                 photo = rememberTvArtistPhoto(playlist.tracks.firstOrNull()?.artist),
                 onPlay = { viewModel.playFrom(0); onNavigate(TV_PLAYER_ROUTE) },
                 actions = listOf(
-                    TvPageAction("Aléatoire", Icons.Rounded.Shuffle) { viewModel.shuffle(); onNavigate(TV_PLAYER_ROUTE) },
-                    if (current.savedToLibrary) TvPageAction("Dans ta bibliothèque", Icons.Rounded.LibraryAddCheck) {}
-                    else TvPageAction(if (current.isSaving) "Enregistrement…" else "Ajouter à la bibliothèque", Icons.Rounded.LibraryAdd, viewModel::saveToLibrary),
-                    TvPageAction("Actualiser", Icons.Rounded.Refresh) { viewModel.load(playlistId, true) },
+                    TvPageAction(tr("Aléatoire"), Icons.Rounded.Shuffle) { viewModel.shuffle(); onNavigate(TV_PLAYER_ROUTE) },
+                    if (current.savedToLibrary) TvPageAction(tr("Dans ta bibliothèque"), Icons.Rounded.LibraryAddCheck) {}
+                    else TvPageAction(if (current.isSaving) tr("Enregistrement…") else tr("Ajouter à la bibliothèque"), Icons.Rounded.LibraryAdd, viewModel::saveToLibrary),
+                    TvPageAction(tr("Actualiser"), Icons.Rounded.Refresh) { viewModel.load(playlistId, true) },
                 ),
             ) {
                 current.saveError?.let { error -> item(key = "save_error") { TvMessage(error, viewModel::saveToLibrary) } }
                 current.loadError?.let { error -> item(key = "load_error") { TvMessage(error) { viewModel.load(playlistId, true) } } }
-                if (playlist.tracks.isEmpty() && !current.isLoadingMore) item(key = "empty") { TvEmptyPage(Icons.Rounded.MusicOff, "Aucun titre à lire ici") }
+                if (playlist.tracks.isEmpty() && !current.isLoadingMore) item(key = "empty") { TvEmptyPage(Icons.Rounded.MusicOff, tr("Aucun titre à lire ici")) }
                 itemsIndexed(playlist.tracks, key = { index, _ -> index }, contentType = { _, _ -> "track" }) { index, track ->
                     TvDetailTrack(remember(track) { track.toPlayableTrack() }, { viewModel.playFrom(index); onNavigate(TV_PLAYER_ROUTE) })
                 }
-                if (current.isLoadingMore) item(key = "loading_more") { TvLoading("Chargement d'autres titres", TvLoadingShape.LINE) }
+                if (current.isLoadingMore) item(key = "loading_more") { TvLoading(tr("Chargement d'autres titres"), TvLoadingShape.LINE) }
             }
         }
     }

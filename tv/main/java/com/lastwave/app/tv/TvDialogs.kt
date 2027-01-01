@@ -47,7 +47,7 @@ internal fun TvNoticeDialog(message: String, onDismiss: () -> Unit) {
 
 /** Asks in the middle of the screen, before something that cannot be undone. The safe answer has the focus, so OK pressed twice does no harm. */
 @Composable
-internal fun TvConfirmDialog(question: String, detail: String?, action: String, onDismiss: () -> Unit, cancel: String = "Annuler", onConfirm: () -> Unit) {
+internal fun TvConfirmDialog(question: String, detail: String?, action: String, onDismiss: () -> Unit, cancel: String = tr("Annuler"), onConfirm: () -> Unit) {
     val stay = remember { FocusRequester() }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.widthIn(max = 640.dp).tvMediaKeys(), shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainer) {

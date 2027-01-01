@@ -36,7 +36,6 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.temporal.TemporalAdjusters
-import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
@@ -85,7 +84,7 @@ internal class TvReleaseNews(val mine: List<TvRelease>, val all: List<TvRelease>
 internal fun tvFriday(day: LocalDate = LocalDate.now()): LocalDate = day.with(TemporalAdjusters.previousOrSame(DayOfWeek.FRIDAY))
 
 internal fun tvWeekTitle(friday: LocalDate, today: LocalDate = LocalDate.now()): String =
-    if (friday == tvFriday(today)) "Cette semaine" else "Vendredi " + friday.format(DateTimeFormatter.ofPattern("d MMMM", Locale.FRENCH))
+    if (friday == tvFriday(today)) tr("Cette semaine") else tr("Vendredi {0}", friday.format(DateTimeFormatter.ofPattern(tr("d MMMM"), tvLocale)))
 
 /** The last four weeks, or a little further back when they were quiet. */
 internal fun tvRadar(found: List<TvRelease>, today: LocalDate = LocalDate.now()): List<TvRelease> {
@@ -195,7 +194,7 @@ internal class TvReleasesViewModel @Inject constructor(private val finder: TvRel
 @Composable
 internal fun TvReleasesScreen(onNavigate: (String) -> Unit, viewModel: TvReleasesViewModel = hiltViewModel()) {
     val news = viewModel.news
-    if (viewModel.failed) TvErrorPage("Les sorties ne répondent pas pour l'instant.", viewModel::load)
+    if (viewModel.failed) TvErrorPage(tr("Les sorties ne répondent pas pour l'instant."), viewModel::load)
     else {
         if (news != null) LaunchedEffect(Unit) { viewModel.opened() }
         TvReleasesPage(news, onNavigate) { list, index, label -> viewModel.play(list, index, label); onNavigate("tv_player") }
@@ -206,21 +205,21 @@ internal fun TvReleasesScreen(onNavigate: (String) -> Unit, viewModel: TvRelease
 @Composable
 internal fun TvReleasesPage(news: TvReleaseNews?, onNavigate: (String) -> Unit, onPlay: (List<TvRelease>, Int, String) -> Unit) {
     LazyColumn(Modifier.fillMaxSize().focusRestorer(), verticalArrangement = Arrangement.spacedBy(16.dp), contentPadding = PaddingValues(start = 4.dp, end = 4.dp, bottom = 40.dp)) {
-        item("title") { TvHeading("Sorties du vendredi") }
+        item("title") { TvHeading(tr("Sorties du vendredi")) }
         item("actions") {
             TvButtonRow {
                 val latest = news?.weeks?.firstOrNull()
-                if (latest != null) item("play") { TvButton("Tout lire", { onPlay(latest.second, 0, "Sorties du vendredi") }, icon = Icons.Rounded.PlayArrow) }
-                item("radar") { TvButton("Radar des sorties", { onNavigate(TV_RADAR_ROUTE) }, icon = Icons.Rounded.Radar, vivid = 0) }
+                if (latest != null) item("play") { TvButton(tr("Tout lire"), { onPlay(latest.second, 0, tr("Sorties du vendredi")) }, icon = Icons.Rounded.PlayArrow) }
+                item("radar") { TvButton(tr("Radar des sorties"), { onNavigate(TV_RADAR_ROUTE) }, icon = Icons.Rounded.Radar, vivid = 0) }
             }
         }
-        if (news == null) item("loading") { TvLoading("Chargement des sorties", TvLoadingShape.SHELVES) }
+        if (news == null) item("loading") { TvLoading(tr("Chargement des sorties"), TvLoadingShape.SHELVES) }
         news?.weeks?.forEach { (friday, list) ->
             tvBrowseRow(tvWeekTitle(friday), list.mapIndexed { index, release ->
                 val single = release.n < 3
-                TvBrowseCard(release.t, if (single) release.a else "${release.a} · ${release.n} titres", release.img, release.piste.playable().takeIf { single }) {
+                TvBrowseCard(release.t, if (single) release.a else "${release.a} · ${tvCount(release.n, "titre")}", release.img, release.piste.playable().takeIf { single }) {
                     // A single starts at once, an album opens.
-                    if (single) onPlay(list, index, "Sorties du vendredi") else onNavigate(Screen.AlbumDetail.createRoute(release.t, release.a))
+                    if (single) onPlay(list, index, tr("Sorties du vendredi")) else onNavigate(Screen.AlbumDetail.createRoute(release.t, release.a))
                 }
             }, friday.toString())
         }
@@ -229,21 +228,21 @@ internal fun TvReleasesPage(news: TvReleaseNews?, onNavigate: (String) -> Unit, 
 
 @Composable
 internal fun TvRadarScreen(onNavigate: (String) -> Unit, viewModel: TvReleasesViewModel = hiltViewModel()) {
-    if (viewModel.failed) TvErrorPage("Le radar ne répond pas pour l'instant.", viewModel::load)
-    else TvRadarPage(viewModel.news?.mine) { list, index -> viewModel.play(list, index, "Radar des sorties"); onNavigate("tv_player") }
+    if (viewModel.failed) TvErrorPage(tr("Le radar ne répond pas pour l'instant."), viewModel::load)
+    else TvRadarPage(viewModel.news?.mine) { list, index -> viewModel.play(list, index, tr("Radar des sorties")); onNavigate("tv_player") }
 }
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 internal fun TvRadarPage(list: List<TvRelease>?, onPlay: (List<TvRelease>, Int) -> Unit) {
-    val day = remember { DateTimeFormatter.ofPattern("d MMMM", Locale.FRENCH) }
+    val day = remember { DateTimeFormatter.ofPattern(tr("d MMMM"), tvLocale) }
     LazyColumn(Modifier.fillMaxSize().focusRestorer(), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(start = 6.dp, end = 6.dp, bottom = 40.dp)) {
-        item("title") { TvHeading("Radar des sorties") }
+        item("title") { TvHeading(tr("Radar des sorties")) }
         when {
-            list == null -> item("loading") { TvLoading("Recherche des nouveautés de tes artistes") }
-            list.isEmpty() -> item("empty") { TvEmptyPage(Icons.Rounded.NewReleases, "Rien de neuf pour l'instant", detail = "Ajoute des playlists ou like des titres : les nouveautés de tes artistes arrivent ici.") }
+            list == null -> item("loading") { TvLoading(tr("Recherche des nouveautés de tes artistes")) }
+            list.isEmpty() -> item("empty") { TvEmptyPage(Icons.Rounded.NewReleases, tr("Rien de neuf pour l'instant"), detail = tr("Ajoute des playlists ou like des titres : les nouveautés de tes artistes arrivent ici.")) }
             else -> {
-                item("play") { TvButtonRow { item { TvButton("Tout lire", { onPlay(list, 0) }, icon = Icons.Rounded.PlayArrow) } } }
+                item("play") { TvButtonRow { item { TvButton(tr("Tout lire"), { onPlay(list, 0) }, icon = Icons.Rounded.PlayArrow) } } }
                 itemsIndexed(list, key = { _, release -> release.id }) { index, release ->
                     TvTrackRow(release.piste.t, "${release.piste.a} · ${release.day.format(day)}", release.img, { onPlay(list, index) }, track = release.piste.playable())
                 }

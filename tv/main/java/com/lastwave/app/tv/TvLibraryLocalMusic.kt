@@ -72,12 +72,12 @@ internal fun tvLocalView(
 ): TvLocalView {
     val groups = when (tab) {
         "Albums" -> tracks.groupBy { "${it.albumArtist ?: it.artist}\u0000${it.album.orEmpty()}" }.map { (id, songs) ->
-            TvLocalGroup(id, "${songs.first().album?.takeIf(String::isNotBlank) ?: "Album inconnu"} · ${songs.first().albumArtist ?: songs.first().artist}",
+            TvLocalGroup(id, "${songs.first().album?.takeIf(String::isNotBlank) ?: tr("Album inconnu")} · ${songs.first().albumArtist ?: songs.first().artist}",
                 songs.sortedWith(compareBy({ it.discNumber ?: Int.MAX_VALUE }, { it.trackNumber ?: Int.MAX_VALUE }, { it.name.lowercase() })))
         }
-        "Artistes" -> tracks.groupBy { it.albumArtist ?: it.artist }.map { (artist, songs) -> TvLocalGroup(artist, artist.ifBlank { "Artiste inconnu" }, songs) }
+        tr("Artistes") -> tracks.groupBy { it.albumArtist ?: it.artist }.map { (artist, songs) -> TvLocalGroup(artist, artist.ifBlank { tr("Artiste inconnu") }, songs) }
         "Dossiers" -> {
-            val grouped = tracks.groupBy { trackFolders[it.url] ?: it.url.substringBeforeLast('/', "Musique de l'appareil") }.toMutableMap()
+            val grouped = tracks.groupBy { trackFolders[it.url] ?: it.url.substringBeforeLast('/', tr("Musique de l'appareil")) }.toMutableMap()
             folderNames.keys.forEach { grouped.putIfAbsent(it, emptyList()) }
             grouped.map { (id, songs) -> TvLocalGroup(id, folderNames[id] ?: id.substringAfterLast('/'), songs) }
         }
@@ -177,7 +177,7 @@ fun TvLocalMusicScreen(
         if (selection.isNotEmpty()) selection = emptyList() else closeGroup()
     }
     fun play(index: Int, shuffle: Boolean = false) {
-        viewModel.playTracks(displayed, index, group?.title ?: "Musique de l'appareil", shuffle)
+        viewModel.playTracks(displayed, index, group?.title ?: tr("Musique de l'appareil"), shuffle)
         if (displayed.isNotEmpty()) onNavigate("tv_player")
     }
     LazyColumn(
@@ -186,26 +186,26 @@ fun TvLocalMusicScreen(
     ) {
         item(key = "header", contentType = "header") {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                TvHeading(group?.title ?: "Musique de l'appareil")
-                TvTextField(query, { query = it }, "Rechercher dans la musique de l'appareil", icon = Icons.Rounded.Search)
+                TvHeading(group?.title ?: tr("Musique de l'appareil"))
+                TvTextField(query, { query = it }, tr("Rechercher dans la musique de l'appareil"), icon = Icons.Rounded.Search)
                 TvButtonRow {
-                    if (groupId != null) item { TvButton("Tout voir : ${tab.lowercase()}", { closeGroup() }) }
+                    if (groupId != null) item { TvButton(tr("Tout voir : {0}", tr(tab)), { closeGroup() }) }
                     items(listOf("Titres", "Albums", "Artistes", "Dossiers", "Playlists", "Aimés")) { value ->
-                        TvButton(value, { tab = value; groupId = null; selection = emptyList() }, selected = tab == value)
+                        TvButton(tr(value), { tab = value; groupId = null; selection = emptyList() }, selected = tab == value)
                     }
                 }
                 TvButtonRow {
-                    item { TvButton("Lire", { play(0) }) }
-                    item { TvButton("Aléatoire", { play(0, true) }) }
-                    item { TvButton(if (autoScan) "Analyse auto : activée" else "Analyse auto : désactivée", {
+                    item { TvButton(tr("Lire"), { play(0) }) }
+                    item { TvButton(tr("Aléatoire"), { play(0, true) }) }
+                    item { TvButton(if (autoScan) tr("Analyse auto : activée") else tr("Analyse auto : désactivée"), {
                         if (autoScan || viewModel.hasAudioPermission()) viewModel.setAutoScanEnabled(!autoScan)
                         else permission.launch(if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_AUDIO else Manifest.permission.READ_EXTERNAL_STORAGE)
                     }) }
-                    item { TvButton(if (filterNonMusic) "Hors musique : masqué" else "Hors musique : affiché", { viewModel.setFilterNonMusicAudio(!filterNonMusic) }) }
-                    item { TvButton("Nouvelle playlist hors ligne", { rename = false; playlistName = ""; playlistDialog = true }) }
+                    item { TvButton(if (filterNonMusic) tr("Hors musique : masqué") else tr("Hors musique : affiché"), { viewModel.setFilterNonMusicAudio(!filterNonMusic) }) }
+                    item { TvButton(tr("Nouvelle playlist hors ligne"), { rename = false; playlistName = ""; playlistDialog = true }) }
                     if (currentOffline != null) {
-                        item { TvButton("Renommer la playlist", { rename = true; playlistName = currentOffline.name; playlistDialog = true }) }
-                        item { TvButton("Supprimer la playlist", { playlistDelete = true }) }
+                        item { TvButton(tr("Renommer la playlist"), { rename = true; playlistName = currentOffline.name; playlistDialog = true }) }
+                        item { TvButton(tr("Supprimer la playlist"), { playlistDelete = true }) }
                     }
                 }
                 TvButtonRow {
@@ -214,34 +214,34 @@ fun TvLocalMusicScreen(
                             sort = mode; LocalSortMemory.save(context, sort, ascending)
                         }, selected = sort == mode)
                     }
-                    item { TvButton(if (ascending) "Croissant" else "Décroissant", {
+                    item { TvButton(if (ascending) tr("Croissant") else tr("Décroissant"), {
                         ascending = !ascending; LocalSortMemory.save(context, sort, ascending)
                     }) }
                 }
-                if (permissionDenied) TvMessage("Accès à la musique refusé. Tu peux toujours ajouter des dossiers avec le sélecteur de fichiers.")
+                if (permissionDenied) TvMessage(tr("Accès à la musique refusé. Tu peux toujours ajouter des dossiers avec le sélecteur de fichiers."))
                 if (selection.isNotEmpty()) TvButtonRow {
-                    item { TvButton("Annuler la sélection (${selection.size})", { selection = emptyList() }) }
-                    item { TvButton("Lire ensuite", { viewModel.playNext(selectedTracks); selection = emptyList() }) }
-                    item { TvButton("Ajouter à la file d'attente", { viewModel.addToQueue(selectedTracks); selection = emptyList() }) }
-                    item { TvButton("Aimer la sélection", { viewModel.setAllOfflineLiked(selectedTracks, true); selection = emptyList() }) }
-                    item { TvButton("Ajouter à une playlist", { addSelection = true }) }
-                    item { TvButton("Retirer la sélection", { removeConfirm = true }) }
+                    item { TvButton(tr("Annuler la sélection ({0})", selection.size), { selection = emptyList() }) }
+                    item { TvButton(tr("Lire ensuite"), { viewModel.playNext(selectedTracks); selection = emptyList() }) }
+                    item { TvButton(tr("Ajouter à la file d'attente"), { viewModel.addToQueue(selectedTracks); selection = emptyList() }) }
+                    item { TvButton(tr("Aimer la sélection"), { viewModel.setAllOfflineLiked(selectedTracks, true); selection = emptyList() }) }
+                    item { TvButton(tr("Ajouter à une playlist"), { addSelection = true }) }
+                    item { TvButton(tr("Retirer la sélection"), { removeConfirm = true }) }
                 }
             }
         }
         if (tab == "Dossiers" && groupId == null) item(key = "folders") { TvLocalFoldersPanel() }
-        if (view == null || (state.isLoading && tracks.isEmpty())) item(key = "loading") { TvLoading("Chargement de la musique de l'appareil") }
+        if (view == null || (state.isLoading && tracks.isEmpty())) item(key = "loading") { TvLoading(tr("Chargement de la musique de l'appareil")) }
         if (importState is com.lastwave.app.data.localmusic.LocalMusicLibrary.ImportState.Finished) item(key = "finished") {
-            TvMessage("Analyse de la musique terminée.")
-            TvButton("Fermer", { viewModel.acknowledgeReport(); library.load() })
+            TvMessage(tr("Analyse de la musique terminée."))
+            TvButton(tr("Fermer"), { viewModel.acknowledgeReport(); library.load() })
         }
         val groups = view?.groups
         if (groups != null) {
             if (groups.isEmpty() && ready) item(key = "empty_groups") {
-                TvEmptyPage(Icons.Rounded.LibraryMusic, if (query.isBlank()) "$tab : rien pour l'instant" else "Aucun résultat pour « ${query.trim()} »")
+                TvEmptyPage(Icons.Rounded.LibraryMusic, if (query.isBlank()) tr("{0} : rien pour l'instant", tr(tab)) else tr("Aucun résultat pour « {0} »", query.trim()))
             }
             itemsIndexed(groups, key = { index, _ -> index }, contentType = { _, _ -> "group" }) { index, item ->
-                TvTrackRow(item.title, tvSongs(item.tracks.size), item.tracks.firstOrNull()?.artworkUrl, {
+                TvTrackRow(item.title, tvCount(item.tracks.size, "titre"), item.tracks.firstOrNull()?.artworkUrl, {
                     openedIndex = index
                     targetIndex = 0
                     songList.requestScrollToItem(0)
@@ -250,13 +250,13 @@ fun TvLocalMusicScreen(
             }
         } else {
             if (displayed.isEmpty() && ready) item(key = "empty") {
-                if (query.isNotBlank()) TvEmptyPage(Icons.Rounded.Search, "Aucun résultat pour « ${query.trim()} »")
-                else TvEmptyPage(Icons.Rounded.LibraryMusic, "Aucun titre ici", detail = "Ajoute un dossier de musique dans Dossiers, ou active l'analyse auto.")
+                if (query.isNotBlank()) TvEmptyPage(Icons.Rounded.Search, tr("Aucun résultat pour « {0} »", query.trim()))
+                else TvEmptyPage(Icons.Rounded.LibraryMusic, tr("Aucun titre ici"), detail = tr("Ajoute un dossier de musique dans Dossiers, ou active l'analyse auto."))
             }
             // Songs are known by their place: after one is removed or the order changes, the focus stays where it is.
             itemsIndexed(displayed, key = { index, _ -> index }, contentType = { _, _ -> "track" }) { index, track ->
                 val liked = LocalOfflineRepository.normalizeUrl(track.url) in offlineLikes
-                TvTrackRow(track.name, "${track.artist}${if (liked) " · Liked" else ""}${if (track.url in selection) " · Selected" else ""}", track.artworkUrl,
+                TvTrackRow(track.name, "${track.artist}${if (liked) tr(" · Aimé") else ""}${if (track.url in selection) tr(" · Sélectionné") else ""}", track.artworkUrl,
                     { if (selection.isEmpty()) play(index) else select(track) }, if (index == targetIndex) Modifier.focusRequester(target) else Modifier,
                     track = remember(track) { track.toPlayableTrack() }, playing = track.url in selection, onHold = { held = track })
             }
@@ -266,36 +266,34 @@ fun TvLocalMusicScreen(
         val liked = LocalOfflineRepository.normalizeUrl(track.url) in offlineLikes
         val wide = Modifier.fillMaxWidth()
         TvPlayerDialog(track.name, { held = null }) {
-            item { TvButton(if (track.url in selection) "Désélectionner" else "Sélectionner", { select(track); held = null }, wide, Icons.Rounded.CheckCircle) }
-            item { TvButton(if (liked) "Ne plus aimer" else "J'aime", { viewModel.toggleOfflineLike(track); held = null }, wide, Icons.Rounded.Favorite) }
-            item { TvButton("Options du titre", { songOptions = track; held = null }, wide, Icons.Rounded.MoreHoriz) }
+            item { TvButton(if (track.url in selection) tr("Désélectionner") else tr("Sélectionner"), { select(track); held = null }, wide, Icons.Rounded.CheckCircle) }
+            item { TvButton(if (liked) tr("Ne plus aimer") else tr("J'aime"), { viewModel.toggleOfflineLike(track); held = null }, wide, Icons.Rounded.Favorite) }
+            item { TvButton(tr("Options du titre"), { songOptions = track; held = null }, wide, Icons.Rounded.MoreHoriz) }
         }
     }
     songOptions?.let { track -> TvTrackActions(track.toPlayableTrack(), { songOptions = null }) }
-    if (playlistDialog) TvPlayerDialog(if (rename) "Renommer la playlist hors ligne" else "Nouvelle playlist hors ligne", { playlistDialog = false }) {
-        item { TvTextField(playlistName, { playlistName = it }, "Nom de la playlist") }
-        if (playlistName.isNotBlank()) item { TvButton("Enregistrer", {
+    if (playlistDialog) TvPlayerDialog(if (rename) tr("Renommer la playlist hors ligne") else tr("Nouvelle playlist hors ligne"), { playlistDialog = false }) {
+        item { TvTextField(playlistName, { playlistName = it }, tr("Nom de la playlist")) }
+        if (playlistName.isNotBlank()) item { TvButton(tr("Enregistrer"), {
             if (rename && currentOffline != null) viewModel.renameOfflinePlaylist(currentOffline.id, playlistName)
             else viewModel.createOfflinePlaylist(playlistName, selectedTracks)
             playlistDialog = false
         }) }
     }
-    if (addSelection) TvPlayerDialog("Ajouter les titres sélectionnés", { addSelection = false }) {
-        if (offlinePlaylists.isEmpty()) item { TvMessage("Crée d'abord une playlist hors ligne.") }
+    if (addSelection) TvPlayerDialog(tr("Ajouter les titres sélectionnés"), { addSelection = false }) {
+        if (offlinePlaylists.isEmpty()) item { TvMessage(tr("Crée d'abord une playlist hors ligne.")) }
         items(offlinePlaylists, key = { it.id }) { playlist ->
             TvButton(playlist.name, { viewModel.addTracksToOfflinePlaylist(playlist.id, selectedTracks); addSelection = false; selection = emptyList() })
         }
     }
-    if (playlistDelete && currentOffline != null) TvPlayerDialog("Supprimer ${currentOffline.name} ?", { playlistDelete = false }) {
-        item { TvButton("Supprimer la playlist", { viewModel.deleteOfflinePlaylist(currentOffline.id); playlistDelete = false; groupId = null }) }
+    if (playlistDelete && currentOffline != null) TvPlayerDialog(tr("Supprimer {0} ?", currentOffline.name), { playlistDelete = false }) {
+        item { TvButton(tr("Supprimer la playlist"), { viewModel.deleteOfflinePlaylist(currentOffline.id); playlistDelete = false; groupId = null }) }
     }
-    if (removeConfirm) TvPlayerDialog("Retirer ${selection.size} titres de la ${if (currentOffline == null) "bibliothèque" else "playlist"} ?", { removeConfirm = false }) {
-        item { TvButton("Retirer", {
+    if (removeConfirm) TvPlayerDialog(tr("Retirer {0} titres de la {1} ?", selection.size, if (currentOffline == null) tr("bibliothèque") else tr("playlist")), { removeConfirm = false }) {
+        item { TvButton(tr("Retirer"), {
             if (currentOffline != null) selectedTracks.forEach { viewModel.removeTrackFromOfflinePlaylist(currentOffline.id, it.url) }
             else viewModel.removeTracksFromLibrary(selectedTracks)
             removeConfirm = false; selection = emptyList()
         }) }
     }
 }
-
-private fun tvSongs(count: Int): String = if (count in 0..1) "$count titre" else "$count titres"

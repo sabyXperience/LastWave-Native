@@ -38,24 +38,24 @@ internal fun TvPhoneSyncSettings(viewModel: TvPhoneSyncViewModel = hiltViewModel
     var stopping by remember { mutableStateOf(false) }
     var remote by remember { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        TvHeading("Wasaby sur l'iPhone")
-        TvPreferenceRow(tvLink("Télécommande sur l'iPhone", hint = "Choisis la musique de la télé depuis ton téléphone.") { remote = true })
+        TvHeading(tr("Wasaby sur l'iPhone"))
+        TvPreferenceRow(tvLink(tr("Télécommande sur l'iPhone"), hint = tr("Choisis la musique de la télé depuis ton téléphone.")) { remote = true })
         if (state.linked) {
-            val last = if (state.at <= 0) "Jamais" else DateUtils.getRelativeTimeSpanString(state.at, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS).toString()
-            TvPreferenceRow(tvLink("Synchroniser avec l'iPhone", if (state.busy) "Synchronisation…" else last, "Playlists, titres likés, rangées, albums, artistes et statistiques sont les mêmes partout.") {
+            val last = if (state.at <= 0) tr("Jamais") else DateUtils.getRelativeTimeSpanString(state.at, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS).toString()
+            TvPreferenceRow(tvLink(tr("Synchroniser avec l'iPhone"), if (state.busy) tr("Synchronisation…") else last, tr("Playlists, titres likés, rangées, albums, artistes et statistiques sont les mêmes partout.")) {
                 if (!state.busy) viewModel.syncNow()
             })
-            TvPreferenceRow(tvLink("Arrêter la synchro sur cette télé") { stopping = true })
+            TvPreferenceRow(tvLink(tr("Arrêter la synchro sur cette télé")) { stopping = true })
         } else {
             Text(
-                "Sur l'iPhone : Créer, puis Synchroniser iPhone, PC et télé. Saisis ici le code de 8 lettres.",
+                tr("Sur l'iPhone : Créer, puis Synchroniser iPhone, PC et télé. Saisis ici le code de 8 lettres."),
                 Modifier.padding(horizontal = 6.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            TvTextField(code, { code = it }, "Code de l'iPhone", onDone = { if (!state.busy) viewModel.link(code) })
-            if (code.isNotBlank()) TvButton(if (state.busy) "Connexion…" else "Relier à l'iPhone", { if (!state.busy) viewModel.link(code) })
+            TvTextField(code, { code = it }, tr("Code de l'iPhone"), onDone = { if (!state.busy) viewModel.link(code) })
+            if (code.isNotBlank()) TvButton(if (state.busy) tr("Connexion…") else tr("Relier à l'iPhone"), { if (!state.busy) viewModel.link(code) })
         }
         state.message?.let { Text(it, Modifier.padding(horizontal = 6.dp), style = MaterialTheme.typography.bodyLarge) }
     }
     if (remote) TvRemoteDialog({ remote = false })
-    if (stopping) TvConfirmDialog("Arrêter la synchro sur cette télé ?", "Tes playlists restent ici. Elles ne suivront plus celles de l'iPhone.", "Arrêter", { stopping = false }) { viewModel.unlink() }
+    if (stopping) TvConfirmDialog(tr("Arrêter la synchro sur cette télé ?"), tr("Tes playlists restent ici. Elles ne suivront plus celles de l'iPhone."), tr("Arrêter"), { stopping = false }) { viewModel.unlink() }
 }

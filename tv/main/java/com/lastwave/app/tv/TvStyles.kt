@@ -119,22 +119,22 @@ internal fun rememberTvStyles(playlists: List<SavedPlaylist>, viewModel: TvStyle
 @Composable
 internal fun TvStyleScreen(style: String, onNavigate: (String) -> Unit, viewModel: TvStylesViewModel = hiltViewModel()) {
     val songs by produceState<List<GeneratedTrack>?>(null, style) { value = withContext(Dispatchers.Default) { viewModel.songs(style) } }
-    TvStylePage(style, songs) { list, index -> viewModel.play(list, index, style); onNavigate("tv_player") }
+    TvStylePage(tr(style), songs) { list, index -> viewModel.play(list, index, tr(style)); onNavigate("tv_player") }
 }
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-internal fun TvStylePage(style: String, songs: List<GeneratedTrack>?, empty: String = "Aucun titre de ce style dans ta bibliothèque", onPlay: (List<GeneratedTrack>, Int) -> Unit) {
+internal fun TvStylePage(style: String, songs: List<GeneratedTrack>?, empty: String = tr("Aucun titre de ce style dans ta bibliothèque"), onPlay: (List<GeneratedTrack>, Int) -> Unit) {
     LazyColumn(Modifier.fillMaxSize().focusRestorer(), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(start = 6.dp, end = 6.dp, bottom = 40.dp)) {
         item("title") { TvHeading(style) }
         when {
-            songs == null -> item("loading") { TvLoading("Chargement") }
+            songs == null -> item("loading") { TvLoading(tr("Chargement")) }
             songs.isEmpty() -> item("empty") { TvEmptyPage(Icons.Rounded.LibraryMusic, empty) }
             else -> {
                 item("play") {
                     TvButtonRow {
-                        item { TvButton("Tout lire", { onPlay(songs, 0) }, icon = Icons.Rounded.PlayArrow) }
-                        item { TvButton("Aléatoire", { onPlay(songs.shuffled(), 0) }, icon = Icons.Rounded.Shuffle) }
+                        item { TvButton(tr("Tout lire"), { onPlay(songs, 0) }, icon = Icons.Rounded.PlayArrow) }
+                        item { TvButton(tr("Aléatoire"), { onPlay(songs.shuffled(), 0) }, icon = Icons.Rounded.Shuffle) }
                     }
                 }
                 itemsIndexed(songs, key = { index, _ -> index }) { index, song ->

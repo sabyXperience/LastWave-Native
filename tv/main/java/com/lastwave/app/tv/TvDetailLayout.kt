@@ -70,7 +70,7 @@ internal fun TvDetailLayout(
                 style = type.labelSmall, color = colors.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis,
             )
             Row(Modifier.padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                (actions + TvPageAction("Lire", Icons.Rounded.PlayArrow, onPlay)).forEachIndexed { index, action ->
+                (actions + TvPageAction(tr("Lire"), Icons.Rounded.PlayArrow, onPlay)).forEachIndexed { index, action ->
                     val main = index == actions.size
                     if (main) Spacer(Modifier.weight(1f))
                     TvIconButton(

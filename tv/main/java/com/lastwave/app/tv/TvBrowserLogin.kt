@@ -61,7 +61,7 @@ internal fun TvBrowserLoginDialog(
         if (busyNow) return
         val cookie = runCatching { provider.readSession(browser?.url) }.getOrNull()
         if (cookie == null) {
-            if (explicit) error = "Pas encore connecté. Termine d'abord les étapes sur la page."
+            if (explicit) error = tr("Pas encore connecté. Termine d'abord les étapes sur la page.")
         } else if (explicit || cookie != attemptedCookie) {
             attemptedCookie = cookie
             error = null
@@ -89,23 +89,23 @@ internal fun TvBrowserLoginDialog(
         val ready = browser != null
         Surface(Modifier.fillMaxSize().padding(horizontal = 48.dp, vertical = 27.dp), shape = MaterialTheme.shapes.large, color = colors.surfaceContainer) {
             Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Se connecter à ${provider.title}", Modifier.padding(horizontal = 6.dp), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text(tr("Se connecter à {0}", provider.title), Modifier.padding(horizontal = 6.dp), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 // Not a lazy row: Back must always find its first button, also when that is scrolled away.
                 Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 6.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     if (ready) {
-                        TvButton("Utiliser la page", { browser?.requestFocus() }, Modifier.focusRequester(controls))
-                        TvButton("Champ suivant", { browser?.traverseLoginField(false) })
-                        TvButton("Champ précédent", { browser?.traverseLoginField(true) })
-                        TvButton("Page précédente", { browser?.let { if (it.canGoBack()) it.goBack() } })
-                        TvButton("Recharger", { if (!busy) { error = null; browser?.reload() } })
-                        TvButton("Je suis connecté", { capture(true) })
+                        TvButton(tr("Utiliser la page"), { browser?.requestFocus() }, Modifier.focusRequester(controls))
+                        TvButton(tr("Champ suivant"), { browser?.traverseLoginField(false) })
+                        TvButton(tr("Champ précédent"), { browser?.traverseLoginField(true) })
+                        TvButton(tr("Page précédente"), { browser?.let { if (it.canGoBack()) it.goBack() } })
+                        TvButton(tr("Recharger"), { if (!busy) { error = null; browser?.reload() } })
+                        TvButton(tr("Je suis connecté"), { capture(true) })
                     }
-                    TvButton("Fermer", onDismiss, if (ready) Modifier else Modifier.focusRequester(controls))
+                    TvButton(tr("Fermer"), onDismiss, if (ready) Modifier else Modifier.focusRequester(controls))
                 }
                 Text(
                     when {
-                        busy -> "Connexion de ton compte…"
-                        else -> error ?: status ?: if (loading) "Chargement de la page de connexion…" else "Appuie sur Retour pour quitter la page et revenir à ces boutons."
+                        busy -> tr("Connexion de ton compte…")
+                        else -> error ?: status ?: if (loading) tr("Chargement de la page de connexion…") else tr("Appuie sur Retour pour quitter la page et revenir à ces boutons.")
                     },
                     Modifier.padding(horizontal = 6.dp), style = MaterialTheme.typography.bodyLarge,
                     color = if (!busy && error != null) colors.error else colors.onSurfaceVariant,
@@ -140,13 +140,13 @@ internal fun TvBrowserLoginDialog(
                                     override fun onReceivedError(view: WebView?, request: WebResourceRequest?, failure: WebResourceError?) {
                                         if (request?.isForMainFrame == true) {
                                             loading = false
-                                            error = "La page ne s'est pas chargée. Vérifie la connexion internet, puis choisis Recharger."
+                                            error = tr("La page ne s'est pas chargée. Vérifie la connexion internet, puis choisis Recharger.")
                                         }
                                     }
                                     override fun onReceivedSslError(view: WebView?, handler: SslErrorHandler?, failure: SslError?) {
                                         handler?.cancel()
                                         loading = false
-                                        error = "Pas de connexion sécurisée. Vérifie la date et l'heure de la télé, puis choisis Recharger."
+                                        error = tr("Pas de connexion sécurisée. Vérifie la date et l'heure de la télé, puis choisis Recharger.")
                                     }
                                     override fun onRenderProcessGone(view: WebView?, detail: RenderProcessGoneDetail?): Boolean {
                                         val active = view != null && browser === view
@@ -154,7 +154,7 @@ internal fun TvBrowserLoginDialog(
                                         view?.releaseLoginBrowser(rendererGone = true)
                                         if (active) {
                                             loading = false
-                                            error = "La page de connexion s'est arrêtée. Ferme cette fenêtre et réessaie."
+                                            error = tr("La page de connexion s'est arrêtée. Ferme cette fenêtre et réessaie.")
                                         }
                                         return true
                                     }
@@ -174,7 +174,7 @@ internal fun TvBrowserLoginDialog(
                                             browser = null
                                             view.releaseLoginBrowser()
                                             loading = false
-                                            error = "Impossible d'ouvrir la page de connexion. Ferme cette fenêtre et réessaie."
+                                            error = tr("Impossible d'ouvrir la page de connexion. Ferme cette fenêtre et réessaie.")
                                         }
                                     }
                                 }
@@ -182,12 +182,12 @@ internal fun TvBrowserLoginDialog(
                                 browser = null
                                 created?.releaseLoginBrowser()
                                 loading = false
-                                error = NO_WEBVIEW
+                                error = tr(NO_WEBVIEW)
                             } catch (_: LinkageError) {
                                 browser = null
                                 created?.releaseLoginBrowser()
                                 loading = false
-                                error = NO_WEBVIEW
+                                error = tr(NO_WEBVIEW)
                             }
                             holder
                         },

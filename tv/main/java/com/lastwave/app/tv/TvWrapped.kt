@@ -117,7 +117,7 @@ internal class TvWrappedViewModel @Inject constructor(private val repository: Wr
         }
     }
 
-    fun play() = player.playQueue(wrapped?.topTracks.orEmpty().map { it.playable() }, sourceLabel = "Ton année $year")
+    fun play() = player.playQueue(wrapped?.topTracks.orEmpty().map { it.playable() }, sourceLabel = tr("Ton année {0}", year))
 }
 
 private fun WrappedRankedTrack.playable() = PlayableTrack(
@@ -131,9 +131,9 @@ internal fun TvWrappedScreen(onNavigate: (String) -> Unit, viewModel: TvWrappedV
         wrapped != null && !wrapped.isEmpty -> TvWrappedLayout(remember(wrapped) { TvYear(wrapped) }) { viewModel.play(); onNavigate(TV_PLAYER_ROUTE) }
         else -> Box(Modifier.fillMaxSize().padding(48.dp), contentAlignment = Alignment.Center) {
             when {
-                wrapped != null -> TvEmptyPage(Icons.Rounded.Celebration, "Ton année ${viewModel.year} est encore vide", detail = "Écoute de la musique sur cette télé, puis reviens voir.")
-                viewModel.failed -> TvEmptyPage(Icons.Rounded.CloudOff, "Impossible de préparer ton année", action = "Réessayer", onAction = viewModel::load)
-                else -> TvLoading("Je prépare ton année en musique…", TvLoadingShape.LINE)
+                wrapped != null -> TvEmptyPage(Icons.Rounded.Celebration, tr("Ton année {0} est encore vide", viewModel.year), detail = tr("Écoute de la musique sur cette télé, puis reviens voir."))
+                viewModel.failed -> TvEmptyPage(Icons.Rounded.CloudOff, tr("Impossible de préparer ton année"), action = tr("Réessayer"), onAction = viewModel::load)
+                else -> TvLoading(tr("Je prépare ton année en musique…"), TvLoadingShape.LINE)
             }
         }
     }
@@ -181,50 +181,50 @@ internal fun TvWrappedLayout(year: TvYear, onPlay: () -> Unit) {
 @Composable
 private fun TvWrappedSlideContent(slide: TvWrappedSlide, year: TvYear, onPlay: () -> Unit, onAgain: () -> Unit) {
     when (slide) {
-        TvWrappedSlide.INTRO -> TvWrappedWords("Wasaby", "Ton année ${year.year}\nen musique", "Ce que tu as écouté sur cette télé") { TvLogo(200.dp) }
+        TvWrappedSlide.INTRO -> TvWrappedWords("Wasaby", tr("Ton année {0}\nen musique", year.year), tr("Ce que tu as écouté sur cette télé")) { TvLogo(200.dp) }
         TvWrappedSlide.TIME -> {
             val hours = year.minutes / 60
             TvWrappedWords(
-                "Tu as écouté", "${tvNumber(year.minutes)} ${if (year.minutes > 1) "minutes" else "minute"}",
-                if (hours >= 48) "Soit ${hours / 24} jours de musique, jour et nuit." else if (hours >= 2) "Soit $hours heures de musique." else "Et ce n'est qu'un début.",
+                tr("Tu as écouté"), "${tvNumber(year.minutes)} ${if (year.minutes > 1) tr("minutes") else tr("minute")}",
+                if (hours >= 48) tr("Soit {0} jours de musique, jour et nuit.", hours / 24) else if (hours >= 2) tr("Soit {0} heures de musique.", hours) else tr("Et ce n'est qu'un début."),
             )
         }
         TvWrappedSlide.SONG -> year.songs.first().let { song ->
-            TvWrappedWords("Ton titre de l'année", song.title, "${song.artist} · ${tvPlays(song.playCount)}") {
+            TvWrappedWords(tr("Ton titre de l'année"), song.title, "${song.artist} · ${tvPlays(song.playCount)}") {
                 TvArtwork(rememberTvCover(remember(song) { song.playable() }), Modifier.size(280.dp), RoundedCornerShape(16.dp), sizePx = 640)
             }
         }
-        TvWrappedSlide.SONGS -> TvWrappedList("Tes titres préférés", year.songs.take(5).map { Triple(it.title, "${it.artist} · ${tvPlays(it.playCount)}", rememberTvCover(remember(it) { it.playable() })) })
+        TvWrappedSlide.SONGS -> TvWrappedList(tr("Tes titres préférés"), year.songs.take(5).map { Triple(it.title, "${it.artist} · ${tvPlays(it.playCount)}", rememberTvCover(remember(it) { it.playable() })) })
         TvWrappedSlide.ARTIST -> year.topArtists.first().let { artist ->
-            TvWrappedWords("Ton artiste de l'année", artist.name, "${tvPlays(artist.playCount)} · ${artist.sharePercent.toInt().coerceAtLeast(1)} % de ton temps d'écoute") {
+            TvWrappedWords(tr("Ton artiste de l'année"), artist.name, tr("{0} · {1} % de ton temps d'écoute", tvPlays(artist.playCount), artist.sharePercent.toInt().coerceAtLeast(1))) {
                 TvArtwork(artist.portraitUrl ?: rememberTvArtistPhoto(artist.name), Modifier.size(280.dp), CircleShape, sizePx = 640)
             }
         }
-        TvWrappedSlide.ARTISTS -> TvWrappedList("Tes artistes préférés", year.topArtists.take(5).map { Triple(it.name, tvPlays(it.playCount), it.portraitUrl) }, round = true)
+        TvWrappedSlide.ARTISTS -> TvWrappedList(tr("Tes artistes préférés"), year.topArtists.take(5).map { Triple(it.name, tvPlays(it.playCount), it.portraitUrl) }, round = true)
         TvWrappedSlide.HABITS -> year.habits?.let { habits ->
             val month = tvMonth(habits.activeMonth)
             TvWrappedWords(
-                "Ton heure préférée", "${habits.peakHour24} h",
+                tr("Ton heure préférée"), "${habits.peakHour24} h",
                 listOfNotNull(
-                    month?.let { "Ton mois le plus musical : $it." },
-                    if (habits.longestStreakDays > 1) "Ta plus longue série : ${habits.longestStreakDays} jours d'affilée." else null,
+                    month?.let { tr("Ton mois le plus musical : {0}.", it) },
+                    if (habits.longestStreakDays > 1) tr("Ta plus longue série : {0} jours d'affilée.", habits.longestStreakDays) else null,
                 ).joinToString("\n"),
             )
         }
-        TvWrappedSlide.AGE -> TvWrappedWords("Ton âge musical", "${year.age} ans", "D'après l'époque des titres que tu écoutes le plus.")
+        TvWrappedSlide.AGE -> TvWrappedWords(tr("Ton âge musical"), tr("{0} ans", year.age), tr("D'après l'époque des titres que tu écoutes le plus."))
         TvWrappedSlide.SUMMARY -> Column(Modifier.fillMaxSize().padding(start = 72.dp, end = 72.dp, top = 64.dp, bottom = 36.dp), verticalArrangement = Arrangement.SpaceBetween) {
-            Text("Ton année ${year.year}", style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Black, color = Color.White)
+            Text(tr("Ton année {0}", year.year), style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Black, color = Color.White)
             Row(horizontalArrangement = Arrangement.spacedBy(48.dp)) {
-                TvWrappedFacts("Titres", year.songs.take(5).map { it.title }, Modifier.weight(1f))
-                TvWrappedFacts("Artistes", year.topArtists.take(5).map { it.name }, Modifier.weight(1f))
-                TvWrappedFacts("En bref", listOfNotNull(
-                    "${tvNumber(year.minutes)} min d'écoute", tvCount(year.tracks, "titre"), tvCount(year.artists, "artiste"),
-                    if (year.days > 1) "${year.days} jours en musique" else null, year.genre?.let { "Genre : ${tvFr(it)}" },
+                TvWrappedFacts(tr("Titres"), year.songs.take(5).map { it.title }, Modifier.weight(1f))
+                TvWrappedFacts(tr("Artistes"), year.topArtists.take(5).map { it.name }, Modifier.weight(1f))
+                TvWrappedFacts(tr("En bref"), listOfNotNull(
+                    tr("{0} min d'écoute", tvNumber(year.minutes)), tvCount(year.tracks, "titre"), tvCount(year.artists, "artiste"),
+                    if (year.days > 1) tr("{0} jours en musique", year.days) else null, year.genre?.let { tr("Genre : {0}", tvFr(it)) },
                 ), Modifier.weight(1f))
             }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                TvButton("Écouter mon année", onPlay, icon = Icons.Rounded.PlayArrow)
-                TvButton("Revoir", onAgain, icon = Icons.Rounded.Replay)
+                TvButton(tr("Écouter mon année"), onPlay, icon = Icons.Rounded.PlayArrow)
+                TvButton(tr("Revoir"), onAgain, icon = Icons.Rounded.Replay)
             }
         }
     }
@@ -271,11 +271,11 @@ private fun TvWrappedFacts(title: String, lines: List<String>, modifier: Modifie
     lines.forEach { Text(it, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis) }
 }
 
-private fun tvNumber(value: Int): String = NumberFormat.getIntegerInstance(Locale.FRENCH).format(value)
+private fun tvNumber(value: Int): String = NumberFormat.getIntegerInstance(tvLocale).format(value)
 
-private fun tvPlays(count: Int): String = "${tvNumber(count)} ${if (count > 1) "écoutes" else "écoute"}"
+private fun tvPlays(count: Int): String = "${tvNumber(count)} ${if (count > 1) tr("écoutes") else tr("écoute")}"
 
 /** The recap names its month in English, or gives a dash. */
 internal fun tvMonth(name: String): String? =
     Month.entries.firstOrNull { it.getDisplayName(TextStyle.FULL, Locale.ENGLISH).equals(name, true) || it.getDisplayName(TextStyle.FULL, Locale.getDefault()).equals(name, true) }
-        ?.getDisplayName(TextStyle.FULL, Locale.FRENCH)
+        ?.getDisplayName(TextStyle.FULL, tvLocale)

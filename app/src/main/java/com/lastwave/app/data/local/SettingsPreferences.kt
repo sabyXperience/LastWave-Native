@@ -1518,7 +1518,7 @@ class SettingsPreferences @Inject constructor(
         }.getOrNull().let { AppLanguage.fromTag(it).tag }
 
     suspend fun setAppLanguage(language: AppLanguage) {
-        dataStore.edit { it[Keys.APP_LANGUAGE] = language.tag }
+        // The mirror first: the activity restarts as soon as the DataStore changes, and reads its language from the mirror.
         withContext(Dispatchers.IO) {
             runCatching {
                 appContext.getSharedPreferences(AppLanguage.SYNC_FILE, Context.MODE_PRIVATE)
@@ -1527,6 +1527,7 @@ class SettingsPreferences @Inject constructor(
                     .commit()
             }
         }
+        dataStore.edit { it[Keys.APP_LANGUAGE] = language.tag }
     }
 
     suspend fun setCanvasEnabled(enabled: Boolean) {

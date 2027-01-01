@@ -64,24 +64,24 @@ internal fun TvHomeScreen(onNavigate: (String) -> Unit, viewModel: FeedViewModel
         }
         if (!state.isChipActive) {
             fun playlistCards(list: List<SavedPlaylist>) = list.map { playlist ->
-                TvBrowseCard(playlist.title, "${playlist.remoteTrackCount ?: playlist.tracks.size} titres", playlist.tvCover()) {
+                TvBrowseCard(playlist.title, tvCount(playlist.remoteTrackCount ?: playlist.tracks.size, "titre"), playlist.tvCover()) {
                     onNavigate(Screen.PlaylistDetail.createRoute(playlist.id))
                 }
             }
             addRow("", playlistCards(tvShortcuts(playlists)), "${TV_OWN_ROW}shortcuts", TvRowStyle.GRID)
             addRow("This Is", playlistCards(playlists.filter(SavedPlaylist::isTvThisIs)), "${TV_OWN_ROW}this_is")
-            addRow("Albums", collection.albums.map { album ->
+            addRow(tr("Albums"), collection.albums.map { album ->
                 TvBrowseCard(album.title, album.artist, album.artworkUrl) { onNavigate(Screen.AlbumDetail.createRoute(album.title, album.artist)) }
             }, "${TV_OWN_ROW}albums")
-            addRow("Radios", collection.radios.ifEmpty { feed.topArtists }.map { artist ->
+            addRow(tr("Radios"), collection.radios.ifEmpty { feed.topArtists }.map { artist ->
                 val picture = feed.topArtists.firstOrNull { it.name.equals(artist.name, true) }?.artworkUrl ?: artist.artworkUrl
-                TvBrowseCard("Radio ${artist.name}", "${artist.name} et des artistes proches", picture) { play { viewModel.playArtistRadio(artist) } }
+                TvBrowseCard(tr("Radio {0}", artist.name), tr("{0} et des artistes proches", artist.name), picture) { play { viewModel.playArtistRadio(artist) } }
             }, "${TV_OWN_ROW}radios")
             // The viewer's own music by style, or music of each style while there is nothing to sort.
-            addRow("Styles", if (styles.isNotEmpty()) tvStyleCards(styles, onNavigate) else (genres.map { it to it } + tvStyles).distinctBy { it.first.lowercase() }.take(16).map { (style, query) ->
-                TvBrowseCard(style) { play { viewModel.playDiscoveryQuery(style, query) } }
+            addRow(tr("Styles"), if (styles.isNotEmpty()) tvStyleCards(styles, onNavigate) else (genres.map { it to it } + tvStyles).distinctBy { it.first.lowercase() }.take(16).map { (style, query) ->
+                TvBrowseCard(tr(style)) { play { viewModel.playDiscoveryQuery(tr(style), query) } }
             }, "${TV_OWN_ROW}styles", TvRowStyle.TILES)
-            addRow("Accès rapide", feed.quickTiles.map { tile ->
+            addRow(tr("Accès rapide"), feed.quickTiles.map { tile ->
                 TvBrowseCard(tvFr(tile.title), tile.subtitle?.let(::tvFr), tile.artworkUrl) {
                     when {
                         tile.collection == "radio" -> onNavigate(Screen.Discover.route)
@@ -105,23 +105,23 @@ internal fun TvHomeScreen(onNavigate: (String) -> Unit, viewModel: FeedViewModel
                     }
                 }
             }, "quick_tiles", TvRowStyle.TILES)
-            addRow("Tes files d'attente", previews.map { queue ->
-                TvBrowseCard(queue.title, "${queue.tracks.size} titres", queue.artworkUrl ?: queue.tracks.firstOrNull()?.artworkUrl) { play { viewModel.playPreviewQueue(queue) } }
+            addRow(tr("Tes files d'attente"), previews.map { queue ->
+                TvBrowseCard(queue.title, tvCount(queue.tracks.size, "titre"), queue.artworkUrl ?: queue.tracks.firstOrNull()?.artworkUrl) { play { viewModel.playPreviewQueue(queue) } }
             }, "preview_queues")
-            addRow("Découvrir", discovery.mapIndexed { index, track ->
+            addRow(tr("Découvrir"), discovery.mapIndexed { index, track ->
                 TvBrowseCard(track.name, track.artist, track.artworkUrl, track.toPlayableTrack()) {
-                    play { viewModel.playGeneratedQueue(discovery, index, "Découvrir") }
+                    play { viewModel.playGeneratedQueue(discovery, index, tr("Découvrir")) }
                 }
             }, "discover_new_music")
-            addRow("Tes mix", feed.mixes.map { mix ->
+            addRow(tr("Tes mix"), feed.mixes.map { mix ->
                 TvBrowseCard(mix.title, mix.seed.artist, mix.seed.artworkUrl) { play { viewModel.playMix(mix) } }
             }, "mixed_for_you")
-            addRow("Reprendre l'écoute", feed.jumpBackIn.mapIndexed { index, track ->
+            addRow(tr("Reprendre l'écoute"), feed.jumpBackIn.mapIndexed { index, track ->
                 TvBrowseCard(track.name, track.artist.displayName, track.artworkUrl) {
                     play { viewModel.playRecentQueue(feed.jumpBackIn, index) }
                 }
             }, "jump_back_in")
-            addRow("En boucle", feed.heavyRotation.mapIndexed { index, track ->
+            addRow(tr("En boucle"), feed.heavyRotation.mapIndexed { index, track ->
                 TvBrowseCard(track.name, track.artist, track.artworkUrl, track.toPlayableTrack()) {
                     play { viewModel.playGeneratedQueue(feed.heavyRotation, index) }
                 }
@@ -129,8 +129,8 @@ internal fun TvHomeScreen(onNavigate: (String) -> Unit, viewModel: FeedViewModel
             listOf("Sélection rapide" to feed.quickPicks, "Classements" to feed.charts,
                 "Nouvelles trouvailles" to feed.freshFinds, "Aimés sur YouTube" to feed.ytLikedSongs,
                 "Écoutés récemment" to feed.ytRecentSongs).forEach { (title, tracks) ->
-                addRow(title, tvTrackCards(tracks) { index ->
-                    play { viewModel.playTracksQueue(tracks, index, title) }
+                addRow(tr(title), tvTrackCards(tracks) { index ->
+                    play { viewModel.playTracksQueue(tracks, index, tr(title)) }
                 }, when (title) {
                     "Sélection rapide" -> "quick_picks"
                     "Classements" -> "trending_charts"
@@ -145,34 +145,34 @@ internal fun TvHomeScreen(onNavigate: (String) -> Unit, viewModel: FeedViewModel
                     play { viewModel.playTracksQueue(section.items, index, section.title) }
                 }, "because_you_listen_to")
             }
-            addRow("Nouveautés", feed.newReleases.map { album ->
+            addRow(tr("Nouveautés"), feed.newReleases.map { album ->
                 TvBrowseCard(album.title, album.author, album.artworkUrl) {
                     onNavigate(Screen.FeedPlaylistDetail.createRoute(album.id))
                 }
             }, "new_releases")
-            addRow("Pour toi", feed.ytSuggestedPlaylists.map { playlist ->
+            addRow(tr("Pour toi"), feed.ytSuggestedPlaylists.map { playlist ->
                 TvBrowseCard(playlist.title, playlist.author, playlist.artworkUrl) {
                     onNavigate(Screen.FeedPlaylistDetail.createRoute(playlist.id))
                 }
             }, "suggested_playlists")
-            addRow("Albums récents", feed.recentAlbums.map { album ->
+            addRow(tr("Albums récents"), feed.recentAlbums.map { album ->
                 TvBrowseCard(album.title, album.artist, album.artworkUrl) {
                     onNavigate(Screen.AlbumDetail.createRoute(album.title, album.artist, album.browseId))
                 }
             }, "albums_in_rotation")
-            addRow("Artistes préférés", feed.topArtists.map { artist ->
+            addRow(tr("Artistes préférés"), feed.topArtists.map { artist ->
                 TvBrowseCard(artist.name, artwork = artist.artworkUrl) {
                     onNavigate(Screen.ArtistDetail.createRoute(artist.name, artist.browseId))
                 }
             }, "top_artists", TvRowStyle.CIRCLES)
             feed.spotlight?.let { spotlight ->
-                addRow("Artiste à la une", (listOf(spotlight) + spotlight.more).map { artist ->
+                addRow(tr("Artiste à la une"), (listOf(spotlight) + spotlight.more).map { artist ->
                     TvBrowseCard(artist.artistName, artist.description, artist.artworkUrl) {
                         onNavigate(Screen.ArtistDetail.createRoute(artist.artistName, artist.browseId))
                     }
                 }, "spotlight_hero", TvRowStyle.CIRCLES)
             }
-            addRow(feed.podcastShelfTitle ?: "Podcasts", feed.podcastShows.map { show ->
+            addRow(feed.podcastShelfTitle ?: tr("Podcasts"), feed.podcastShows.map { show ->
                 TvBrowseCard(show.title, show.publisher, show.artworkUrl) {
                     onNavigate(Screen.PodcastShow.createRoute(show.showId))
                 }
@@ -202,8 +202,8 @@ internal fun TvHomeScreen(onNavigate: (String) -> Unit, viewModel: FeedViewModel
         chips = state.homeChips,
         selectedChip = state.selectedChip.takeIf { state.isChipActive },
         status = when {
-            !loading && !feed.hasContent && orderedRows.isEmpty() -> "Pas encore de musique. Cherche un titre, ou connecte ton compte dans les Paramètres."
-            !loading && state.isChipActive && orderedRows.isEmpty() -> "Rien ici pour l'instant."
+            !loading && !feed.hasContent && orderedRows.isEmpty() -> tr("Pas encore de musique. Cherche un titre, ou connecte ton compte dans les Paramètres.")
+            !loading && state.isChipActive && orderedRows.isEmpty() -> tr("Rien ici pour l'instant.")
             else -> null
         },
         error = state.error,

@@ -80,7 +80,7 @@ internal fun tvSearchLibrary(playlists: List<SavedPlaylist>, query: String): TvL
 @HiltViewModel
 internal class TvLibrarySearchViewModel @Inject constructor(private val library: PlaylistRepository, private val player: MusicPlayer) : ViewModel() {
     suspend fun search(query: String) = tvSearchLibrary(library.getAll(), query)
-    fun play(songs: List<GeneratedTrack>, index: Int) = player.playQueue(songs.map { it.toPlayableTrack() }, index, "Bibliothèque")
+    fun play(songs: List<GeneratedTrack>, index: Int) = player.playQueue(songs.map { it.toPlayableTrack() }, index, tr("Bibliothèque"))
 }
 
 @Composable
@@ -103,26 +103,26 @@ internal fun TvLibrarySearchPage(
     LazyColumn(Modifier.fillMaxSize().focusRestorer(), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(start = 6.dp, end = 6.dp, bottom = 40.dp)) {
         item("field") {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                TvTextField(query, onQuery, "Rechercher dans ta bibliothèque", Modifier.weight(1f).focusRequester(field), Icons.Rounded.Search, action = ImeAction.Search)
+                TvTextField(query, onQuery, tr("Rechercher dans ta bibliothèque"), Modifier.weight(1f).focusRequester(field), Icons.Rounded.Search, action = ImeAction.Search)
                 // The button goes away with the text, so the focus moves to the field first.
-                if (query.isNotEmpty()) TvIconButton(Icons.Rounded.Close, "Effacer", { field.requestFocus(); onQuery("") }, size = 56.dp, filled = true)
+                if (query.isNotEmpty()) TvIconButton(Icons.Rounded.Close, tr("Effacer"), { field.requestFocus(); onQuery("") }, size = 56.dp, filled = true)
             }
         }
         if (query.isBlank()) {
-            item("hint") { TvEmptyPage(Icons.Rounded.Search, "Cherche une playlist, un titre, un artiste ou un album") }
+            item("hint") { TvEmptyPage(Icons.Rounded.Search, tr("Cherche une playlist, un titre, un artiste ou un album")) }
             return@LazyColumn
         }
         if (found == null) return@LazyColumn
-        if (found.isEmpty) item("empty") { TvEmptyPage(Icons.Rounded.SearchOff, "Rien pour « ${query.trim()} » dans ta bibliothèque") }
-        tvBrowseRow("Playlists", found.playlists.map { list ->
-            TvBrowseCard(list.title, "${list.remoteTrackCount ?: list.tracks.size} titres", list.tvCover()) { onNavigate(Screen.PlaylistDetail.createRoute(list.id)) }
+        if (found.isEmpty) item("empty") { TvEmptyPage(Icons.Rounded.SearchOff, tr("Rien pour « {0} » dans ta bibliothèque", query.trim())) }
+        tvBrowseRow(tr("Playlists"), found.playlists.map { list ->
+            TvBrowseCard(list.title, tvCount(list.remoteTrackCount ?: list.tracks.size, "titre"), list.tvCover()) { onNavigate(Screen.PlaylistDetail.createRoute(list.id)) }
         }, "playlists")
-        tvBrowseRow("Artistes", found.artists.map { artist -> TvBrowseCard(artist.name, "Artiste", artist.artworkUrl) { onNavigate(Screen.ArtistDetail.createRoute(artist.name)) } }, "artists", TvRowStyle.CIRCLES)
-        tvBrowseRow("Albums", found.albums.map { album -> TvBrowseCard(album.title, album.artist, album.artworkUrl) { onNavigate(Screen.AlbumDetail.createRoute(album.title, album.artist)) } }, "albums")
-        if (found.songs.isNotEmpty()) item("songs") { TvHeading("Titres") }
+        tvBrowseRow(tr("Artistes"), found.artists.map { artist -> TvBrowseCard(artist.name, tr("Artiste"), artist.artworkUrl) { onNavigate(Screen.ArtistDetail.createRoute(artist.name)) } }, "artists", TvRowStyle.CIRCLES)
+        tvBrowseRow(tr("Albums"), found.albums.map { album -> TvBrowseCard(album.title, album.artist, album.artworkUrl) { onNavigate(Screen.AlbumDetail.createRoute(album.title, album.artist)) } }, "albums")
+        if (found.songs.isNotEmpty()) item("songs") { TvHeading(tr("Titres")) }
         itemsIndexed(found.songs, key = { index, _ -> index }, contentType = { _, _ -> "song" }) { index, song ->
             TvTrackRow(song.name, song.artist, song.artworkUrl, { onPlay(found.songs, index) }, track = song.toPlayableTrack())
         }
-        item("everywhere") { TvButton("Chercher dans tout Wasaby", { onNavigate(Screen.Search.createRoute(query.trim())) }, Modifier.padding(top = 8.dp), icon = Icons.Rounded.Search) }
+        item("everywhere") { TvButton(tr("Chercher dans tout Wasaby"), { onNavigate(Screen.Search.createRoute(query.trim())) }, Modifier.padding(top = 8.dp), icon = Icons.Rounded.Search) }
     }
 }

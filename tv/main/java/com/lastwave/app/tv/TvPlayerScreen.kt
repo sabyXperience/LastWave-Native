@@ -115,7 +115,7 @@ fun TvNowPlayingScreen(
         TvPlayerPanelDialog.PLAYLIST -> TvAddToPlaylistDialog(subject, close, viewModel)
         TvPlayerPanelDialog.LYRICS -> TvLyricsOptions(viewModel, lyricsUi, close)
         TvPlayerPanelDialog.VIDEO -> TvPlayerVideoDialog(track, player, close)
-        TvPlayerPanelDialog.SLEEP -> TvOptionsDialog("Minuterie de sommeil", tvSleepOptions(state.sleepTimerMode, player), close)
+        TvPlayerPanelDialog.SLEEP -> TvOptionsDialog(tr("Minuterie de sommeil"), tvSleepOptions(state.sleepTimerMode, player), close)
         null -> Unit
     }
 }
@@ -123,8 +123,8 @@ fun TvNowPlayingScreen(
 /** When the music is to stop by itself. */
 private fun tvSleepOptions(mode: SleepTimerMode, player: MusicPlayer): List<TvOption> =
     listOf(0, 15, 30, 45, 60, 90).map { minutes ->
-        TvOption(if (minutes == 0) "Désactivé" else "$minutes minutes", minutes == 0 && mode == SleepTimerMode.OFF) { player.setSleepTimerMinutes(minutes) }
-    } + TvOption("Fin du titre", mode == SleepTimerMode.END_OF_TRACK, player::setSleepTimerEndOfTrack)
+        TvOption(if (minutes == 0) tr("Désactivé") else "$minutes minutes", minutes == 0 && mode == SleepTimerMode.OFF) { player.setSleepTimerMinutes(minutes) }
+    } + TvOption(tr("Fin du titre"), mode == SleepTimerMode.END_OF_TRACK, player::setSleepTimerEndOfTrack)
 
 /** Everything the player can do that does not need a button on screen. */
 @Composable
@@ -142,30 +142,30 @@ private fun TvPlayerMore(
     val preferences by viewModel.settings.collectAsStateWithLifecycle()
     val wide = Modifier.fillMaxWidth()
     var pick by remember { mutableStateOf<Pair<String, List<TvOption>>?>(null) }
-    TvPlayerDialog("Options du lecteur", onDismiss) {
-        item { TvButton("Options du titre", { open(TvPlayerPanelDialog.SONG) }, wide, Icons.Rounded.MoreHoriz) }
-        item { TvButton("Ajouter à une playlist", { open(TvPlayerPanelDialog.PLAYLIST) }, wide, Icons.AutoMirrored.Rounded.PlaylistAdd) }
-        item { TvButton("Options des paroles", { open(TvPlayerPanelDialog.LYRICS) }, wide, Icons.Rounded.Lyrics) }
-        if (preferences.musicVideoEnabled) item { TvButton("Clip vidéo", { open(TvPlayerPanelDialog.VIDEO) }, wide, Icons.Rounded.MusicVideo) }
+    TvPlayerDialog(tr("Options du lecteur"), onDismiss) {
+        item { TvButton(tr("Options du titre"), { open(TvPlayerPanelDialog.SONG) }, wide, Icons.Rounded.MoreHoriz) }
+        item { TvButton(tr("Ajouter à une playlist"), { open(TvPlayerPanelDialog.PLAYLIST) }, wide, Icons.AutoMirrored.Rounded.PlaylistAdd) }
+        item { TvButton(tr("Options des paroles"), { open(TvPlayerPanelDialog.LYRICS) }, wide, Icons.Rounded.Lyrics) }
+        if (preferences.musicVideoEnabled) item { TvButton(tr("Clip vidéo"), { open(TvPlayerPanelDialog.VIDEO) }, wide, Icons.Rounded.MusicVideo) }
         item { TvButton("Automix", { onDismiss(); onNavigate("tv_automix") }, wide, Icons.Rounded.GraphicEq) }
-        item { TvButton("Réglages audio", { onDismiss(); onNavigate("tv_audio_settings") }, wide, Icons.Rounded.Tune) }
+        item { TvButton(tr("Réglages audio"), { onDismiss(); onNavigate("tv_audio_settings") }, wide, Icons.Rounded.Tune) }
         item { TvButton(
             when {
-                state.sleepTimerMode == SleepTimerMode.END_OF_TRACK -> "Arrêt à la fin du titre"
-                state.sleepTimerRemainingMs != null -> "Arrêt dans ${tvTime(state.sleepTimerRemainingMs ?: 0L)}"
-                else -> "Minuterie de sommeil : désactivée"
+                state.sleepTimerMode == SleepTimerMode.END_OF_TRACK -> tr("Arrêt à la fin du titre")
+                state.sleepTimerRemainingMs != null -> tr("Arrêt dans {0}", tvTime(state.sleepTimerRemainingMs ?: 0L))
+                else -> tr("Minuterie de sommeil : désactivée")
             },
             {
-                pick = "Minuterie de sommeil" to tvSleepOptions(state.sleepTimerMode, player)
+                pick = tr("Minuterie de sommeil") to tvSleepOptions(state.sleepTimerMode, player)
             },
             wide,
             Icons.Rounded.Bedtime,
         ) }
-        item { TvSliderRow("Volume", state.appVolume, 0f..1f, 0.05f, "${(state.appVolume * 100).roundToInt()}%", onChange = player::setAppVolume) }
-        item { TvButton("Vitesse : ${state.speed}×", {
-            pick = "Vitesse" to listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f).map { TvOption("$it×", it == state.speed) { player.setSpeed(it) } }
+        item { TvSliderRow(tr("Volume"), state.appVolume, 0f..1f, 0.05f, "${(state.appVolume * 100).roundToInt()}%", onChange = player::setAppVolume) }
+        item { TvButton(tr("Vitesse : {0}×", state.speed), {
+            pick = tr("Vitesse") to listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f).map { TvOption("$it×", it == state.speed) { player.setSpeed(it) } }
         }, wide, Icons.Rounded.Speed) }
-        item { TvButton(if (state.pitch != 1f) "Réinitialiser vitesse et hauteur" else "Réinitialiser la vitesse", player::resetPlaybackParameters, wide, Icons.Rounded.RestartAlt) }
+        item { TvButton(if (state.pitch != 1f) tr("Réinitialiser vitesse et hauteur") else tr("Réinitialiser la vitesse"), player::resetPlaybackParameters, wide, Icons.Rounded.RestartAlt) }
     }
     // Over the panel, not in place of it: closing the list leads back to the row that opened it.
     pick?.let { (title, options) -> TvOptionsDialog(title, options) { pick = null } }

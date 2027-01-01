@@ -108,16 +108,16 @@ internal fun TvHomeLayout(
             ) {
                 item(key = "chips", contentType = "chips") {
                     TvButtonRow(Modifier.tvWholeInView(), edge = 48.dp) {
-                        item(key = "all") { TvButton("Pour toi", { onChip(null) }, selected = selectedChip == null) }
+                        item(key = "all") { TvButton(tr("Pour toi"), { onChip(null) }, selected = selectedChip == null) }
                         // Something of the viewer's own taste, picked at random, and more like it after that.
-                        item(key = "surprise") { TvButton("Surprends-moi", onRadio, icon = Icons.Rounded.Casino, vivid = 1) }
-                        item(key = "year") { TvButton("Ton année", onYear, icon = Icons.Rounded.Celebration, vivid = 0) }
-                        item(key = "releases") { TvButton(if (newReleases) "Sorties du vendredi · Nouveau" else "Sorties du vendredi", onReleases, icon = Icons.Rounded.NewReleases, vivid = 6) }
+                        item(key = "surprise") { TvButton(tr("Surprends-moi"), onRadio, icon = Icons.Rounded.Casino, vivid = 1) }
+                        item(key = "year") { TvButton(tr("Ton année"), onYear, icon = Icons.Rounded.Celebration, vivid = 0) }
+                        item(key = "releases") { TvButton(if (newReleases) tr("Sorties du vendredi · Nouveau") else tr("Sorties du vendredi"), onReleases, icon = Icons.Rounded.NewReleases, vivid = 6) }
                         itemsIndexed(chips, key = { index, _ -> chipKeys[index] }) { _, chip ->
                             TvButton(tvFr(chip.title), { onChip(chip) }, selected = chip.title == selectedChip?.title)
                         }
-                        item(key = "arrange") { TvButton("Organiser l'accueil", onArrange, icon = Icons.Rounded.Dashboard) }
-                        item(key = "refresh") { TvIconButton(Icons.Rounded.Refresh, "Actualiser", onRefresh, size = 48.dp, filled = true) }
+                        item(key = "arrange") { TvButton(tr("Organiser l'accueil"), onArrange, icon = Icons.Rounded.Dashboard) }
+                        item(key = "refresh") { TvIconButton(Icons.Rounded.Refresh, tr("Actualiser"), onRefresh, size = 48.dp, filled = true) }
                     }
                 }
                 if (error != null) item(key = "error") { Box(Modifier.tvWholeInView().padding(end = 40.dp)) { TvMessage(error, onRefresh) } }
@@ -125,10 +125,10 @@ internal fun TvHomeLayout(
                     tvBrowseRow(tvFr(row.title), row.cards, keys[index], row.style, { pointed.value = it }, edge = 48.dp)
                 }
                 if (status != null && error == null) item(key = "status") {
-                    TvEmptyPage(Icons.Rounded.LibraryMusic, status, Modifier.tvWholeInView().padding(end = 40.dp), action = "Réessayer", onAction = onRefresh)
+                    TvEmptyPage(Icons.Rounded.LibraryMusic, status, Modifier.tvWholeInView().padding(end = 40.dp), action = tr("Réessayer"), onAction = onRefresh)
                 }
-                if (onMore != null) item(key = "more") { TvButton("Charger plus", onMore) }
-                if (loading) item(key = "loading") { TvLoading("Chargement de la musique", if (rows.isEmpty()) TvLoadingShape.SHELVES else TvLoadingShape.LINE) }
+                if (onMore != null) item(key = "more") { TvButton(tr("Charger plus"), onMore) }
+                if (loading) item(key = "loading") { TvLoading(tr("Chargement de la musique"), if (rows.isEmpty()) TvLoadingShape.SHELVES else TvLoadingShape.LINE) }
             }
         }
     }
