@@ -252,8 +252,8 @@ class TvScreenshotTest {
         assertThat(opened.single()).startsWith("tv_")
         assertWithMessage("each tile opens a list of its own").that(tvTiles.map { it.route }).containsNoDuplicates()
         val stations = listOf("franceinfo" to "Infos", "France Inter" to "", "RTL" to "Infos", "NRJ" to "Hits", "Skyrock" to "Rap", "FIP" to "Jazz").map { (name, style) -> TvStation(name, name, "https://radio.test/$name", g = style) }
-        page("13d-radio", route = "tv_explore") { TvRadioLayout(TvRadioState(stations, stations[3], TvRadioSound.ON), {}, {}) }
-        page("13e-radio-none", route = "tv_explore") { TvRadioLayout(TvRadioState(emptyList()), {}, {}) }
+        page("13d-radio", route = "tv_explore") { TvRadioLayout(TvRadioState(stations, stations[3], TvRadioSound.ON), {}, { _, _ -> }, {}) }
+        page("13e-radio-none", route = "tv_explore") { TvRadioLayout(TvRadioState(emptyList()), {}, { _, _ -> }, {}) }
         page("14-search-songs", route = route) { TvSearchLayout(SearchUiState("coast", SearchTab.TRACKS, SearchStatus.RESULTS, results), null, actions) }
         page("15-search-artists", route = route) { TvSearchLayout(SearchUiState("coast", SearchTab.ARTISTS, SearchStatus.RESULTS, results), null, actions) }
     }
@@ -326,6 +326,41 @@ class TvScreenshotTest {
     @Test fun identify() {
         page("20-identify", route = "tv_explore") { TvRecognitionLayout(null, false, null, null, null, {}, {}, {}, {}) }
         page("21-identified", route = "tv_explore") { TvRecognitionLayout(null, false, "Midnight Harbor", "Nova Reyes", "https://art.test/0", {}, {}, {}, {}) }
+    }
+
+    @Test fun `a held radio moves with the arrows and OK puts it down`() {
+        var stations by mutableStateOf((1..24).map { TvStation("$it", "Radio $it", "https://radio.test/$it") })
+        var played = 0
+        page(null, route = "tv_explore") { TvRadioLayout(TvRadioState(stations), { played++ }, { station, by -> stations = tvMoved(stations, station, by) }, {}) }
+        fun hold() {
+            key(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_CENTER)
+            Thread.sleep(700)
+            idle(200)
+            key(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DPAD_CENTER)
+        }
+        fun place() = stations.indexOfFirst { it.id == "1" }
+        hold()
+        press(KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_RIGHT)
+        save("13f-radio-moving")
+        assertThat(stations.take(3).map { it.id }).containsExactly("2", "3", "1").inOrder()
+        press(KeyEvent.KEYCODE_DPAD_UP)
+        assertThat(place()).isEqualTo(2)
+        repeat(6) { press(KeyEvent.KEYCODE_DPAD_DOWN) }
+        assertThat(place()).isEqualTo(20)
+        save("13g-radio-moved-far")
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        assertThat(played).isEqualTo(0)
+        // Put down, it is the one in focus: the arrows move the focus again, and OK plays.
+        press(KeyEvent.KEYCODE_DPAD_LEFT)
+        assertThat(place()).isEqualTo(20)
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        assertThat(played).isEqualTo(1)
+        hold()
+        press(KeyEvent.KEYCODE_BACK)
+        val before = stations
+        press(KeyEvent.KEYCODE_DPAD_RIGHT)
+        assertThat(stations).isEqualTo(before)
+        assertThat(tvStationsInOrder(before.shuffled(), before.map { syncText(it.nom) })).isEqualTo(before)
     }
 
     @Test fun `holding OK opens options and its release presses nothing`() {

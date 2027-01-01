@@ -59,7 +59,7 @@ internal fun TvSearchLayout(state: SearchUiState, message: String?, actions: TvS
     val tabs = remember { FocusRequester() }
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(Modifier.padding(start = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            TvIconButton(Icons.Rounded.Mic, tr("Recherche vocale"), actions.onVoice, size = 56.dp, green = true)
+            TvIconButton(Icons.Rounded.Mic, tr("Recherche vocale"), actions.onVoice, size = 56.dp, accent = true)
             TvTextField(
                 state.query, actions.onQuery, tr("Titres, artistes, albums, podcasts"), Modifier.weight(1f).focusRequester(field), Icons.Rounded.Search,
                 action = ImeAction.Search, onDone = actions.onSearch,

@@ -76,7 +76,7 @@ internal fun TvDetailLayout(
                     TvIconButton(
                         action.icon, action.label, action.onClick,
                         (if (main) toSongs.focusRequester(play) else Modifier).onFocusChanged { if (it.isFocused) hint = action.label else if (hint == action.label) hint = null },
-                        size = if (main) 52.dp else 38.dp, filled = true, main = main, green = main,
+                        size = if (main) 52.dp else 38.dp, filled = true, main = main, accent = main,
                     )
                 }
             }

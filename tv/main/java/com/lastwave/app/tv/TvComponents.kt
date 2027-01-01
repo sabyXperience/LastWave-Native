@@ -299,7 +299,7 @@ fun TvButton(
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
     selected: Boolean = false,
-    green: Boolean = false,
+    accent: Boolean = false,
     /** Puts the icon on a disc of this [tvVivid] colour. */
     vivid: Int? = null,
 ) {
@@ -307,8 +307,8 @@ fun TvButton(
     TvAction(
         label, onClick, modifier.defaultMinSize(minHeight = 48.dp),
         shape = RoundedCornerShape(24.dp),
-        color = if (green) colors.primary else if (selected) colors.primaryContainer else colors.surfaceContainerHigh,
-        contentColor = if (green) colors.onPrimary else if (selected) colors.onPrimaryContainer else colors.onSurface,
+        color = if (accent) colors.primary else if (selected) colors.primaryContainer else colors.surfaceContainerHigh,
+        contentColor = if (accent) colors.onPrimary else if (selected) colors.onPrimaryContainer else colors.onSurface,
     ) {
         Row(
             if (vivid == null) Modifier.padding(horizontal = 20.dp, vertical = 10.dp) else Modifier.padding(start = 8.dp, end = 20.dp, top = 6.dp, bottom = 6.dp),
@@ -335,15 +335,15 @@ internal fun TvIconButton(
     selected: Boolean = false,
     filled: Boolean = false,
     main: Boolean = false,
-    green: Boolean = false,
+    accent: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
     TvAction(
         label, onClick, modifier.size(size).semantics { contentDescription = label },
         // The main button is always solid, so only its size tells that it has the focus.
         shape = CircleShape, focusScale = if (main) 1.18f else 1.06f,
-        color = if (green) colors.primary else if (main) colors.onSurface else if (filled) colors.surfaceContainerHighest else Color.Transparent,
-        contentColor = if (green) colors.onPrimary else if (main) colors.surface else if (selected) colors.primary else colors.onSurface,
+        color = if (accent) colors.primary else if (main) colors.onSurface else if (filled) colors.surfaceContainerHighest else Color.Transparent,
+        contentColor = if (accent) colors.onPrimary else if (main) colors.surface else if (selected) colors.primary else colors.onSurface,
     ) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Icon(icon, contentDescription = null, modifier = Modifier.size(size * 0.52f))

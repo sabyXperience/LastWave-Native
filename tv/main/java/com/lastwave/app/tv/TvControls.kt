@@ -75,8 +75,8 @@ internal fun tvColors(theme: ColorScheme): ColorScheme = remember(theme) {
     fun glass(strength: Float) = ink.copy(alpha = strength)
     fun solid(strength: Float) = glass(strength).compositeOver(base)
     theme.copy(
-        // Wasaby is green, for what is playing and for the Play button.
-        primary = if (dark) Color(0xFF1ED760) else Color(0xFF12813B), onPrimary = if (dark) Color.Black else Color.White,
+        // Wasaby is blue, as on the phone, for what is playing and for the Play button.
+        primary = if (dark) Color(0xFF2B8CFF) else Color(0xFF006EE6), onPrimary = Color.White,
         background = base, onBackground = solid(0.95f),
         surface = base, onSurface = solid(0.95f), onSurfaceVariant = solid(0.68f),
         surfaceContainerLowest = base,

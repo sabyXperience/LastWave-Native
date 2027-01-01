@@ -39,7 +39,7 @@ internal fun TvSettingsScreen(onNavigate: (String) -> Unit, viewModel: SettingsV
     val eq by viewModel.equalizer.collectAsStateWithLifecycle()
     val update by viewModel.updateInfo.collectAsStateWithLifecycle()
     val ui by viewModel.uiState.collectAsStateWithLifecycle()
-    // The accent is always Wasaby's green, so only the player's own colours are left to choose.
+    // The accent is always Wasaby's blue, so only the player's own colours are left to choose.
     val colours: List<TvPreference> = tvPlayerColourSettings(misc, viewModel)
     TvSettingsLayout(listOf(
         TvSettingsGroup(tr("Comptes"), Icons.Rounded.AccountCircle, listOf(

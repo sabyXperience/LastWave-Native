@@ -1,13 +1,16 @@
 package com.lastwave.app.tv
 
 import android.content.Context
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Radio
@@ -21,7 +24,11 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -60,6 +67,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 
 internal const val TV_RADIO_ROUTE = "tv_radio"
+private const val STATION_COLUMNS = 3
 
 /** One live station as Wasaby's web page lists it. */
 @Serializable
@@ -82,6 +90,7 @@ internal class TvRadioViewModel @Inject constructor(
 ) : ViewModel() {
     val state = MutableStateFlow(TvRadioState())
     private var radio: ExoPlayer? = null
+    private val memory = context.getSharedPreferences("tv_radio", Context.MODE_PRIVATE)
 
     init {
         load()
@@ -104,8 +113,14 @@ internal class TvRadioViewModel @Inject constructor(
                     emptyList()
                 }
             }
-            state.update { it.copy(stations = found) }
+            state.update { it.copy(stations = tvStationsInOrder(found, memory.getString("order", null)?.split('\n').orEmpty())) }
         }
+    }
+
+    /** [by] places further, or back when negative. By name, as the directory can give a station another number. */
+    fun move(station: TvStation, by: Int) {
+        state.update { it.copy(stations = it.stations?.let { all -> tvMoved(all, station, by) }) }
+        memory.edit().putString("order", state.value.stations.orEmpty().joinToString("\n") { syncText(it.nom) }).apply()
     }
 
     /** OK on the station that plays stops it. */
@@ -145,21 +160,66 @@ internal class TvRadioViewModel @Inject constructor(
     }
 }
 
+/** The stations the viewer arranged come first, in that order; the others follow as they came. */
+internal fun tvStationsInOrder(stations: List<TvStation>, order: List<String>): List<TvStation> =
+    stations.sortedBy { station -> order.indexOf(syncText(station.nom)).let { if (it < 0) order.size else it } }
+
+/** Past an end of the list, nothing moves. */
+internal fun tvMoved(stations: List<TvStation>, station: TvStation, by: Int): List<TvStation> {
+    val from = stations.indexOfFirst { it.id == station.id }
+    val to = from + by
+    return if (from < 0 || to !in stations.indices) stations else stations.toMutableList().apply { add(to, removeAt(from)) }
+}
+
 @Composable
 internal fun TvRadioScreen(viewModel: TvRadioViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.stop() }
-    TvRadioLayout(state, viewModel::toggle, viewModel::load)
+    TvRadioLayout(state, viewModel::toggle, viewModel::move, viewModel::load)
 }
 
 @Composable
-internal fun TvRadioLayout(state: TvRadioState, onStation: (TvStation) -> Unit, onRetry: () -> Unit) {
+internal fun TvRadioLayout(state: TvRadioState, onStation: (TvStation) -> Unit, onMove: (TvStation, Int) -> Unit, onRetry: () -> Unit) {
     val playing = state.sound == TvRadioSound.ON
     var resting by remember { mutableStateOf(false) }
+    // The station held by the viewer, until OK or Back puts it down.
+    var held by remember { mutableStateOf<TvStation?>(null) }
+    val grid = rememberLazyGridState()
+    BackHandler(held != null) { held = null }
+    fun moveBy(places: Int) {
+        // The list follows its first station when that one moves, unless it is told to stay.
+        grid.requestScrollToItem(grid.firstVisibleItemIndex, grid.firstVisibleItemScrollOffset)
+        held?.let { onMove(it, places) }
+    }
+    val at = held?.let { station -> state.stations?.indexOfFirst { it.id == station.id } } ?: -1
+    LaunchedEffect(at) {
+        if (at < 0) return@LaunchedEffect
+        withFrameNanos { }
+        // The title is the first item. The held station is kept whole on the screen.
+        val shown = grid.layoutInfo.visibleItemsInfo.firstOrNull { it.index == at + 1 }
+        val bottom = grid.layoutInfo.viewportEndOffset - grid.layoutInfo.afterContentPadding
+        if (shown == null || shown.offset.y < 0) grid.animateScrollToItem(if (at < STATION_COLUMNS) 0 else at + 1)
+        else if (shown.offset.y + shown.size.height > bottom) grid.animateScrollBy((shown.offset.y + shown.size.height - bottom).toFloat())
+    }
     val colors = MaterialTheme.colorScheme
     TvStayOn(playing, { resting = true }) {
         LazyVerticalGrid(
-            GridCells.Fixed(3), Modifier.fillMaxSize().then(if (playing) Modifier.keepScreenOn() else Modifier).focusRestorer(),
+            GridCells.Fixed(STATION_COLUMNS),
+            Modifier.fillMaxSize().then(if (playing) Modifier.keepScreenOn() else Modifier).focusRestorer().onPreviewKeyEvent { event ->
+                if (held == null) return@onPreviewKeyEvent false
+                val down = event.type == KeyEventType.KeyDown
+                when (event.key) {
+                    Key.DirectionLeft -> { if (down) moveBy(-1); true }
+                    Key.DirectionRight -> { if (down) moveBy(1); true }
+                    Key.DirectionUp -> { if (down) moveBy(-STATION_COLUMNS); true }
+                    Key.DirectionDown -> { if (down) moveBy(STATION_COLUMNS); true }
+                    // The press that picked the station up is still held here: only a new one puts it down.
+                    Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> (down && event.nativeKeyEvent.repeatCount == 0).also { if (it) held = null }
+                    Key.Menu -> { if (!down) held = null; true }
+                    else -> false
+                }
+            },
+            grid,
             horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
             contentPadding = PaddingValues(start = 6.dp, end = 6.dp, bottom = 40.dp),
         ) {
@@ -167,13 +227,13 @@ internal fun TvRadioLayout(state: TvRadioState, onStation: (TvStation) -> Unit, 
                 Column {
                     TvHeading(tr("Radios en direct"))
                     Text(
-                        when (state.sound) {
-                            TvRadioSound.OFF -> tr("OK pour écouter, OK encore pour arrêter. La radio s'arrête quand tu quittes cette page.")
+                        if (held != null) tr("Flèches pour déplacer {0}, OK pour la poser", held?.nom.orEmpty()) else when (state.sound) {
+                            TvRadioSound.OFF -> tr("OK pour écouter, OK encore pour arrêter. Maintiens OK pour déplacer une radio.")
                             TvRadioSound.LOADING -> tr("Connexion à {0}…", state.current?.nom.orEmpty())
                             TvRadioSound.ON -> tr("En direct : {0}", state.current?.nom.orEmpty())
                             TvRadioSound.FAILED -> tr("{0} ne répond pas. Essaie une autre station.", state.current?.nom.orEmpty())
                         },
-                        style = MaterialTheme.typography.bodyMedium, color = if (playing) colors.primary else colors.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodyMedium, color = if (playing || held != null) colors.primary else colors.onSurfaceVariant,
                     )
                 }
             }
@@ -182,7 +242,7 @@ internal fun TvRadioLayout(state: TvRadioState, onStation: (TvStation) -> Unit, 
             else if (stations.isEmpty()) item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
                 TvEmptyPage(Icons.Rounded.Radio, tr("Les radios ne répondent pas pour l'instant"), action = tr("Réessayer"), onAction = onRetry)
             } else items(stations, key = { it.id }) { station ->
-                TvStationTile(station, state.current?.id == station.id && (playing || state.sound == TvRadioSound.LOADING)) { onStation(station) }
+                TvStationTile(station, state.current?.id == station.id && (playing || state.sound == TvRadioSound.LOADING), held?.id == station.id, Modifier.animateItem(), { held = station }) { onStation(station) }
             }
         }
     }
@@ -190,11 +250,12 @@ internal fun TvRadioLayout(state: TvRadioState, onStation: (TvStation) -> Unit, 
 }
 
 @Composable
-private fun TvStationTile(station: TvStation, on: Boolean, onClick: () -> Unit) {
+private fun TvStationTile(station: TvStation, on: Boolean, held: Boolean, modifier: Modifier, onHold: () -> Unit, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     TvAction(
-        station.nom, onClick, Modifier.fillMaxWidth().height(80.dp), focusScale = 1.03f,
+        station.nom, onClick, modifier.fillMaxWidth().height(80.dp), onHold, focusScale = 1.03f,
         color = if (on) colors.primaryContainer else colors.surfaceContainerHigh, contentColor = if (on) colors.onPrimaryContainer else colors.onSurface,
+        focusedColor = if (held) colors.primary else colors.onSurface, focusedContentColor = if (held) colors.onPrimary else colors.surface,
     ) {
         Row(Modifier.fillMaxSize().padding(10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             TvArtwork(station.img, Modifier.size(60.dp), RoundedCornerShape(10.dp), 160, Icons.Rounded.Radio)
