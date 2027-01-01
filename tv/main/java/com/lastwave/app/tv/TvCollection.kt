@@ -40,7 +40,7 @@ internal val tvShelves = listOf(
     "Radios et mix" to Regex("""^radio\b|\bradio$|^mix\b"""),
 )
 
-/** The first shelf that fits, so a playlist is never on two of them. A "This Is" one is on its own row as well. */
+/** The first shelf its name fits, so a playlist is never on two of them. */
 internal val SavedPlaylist.tvShelf: String?
     get() = tvPlain(title).let { name -> tvShelves.firstOrNull { it.second.containsMatchIn(name) }?.first }
 

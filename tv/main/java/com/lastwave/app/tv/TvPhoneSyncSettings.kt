@@ -42,7 +42,7 @@ internal fun TvPhoneSyncSettings(viewModel: TvPhoneSyncViewModel = hiltViewModel
         TvPreferenceRow(tvLink("Télécommande sur l'iPhone", hint = "Choisis la musique de la télé depuis ton téléphone.") { remote = true })
         if (state.linked) {
             val last = if (state.at <= 0) "Jamais" else DateUtils.getRelativeTimeSpanString(state.at, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS).toString()
-            TvPreferenceRow(tvLink("Synchroniser avec l'iPhone", if (state.busy) "Synchronisation…" else last, "Tes playlists et tes titres likés sont les mêmes des deux côtés.") {
+            TvPreferenceRow(tvLink("Synchroniser avec l'iPhone", if (state.busy) "Synchronisation…" else last, "Playlists, titres likés, rangées, albums, artistes et statistiques sont les mêmes partout.") {
                 if (!state.busy) viewModel.syncNow()
             })
             TvPreferenceRow(tvLink("Arrêter la synchro sur cette télé") { stopping = true })

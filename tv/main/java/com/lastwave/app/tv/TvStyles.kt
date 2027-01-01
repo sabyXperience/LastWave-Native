@@ -98,9 +98,9 @@ internal class TvStyleFinder @Inject constructor(@ApplicationContext context: Co
 }
 
 @HiltViewModel
-internal class TvStylesViewModel @Inject constructor(private val finder: TvStyleFinder, private val library: PlaylistRepository, private val player: MusicPlayer, sync: TvPhoneSync) : ViewModel() {
+internal class TvStylesViewModel @Inject constructor(private val finder: TvStyleFinder, private val library: PlaylistRepository, private val player: MusicPlayer, memory: TvLibraryMemory) : ViewModel() {
     val known = finder.known
-    val added = sync.added
+    val shared = memory.state
 
     fun learn(playlists: List<SavedPlaylist>) { viewModelScope.launch { finder.learn(playlists) } }
     suspend fun songs(style: String) = tvSortByStyle(library.getAll(), known.value).firstOrNull { it.name == style }?.songs.orEmpty()

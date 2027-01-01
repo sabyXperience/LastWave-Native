@@ -22,11 +22,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Input
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -64,30 +66,35 @@ internal fun TvLibraryScreen(onNavigate: (String) -> Unit, viewModel: PlaylistVi
         viewModel.load()
         onPauseOrDispose { }
     }
-    val added by sorted.added.collectAsStateWithLifecycle()
+    val shared by sorted.shared.collectAsStateWithLifecycle()
+    val added = remember(shared.added) { TvAdded(shared.added) }
+    val shelves = shared.shelves
     val collection by produceState(TvCollection(), state.playlists, added) { value = withContext(Dispatchers.Default) { tvCollection(state.playlists, added.albums) } }
     val styles = rememberTvStyles(state.playlists, sorted)
-    val rows = remember(state.playlists, collection, styles, added) {
-        fun playlists(list: List<SavedPlaylist>) = list.map { playlist ->
-            TvBrowseCard(playlist.title, "${playlist.remoteTrackCount ?: playlist.tracks.size} titres", playlist.tvCover(), onHold = { selected = playlist }) {
-                onNavigate(Screen.PlaylistDetail.createRoute(playlist.id))
+    val rows = remember(state.playlists, collection, styles, added, shelves) {
+        fun row(name: String): TvHomeRow = when (name) {
+            TV_ALBUMS -> TvHomeRow(name, collection.albums.map { album ->
+                TvBrowseCard(album.title, album.artist, album.artworkUrl) { onNavigate(Screen.AlbumDetail.createRoute(album.title, album.artist)) }
+            }, name)
+            TV_STYLES -> TvHomeRow(name, tvStyleCards(styles, onNavigate), name, TvRowStyle.TILES)
+            TV_ARTISTS -> TvHomeRow(name, added.artists.map { artist -> TvBrowseCard(artist.name, "Artiste", artist.artworkUrl) { onNavigate(Screen.ArtistDetail.createRoute(artist.name)) } }, name, TvRowStyle.CIRCLES)
+            else -> {
+                // Rane comes before Different World, as the title says.
+                val list = state.playlists.filter { name in shelves.of(it) }.let { list -> if (name == tvShelves[0].first) list.sortedByDescending { it.title.contains("rane", true) } else list }
+                val songs = list.flatMap { it.tracks }.distinctBy { it.key }
+                val play = if (songs.isEmpty()) emptyList() else listOf(TvBrowseCard("Tout lire", "En aléatoire", icon = Icons.Rounded.Shuffle) { sorted.play(songs.shuffled(), 0, name); onNavigate("tv_player") })
+                TvHomeRow(name, play + list.map { playlist ->
+                    TvBrowseCard(playlist.title, "${playlist.remoteTrackCount ?: playlist.tracks.size} titres", playlist.tvCover(), onHold = { selected = playlist }) {
+                        onNavigate(Screen.PlaylistDetail.createRoute(playlist.id))
+                    }
+                } + if (name == TV_YEARS) tvDecadeCards(onNavigate) else emptyList(), name)
             }
         }
-        val shelves = state.playlists.groupBy { it.tvShelf }
-        val all = listOf(TvHomeRow("This Is", playlists(state.playlists.filter(SavedPlaylist::isTvThisIs)), "this_is")) + tvShelves.mapIndexed { index, (name, _) ->
-            // Rane comes before Different World, as the title says.
-            TvHomeRow(name, playlists(shelves[name].orEmpty().let { list -> if (index == 0) list.sortedByDescending { it.title.contains("rane", true) } else list }) + if (name == TV_YEARS) tvDecadeCards(onNavigate) else emptyList(), "shelf:$index")
-        } + listOf(
-            TvHomeRow("Albums", collection.albums.map { album ->
-                TvBrowseCard(album.title, album.artist, album.artworkUrl) { onNavigate(Screen.AlbumDetail.createRoute(album.title, album.artist)) }
-            }, "albums"),
-            TvHomeRow("Types de musique", tvStyleCards(styles, onNavigate), "styles", TvRowStyle.TILES),
-            TvHomeRow("Artistes", added.artists.map { artist -> TvBrowseCard(artist.name, "Artiste", artist.artworkUrl) { onNavigate(Screen.ArtistDetail.createRoute(artist.name)) } }, "artists", TvRowStyle.CIRCLES),
-        )
-        all.filter { it.cards.isNotEmpty() }
+        shelves.all.filterNot { it.hidden }.map { row(it.n) }.filter { it.cards.isNotEmpty() }
     }
-    val cards = remember(state.playlists) {
-        state.playlists.filter { !it.isTvThisIs && it.tvShelf == null }.map { playlist ->
+    val cards = remember(state.playlists, shelves) {
+        val shown = shelves.all.filterNot { it.hidden }.mapTo(mutableSetOf()) { it.n }
+        state.playlists.filter { playlist -> shelves.of(playlist).none { it in shown } }.map { playlist ->
             TvLibraryCard(
                 "playlist:${playlist.id}", playlist.title, "${playlist.remoteTrackCount ?: playlist.tracks.size} titres",
                 playlist.tvCover(),
@@ -102,6 +109,7 @@ internal fun TvLibraryScreen(onNavigate: (String) -> Unit, viewModel: PlaylistVi
         loading = state.isLoading && state.playlists.isEmpty(),
         actions = listOf(
             TvPageAction("Rechercher", Icons.Rounded.Search) { onNavigate(TV_LIBRARY_SEARCH_ROUTE) },
+            TvPageAction("Organiser les rangées", Icons.Rounded.Dashboard) { onNavigate(TV_SHELVES_ROUTE) },
             TvPageAction("Téléchargements", Icons.Rounded.Download) { onNavigate(Screen.Downloads.route) },
             TvPageAction("Musique de l'appareil", Icons.Rounded.FolderOpen) { onNavigate("tv_local_music") },
             TvPageAction("Nouvelle playlist", Icons.Rounded.Add) { viewModel.openCreateDialog() },
@@ -189,9 +197,13 @@ internal fun TvPlaylistActions(
     viewModel: PlaylistViewModel,
     onDismiss: () -> Unit,
     onNavigate: (String) -> Unit,
+    library: TvLibraryViewModel = hiltViewModel(),
 ) {
     val wide = Modifier.fillMaxWidth()
+    var placing by remember { mutableStateOf(false) }
+    if (placing) return TvPlacePlaylistDialog(playlist, library, onDismiss)
     TvPlayerDialog(playlist.title, onDismiss) {
+        item { TvButton("Mettre dans une rangée…", { placing = true }, wide) }
         item { TvButton(if (playlist.isPinned) "Désépingler" else "Épingler", { viewModel.togglePinned(playlist.id); onDismiss() }, wide) }
         if (!playlist.isYouTubeOnly) {
             if (playlist.mode != LIKED_SONGS_MODE) {
@@ -213,7 +225,7 @@ internal fun TvPlaylistActions(
 }
 
 @Composable
-internal fun TvPlaylistDialogs(viewModel: PlaylistViewModel) {
+internal fun TvPlaylistDialogs(viewModel: PlaylistViewModel, library: TvLibraryViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     if (state.createDialogVisible || state.renamePlaylistId != null) {
         val renameId = state.renamePlaylistId
@@ -224,7 +236,11 @@ internal fun TvPlaylistDialogs(viewModel: PlaylistViewModel) {
         TvPlayerDialog(if (renameId == null) "Nouvelle playlist" else "Renommer la playlist", dismiss) {
             item { TvTextField(title, { title = it }, "Nom de la playlist") }
             if (title.isNotBlank()) item {
-                TvButton("Enregistrer", { if (renameId == null) viewModel.createCustomPlaylist(title) else viewModel.renamePlaylist(title) }, Modifier.fillMaxWidth())
+                TvButton("Enregistrer", { if (renameId == null) viewModel.createCustomPlaylist(title) else {
+                    // It stays on the shelf picked for it.
+                    state.playlists.firstOrNull { it.id == renameId }?.let { library.renamed(it, title) }
+                    viewModel.renamePlaylist(title)
+                } }, Modifier.fillMaxWidth())
             }
         }
     }

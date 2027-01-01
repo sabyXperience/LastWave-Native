@@ -65,6 +65,7 @@ internal fun TvNavHost(navController: NavHostController) {
         composable("tv_recognition") { TvFocusScope { TvRecognitionScreen() } }
         composable(TV_LIBRARY_SEARCH_ROUTE) { TvFocusScope { TvLibrarySearchScreen(open) } }
         composable(TV_DECADE_ROUTE) { entry -> TvFocusScope { TvDecadeScreen(entry.arguments?.getString("decade").orEmpty(), open) } }
+        composable(TV_SHELVES_ROUTE) { TvFocusScope { TvShelvesScreen() } }
         composable("tv_local_music") { TvFocusScope { TvLocalMusicScreen(open) } }
 
         composable(Screen.Splash.route) {

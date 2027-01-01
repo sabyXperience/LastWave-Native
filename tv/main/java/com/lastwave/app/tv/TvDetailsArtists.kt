@@ -23,14 +23,23 @@ import com.lastwave.app.ui.artist.ArtistUiState
 import com.lastwave.app.ui.artist.ArtistViewModel
 import com.lastwave.app.ui.navigation.Screen
 
+/** Adds [item] to the library of every device, or takes it out. */
+private fun tvAddAction(added: List<SyncAdded>, item: SyncAdded, onToggle: (SyncAdded) -> Unit) =
+    if (added.any(item::sameAs)) TvPageAction("Retirer de la bibliothèque", Icons.Rounded.LibraryAddCheck) { onToggle(item) }
+    else TvPageAction("Ajouter à la bibliothèque", Icons.Rounded.LibraryAdd) { onToggle(item) }
+
+private fun tvSharedCover(url: String?) = url?.takeIf { it.startsWith("https:") }
+
 @Composable
-fun TvArtistDetailScreen(
+internal fun TvArtistDetailScreen(
     artistName: String,
     browseId: String?,
     onNavigate: (String) -> Unit,
     viewModel: ArtistViewModel = hiltViewModel(),
+    library: TvLibraryViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val shared by library.state.collectAsStateWithLifecycle()
     LaunchedEffect(artistName, browseId) {
         // Coming back from an album or the player must not empty the page.
         if (viewModel.uiState.value !is ArtistUiState.Success) viewModel.loadArtist(artistName, browseId)
@@ -48,6 +57,7 @@ fun TvArtistDetailScreen(
                 actions = listOf(
                     TvPageAction("Aléatoire", Icons.Rounded.Shuffle) { viewModel.playShuffle(); onNavigate(TV_PLAYER_ROUTE) },
                     TvPageAction("Radio de l'artiste", Icons.Rounded.Radio) { viewModel.startArtistMix(); onNavigate(TV_PLAYER_ROUTE) },
+                    tvAddAction(shared.added, SyncAdded("a", nom = artist.name, img = tvSharedCover(artist.artworkUrl ?: artist.fallbackArtworkUrl)), library::toggle),
                 ),
                 about = artist.bio,
                 round = true,
@@ -82,15 +92,16 @@ fun TvArtistDetailScreen(
 }
 
 @Composable
-fun TvAlbumDetailScreen(
+internal fun TvAlbumDetailScreen(
     albumTitle: String,
     artistName: String,
     browseId: String?,
     onNavigate: (String) -> Unit,
     viewModel: AlbumViewModel = hiltViewModel(),
+    library: TvLibraryViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val saveState by viewModel.saveUiState.collectAsStateWithLifecycle()
+    val shared by library.state.collectAsStateWithLifecycle()
     LaunchedEffect(albumTitle, artistName, browseId) { viewModel.loadAlbum(albumTitle, artistName, browseId) }
     when (val current = state) {
         AlbumUiState.Loading -> Box(Modifier.tvPage()) { TvLoading("Chargement de l'album", TvLoadingShape.DETAIL) }
@@ -105,15 +116,12 @@ fun TvAlbumDetailScreen(
                 actions = listOf(
                     TvPageAction("Aléatoire", Icons.Rounded.Shuffle) { viewModel.playShuffle(); onNavigate(TV_PLAYER_ROUTE) },
                     TvPageAction("Voir ${album.artist}", Icons.Rounded.Person) { onNavigate(Screen.ArtistDetail.createRoute(album.artist, album.artistBrowseId)) },
-                    // It stays once pressed, or the focus would have nowhere to be.
-                    if (saveState.savedToLibrary) TvPageAction("Dans ta bibliothèque", Icons.Rounded.LibraryAddCheck) {}
-                    else TvPageAction(if (saveState.isSaving) "Enregistrement…" else "Ajouter à la bibliothèque", Icons.Rounded.LibraryAdd, viewModel::saveToLibrary),
+                    tvAddAction(shared.added, SyncAdded("l", album.title, album.artist, img = tvSharedCover(album.artworkUrl ?: album.tracks.firstOrNull()?.artworkUrl)), library::toggle),
                 ),
                 about = album.description,
                 kind = "Album",
                 photo = rememberTvArtistPhoto(album.artist),
             ) {
-                saveState.saveError?.let { error -> item(key = "save_error") { TvMessage(error, viewModel::saveToLibrary) } }
                 if (album.tracks.isEmpty()) item(key = "empty") { TvEmptyPage(Icons.Rounded.MusicOff, "Aucun titre à lire ici") }
                 itemsIndexed(album.tracks, key = { index, _ -> index }, contentType = { _, _ -> "track" }) { index, track ->
                     TvDetailTrack(track, { viewModel.playAll(index); onNavigate(TV_PLAYER_ROUTE) })

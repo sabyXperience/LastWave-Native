@@ -46,6 +46,8 @@ internal data class TvBrowseCard(
     val artwork: String? = null,
     val playable: PlayableTrack? = null,
     val onHold: (() -> Unit)? = null,
+    /** Stands on a bright square in place of a cover. */
+    val icon: ImageVector? = null,
     val action: () -> Unit,
 )
 
@@ -103,7 +105,7 @@ internal fun TvBrowseRow(title: String, cards: List<TvBrowseCard>, style: TvRowS
             ) {
                 items(cards, contentType = { style }) { card ->
                     if (style == TvRowStyle.TILES) TvWideTile(card, focus(card).width(248.dp).height(68.dp), hold(card))
-                    else TvCard(card.title, card.subtitle, card.artwork, card.action, focus(card), style == TvRowStyle.CIRCLES, hold(card))
+                    else TvCard(card.title, card.subtitle, card.artwork, card.action, focus(card), style == TvRowStyle.CIRCLES, hold(card), card.icon)
                 }
             }
         }

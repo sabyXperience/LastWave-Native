@@ -93,4 +93,51 @@ class TvReleasesTest {
         val lists = listOf(list("Soirée", song("a", "SCH", "JVLIVS"), song("b", "SCH", "JVLIVS"), song("c", "SCH", "JVLIVS"), song("d", "Gazo", "KMT"), song("e", "Gazo", "KMT"), song("f", "Gazo", "KMT")))
         assertThat(tvCollection(lists, added.albums).albums.map { it.title }).containsExactly("JVLIVS", "KMT").inOrder()
     }
+
+    @Test fun `a playlist goes where the viewer puts it, and a shelf that holds one always exists`() {
+        val phone = """{"v":1,"o":{"le":5,"l":[{"n":"Sport"},{"n":"Albums"},{"n":"Latino","c":1}]},"p":{"latino mix":{"r":"Sport","le":5},"rane":{"r":"-","le":5},"soirée":{"r":"Fête","le":5}}}"""
+        val shelves = syncJson.decodeFromString(SyncShelves.serializer(), phone)
+        assertThat(shelves.of(list("Latino  Mix (Spotify)"))).containsExactly("Sport")
+        assertThat(shelves.of(list("Rane"))).isEmpty()
+        assertThat(shelves.of(list("This Is Shakira"))).containsExactly("This Is", "Latino").inOrder()
+        assertThat(shelves.all.map { it.n }).containsExactly(
+            "This Is", "Rane et Different World", "Lounge et vintage", "Pour dormir et se détendre", "Sport", "Albums", "Types de musique", "Artistes", "Latino", "Par années", "Radios et mix", "Fête",
+        ).inOrder()
+        assertThat(shelves.all.filter { it.hidden }.map { it.n }).containsExactly("Latino")
+        assertThat(shelves.create("sport", 9)!!.second).isEqualTo("Sport")
+        assertThat(shelves.create("Albums", 9)).isNull()
+        assertThat(shelves.create(" Été ", 9)!!.first.all.first().n).isEqualTo("Été")
+        val without = shelves.delete("Sport", 9)
+        assertThat(without.all.map { it.n }).doesNotContain("Sport")
+        assertThat(without.of(list("Latino Mix"))).containsExactly("Latino")
+        // The newest choice wins on both sides, and a second meeting changes nothing.
+        val merged = syncMergeShelves(shelves.place("Rane", "Fête", 7), without)
+        assertThat(merged.p["rane"]!!.r).isEqualTo("Fête")
+        assertThat(merged.p["latino mix"]!!.r).isEmpty()
+        assertThat(syncMergeShelves(merged, merged)).isEqualTo(merged)
+        assertThat(syncJson.encodeToString(SyncShelves.serializer(), merged)).contains(""""rane":{"r":"Fête","le":7}""")
+    }
+
+    @Test fun `what is added here and on the phone meets, and a removal stays one`() {
+        val racine = SyncAdded("l", "Racine carrée", "Stromae", id = 11)
+        val mine = SyncAdded("a", nom = "Aitana")
+        val (all, send) = syncMergeAdded(listOf(mine), emptyList(), listOf(racine))
+        assertThat(all).containsExactly(racine, mine)
+        assertThat(send).isTrue()
+        assertThat(syncMergeAdded(listOf(mine), listOf("l:11", "a:aitana"), all).first).containsExactly(mine)
+        assertThat(syncMergeAdded(all, listOf("l:11", "a:aitana"), listOf(mine))).isEqualTo(listOf(mine) to false)
+        assertThat(SyncAdded("l", "racine  CARRÉE", "stromae").sameAs(racine)).isTrue()
+    }
+
+    @Test fun `listens add up once, and erased ones stay away`() {
+        val there = syncJson.decodeFromString(SyncListens.serializer(), """{"v":1,"vide":100,"e":[[200,0,44],[300,1,30]],"f":[{"t":"A","a":"Jul","d":180.5,"id":"it:1"},{"t":"B","a":"SCH"}]}""")
+        fun heard(at: Long, title: String) = Triple(at, SyncTrack(title, "Jul"), 180L)
+        assertThat(syncAddListens(there, listOf(heard(200, "a"), heard(50, "C")))).isNull()
+        val sent = syncAddListens(there, listOf(heard(200, "a"), heard(250, "A"), heard(400, "C")))!!
+        assertThat(sent.e).containsExactly(listOf(200L, 0L, 44L), listOf(250L, 0L, 180L), listOf(300L, 1L, 30L), listOf(400L, 2L, 180L)).inOrder()
+        assertThat(sent.f.first().id).isEqualTo("it:1")
+        assertThat(sent.vide).isEqualTo(100)
+        assertThat(syncAddListens(sent, listOf(heard(400, "C")))).isNull()
+        assertThat(syncAddListens(SyncListens(), emptyList())).isNull()
+    }
 }

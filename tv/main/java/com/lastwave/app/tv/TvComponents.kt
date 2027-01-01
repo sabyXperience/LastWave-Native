@@ -445,6 +445,7 @@ fun TvCard(
     modifier: Modifier = Modifier,
     round: Boolean = false,
     onHold: (() -> Unit)? = null,
+    icon: ImageVector? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     val shape = if (round) CircleShape else RoundedCornerShape(6.dp)
@@ -456,11 +457,11 @@ fun TvCard(
             Modifier.padding(4.dp), verticalArrangement = Arrangement.spacedBy(2.dp),
             horizontalAlignment = if (round) Alignment.CenterHorizontally else Alignment.Start,
         ) {
-            TvArtwork(
-                artworkUrl,
-                Modifier.fillMaxWidth().aspectRatio(1f).then(if (focused) Modifier.tvRing(colors.onSurface, round) else Modifier),
-                shape,
-            )
+            val cover = Modifier.fillMaxWidth().aspectRatio(1f).then(if (focused) Modifier.tvRing(colors.onSurface, round) else Modifier)
+            if (icon == null) TvArtwork(artworkUrl, cover, shape)
+            else Box(cover.clip(shape).background(colors.primary), contentAlignment = Alignment.Center) {
+                Icon(icon, contentDescription = null, tint = colors.onPrimary, modifier = Modifier.fillMaxSize(0.4f))
+            }
             Spacer(Modifier.height(4.dp))
             Text(
                 title, Modifier.tvMarquee(focused), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, maxLines = 1,

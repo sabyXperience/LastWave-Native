@@ -2,6 +2,7 @@ package com.lastwave.app.tv
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
 import java.util.UUID
 
 /** One song as Wasaby's phone page writes it: title, artist, album, seconds, cover, its own id. */
@@ -26,7 +27,48 @@ internal data class SyncLibrary(val v: Int = 1, val listes: List<SyncList> = emp
 
 /** An album ([s] is "l", with [t] and [a]) or an artist ("a", with [nom]) added with +. */
 @Serializable
-internal data class SyncAdded(val s: String, val t: String? = null, val a: String? = null, val nom: String? = null, val img: String? = null)
+internal data class SyncAdded(
+    val s: String, val t: String? = null, val a: String? = null, val nom: String? = null, val img: String? = null,
+    // The phone's own numbers and year, 0 for what was added here. They are only carried along.
+    val id: Long = 0, val aId: JsonElement? = null, val an: JsonElement? = null,
+) {
+    val key: String get() = "$s:" + if (id != 0L) "$id" else syncText(nom ?: t.orEmpty())
+    fun sameAs(other: SyncAdded) = s == other.s && syncText((nom ?: t).orEmpty()) == syncText((other.nom ?: other.t).orEmpty()) && syncText(a.orEmpty()) == syncText(other.a.orEmpty())
+}
+
+/** Same rule as fusionnerSuivis on the phone: one goes away only when a side that had it took it out. Also says whether the shared copy lacks something. */
+internal fun syncMergeAdded(here: List<SyncAdded>, known: List<String>, there: List<SyncAdded>): Pair<List<SyncAdded>, Boolean> {
+    val base = if (there.isEmpty()) emptySet() else known.toSet()
+    fun kept(list: List<SyncAdded>, other: Set<String>) = list.filterNot { it.key in base && it.key !in other }.let { if (tooMany(list.size - it.size, list.size)) list else it }
+    val mine = here.mapTo(mutableSetOf()) { it.key }
+    val theirs = there.mapTo(mutableSetOf()) { it.key }
+    val all = kept(there, mine).filter { it.key !in mine } + kept(here, theirs)
+    return all to (all.mapTo(mutableSetOf()) { it.key } != theirs)
+}
+
+/** The newest choice wins, for the order of the shelves and for each playlist, as fusionnerRangs does. */
+internal fun syncMergeShelves(here: SyncShelves, there: SyncShelves) = SyncShelves(
+    o = listOfNotNull(there.o, here.o).maxByOrNull { it.le },
+    p = there.p + here.p.filter { (name, place) -> place.le > (there.p[name]?.le ?: -1) },
+)
+
+/** Listens of every device: [e] holds when, which song of [f], and its seconds. Nothing up to [vide] counts: it was erased on purpose. */
+@Serializable
+internal data class SyncListens(val v: Int = 1, val vide: Long = 0, val e: List<List<Long>> = emptyList(), val f: List<SyncTrack> = emptyList()) {
+    val songs: List<Triple<Long, SyncTrack, Long>> get() = e.mapNotNull { row -> f.getOrNull(row.getOrNull(1)?.toInt() ?: -1)?.let { Triple(row[0], it, row.getOrElse(2) { 0 }) } }
+}
+
+/** [there] with what it lacks of [mine], or null when it lacks nothing. */
+internal fun syncAddListens(there: SyncListens, mine: List<Triple<Long, SyncTrack, Long>>, max: Int = 20_000): SyncListens? {
+    val seen = there.songs.mapTo(mutableSetOf()) { it.first to it.second.key }
+    val fresh = mine.filter { it.first > there.vide && seen.add(it.first to it.second.key) }
+    // What falls past the limit would be sent again each time.
+    val all = (there.songs + fresh).sortedBy { it.first }.takeLast(max)
+    if (fresh.isEmpty() || fresh.none { it.first >= all.first().first }) return null
+    val songs = all.map { it.second }.distinctBy { it.key }
+    val place = songs.withIndex().associate { it.value.key to it.index.toLong() }
+    return SyncListens(vide = there.vide, e = all.map { listOf(it.first, place.getValue(it.second.key), it.third) }, f = songs)
+}
 
 @Serializable
 internal data class SyncAddedList(val suivis: List<SyncAdded> = emptyList())
@@ -50,7 +92,7 @@ private val spaces = Regex("\\s+")
 
 internal fun syncText(text: String): String = text.trim().replace(spaces, " ").lowercase()
 
-private fun syncName(name: String): String = syncText(name).removeSuffix(" (spotify)")
+internal fun syncName(name: String): String = syncText(name).removeSuffix(" (spotify)")
 
 internal fun syncPrint(list: SyncList): String {
     var hash = -3750763034362895579L

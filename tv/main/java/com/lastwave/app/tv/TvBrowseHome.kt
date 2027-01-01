@@ -46,9 +46,9 @@ internal fun TvHomeScreen(onNavigate: (String) -> Unit, viewModel: FeedViewModel
     val pinned by viewModel.pinnedHomeSections.collectAsStateWithLifecycle()
     val podcastsEnabled by viewModel.podcastsEnabled.collectAsStateWithLifecycle()
     val styles = rememberTvStyles(playlists, sorted)
-    val added by sorted.added.collectAsStateWithLifecycle()
+    val shared by sorted.shared.collectAsStateWithLifecycle()
     // A large library takes a moment to sort through.
-    val collection by produceState(TvCollection(), playlists, added) { value = withContext(Dispatchers.Default) { tvCollection(playlists, added.albums) } }
+    val collection by produceState(TvCollection(), playlists, shared.added) { value = withContext(Dispatchers.Default) { tvCollection(playlists, TvAdded(shared.added).albums) } }
     // The state also changes while more is loading; the cards are rebuilt only when what they show does.
     val orderedRows = remember(
         feed, discovery, previews, genres, hidden, hiddenYt, order, ytOrder, pinned, podcastsEnabled,

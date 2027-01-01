@@ -9,9 +9,16 @@ import com.lastwave.app.data.feed.FeedAlbum
 import com.lastwave.app.data.feed.FeedArtist
 import com.lastwave.app.data.generate.GeneratedTrack
 import com.lastwave.app.data.generate.isLocalFile
+import com.lastwave.app.data.local.db.ListeningHistoryDao
+import com.lastwave.app.data.local.db.SongPlayStatsDao
+import com.lastwave.app.data.local.db.insertNewListens
+import com.lastwave.app.data.local.db.listeningTrackKey
+import com.lastwave.app.data.local.db.scrobbleListen
 import com.lastwave.app.data.playlist.PlaylistRepository
 import com.lastwave.app.data.playlist.SavedPlaylist
+import com.lastwave.app.data.wrapped.WrappedRepository
 import com.lastwave.app.data.ytmusic.YtMusicPreferences
+import dagger.Lazy
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -20,6 +27,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -42,6 +50,11 @@ import javax.inject.Singleton
 private const val SYNC_ADDRESS = "https://spunes.vercel.app/api/synchro"
 private const val EVERY_MS = 15 * 60_000L
 private const val AFTER_EDIT_MS = 20_000L
+private const val LISTENS_EVERY_MS = 30 * 60_000L
+private const val USUAL_SECONDS = 210L
+
+/** What the app calls its own listens in the history. */
+private const val HERE = "local"
 private const val LIKES_TITLE = "Titres likés"
 
 /** What this TV remembers of the sync: the code, what both sides held last, and the tag of each playlist. */
@@ -53,11 +66,14 @@ internal data class TvSyncMemory(
     val base: Map<String, String> = emptyMap(),
     val keys: Map<Long, String> = emptyMap(),
     val hearts: Set<String> = emptySet(),
-    val added: List<SyncAdded> = emptyList(),
-    val addedVersion: String = "",
+    /** For each part kept apart from the playlists, the version read last and what this TV had then. */
+    val parts: Map<String, TvSyncPart> = emptyMap(),
 )
 
-/** The albums and artists the viewer added with + on the phone or the computer. */
+@Serializable
+internal data class TvSyncPart(val version: String = "", val mark: String = "", val at: Long = 0)
+
+/** The albums and artists the viewer added with +, here or on the phone. */
 internal class TvAdded(items: List<SyncAdded> = emptyList()) {
     val albums = items.filter { it.s == "l" && !it.t.isNullOrBlank() }.map { FeedAlbum(it.t.orEmpty(), it.a.orEmpty(), it.img) }
     val artists = items.filter { it.s == "a" && !it.nom.isNullOrBlank() }.map { FeedArtist(it.nom.orEmpty(), artworkUrl = it.img) }
@@ -75,14 +91,17 @@ class TvPhoneSync @Inject constructor(
     private val playlists: PlaylistRepository,
     private val youTube: YtMusicPreferences,
     private val http: OkHttpClient,
+    private val library: TvLibraryMemory,
+    private val history: ListeningHistoryDao,
+    private val plays: SongPlayStatsDao,
+    private val wrapped: Lazy<WrappedRepository>,
 ) {
     private val file = AtomicFile(File(context.noBackupFilesDir, "synchro-telephone.json"))
     private val lock = Mutex()
     private val _ui = MutableStateFlow(TvSyncUi())
     internal val ui = _ui.asStateFlow()
 
-    private val _added = MutableStateFlow(TvAdded())
-    internal val added = _added.asStateFlow()
+    private var heardElsewhere = 0
 
     private class Answer(val status: Int, val version: String, val body: ByteArray)
 
@@ -91,10 +110,13 @@ class TvPhoneSync @Inject constructor(
         launch {
             while (true) {
                 syncNow(false)
+                // The year was told from this TV's listens alone: tell it again with those of the other devices.
+                if (heardElsewhere >= 30) { heardElsewhere = 0; launch { try { wrapped.get().loadOrBuild(tvWrappedYear(), forceRefresh = true) } catch (cancel: CancellationException) { throw cancel } catch (failure: Exception) { Log.w("LastWaveTv", "Year not refreshed", failure) } } }
                 delay(EVERY_MS)
             }
         }
         launch { playlists.changes.debounce(AFTER_EDIT_MS).collect { syncNow(false, onlyIfEdited = true) } }
+        launch { library.state.drop(1).debounce(AFTER_EDIT_MS).collect { syncNow(false) } }
         Unit
     }
 
@@ -112,7 +134,7 @@ class TvPhoneSync @Inject constructor(
     internal suspend fun unlink() = lock.withLock {
         withContext(Dispatchers.IO) { file.delete() }
         _ui.value = TvSyncUi()
-        _added.value = TvAdded()
+        library.update { it.copy(base = emptyList()) }
     }
 
     private fun say(message: String) = _ui.update { it.copy(busy = false, message = message) }
@@ -121,9 +143,8 @@ class TvPhoneSync @Inject constructor(
         val memory = read()
         if (memory == null) { _ui.value = TvSyncUi(); return@withLock }
         _ui.value = TvSyncUi(linked = true, busy = told, at = memory.at)
-        if (_added.value.let { it.albums.isEmpty() && it.artists.isEmpty() }) _added.value = TvAdded(memory.added)
         try {
-            val done = withContext(Dispatchers.Default) { run(memory, onlyIfEdited).let { if (onlyIfEdited) it else readAdded(it) } }
+            val done = withContext(Dispatchers.Default) { run(memory, onlyIfEdited).let { if (onlyIfEdited) it else syncParts(it, told) } }
             _ui.value = TvSyncUi(linked = true, at = done.at, message = if (told) "Tout est à jour." else null)
         } catch (cancel: CancellationException) {
             throw cancel
@@ -133,17 +154,69 @@ class TvPhoneSync @Inject constructor(
         }
     }
 
-    /** This TV only shows them, so it never writes this part of the space. */
-    private suspend fun readAdded(memory: TvSyncMemory): TvSyncMemory {
-        val answer = call(memory.code, "GET", memory.addedVersion, what = "?quoi=suivis")
-        val items = when (answer.status) {
-            200 -> syncJson.decodeFromString(SyncAddedList.serializer(), unzip(answer.body)).suivis
-            204 -> emptyList()
-            304 -> return memory
-            else -> throw IOException("Added albums answered ${answer.status}")
+    private suspend fun syncParts(start: TvSyncMemory, told: Boolean): TvSyncMemory {
+        var memory = start
+        suspend fun part(name: String, mark: suspend () -> String, merge: suspend (String?) -> String?) {
+            val last = memory.parts[name] ?: TvSyncPart()
+            // Taken at the merge: what is edited during the upload still has to go next time.
+            var met = mark()
+            val version = syncPart(memory.code, "?quoi=$name", if (last.mark == met) last.version else "") { there -> merge(there).also { met = mark() } }
+            memory = memory.copy(parts = memory.parts + (name to TvSyncPart(version, met, System.currentTimeMillis()))).also { write(it) }
         }
-        _added.value = TvAdded(items)
-        return memory.copy(added = items, addedVersion = answer.version).also { write(it) }
+        part("suivis", { library.state.value.added.joinToString("\n") { it.key }.hashCode().toString() }) { there ->
+            val theirs = there?.let { syncJson.decodeFromString(SyncAddedList.serializer(), it).suivis }.orEmpty()
+            var send = false
+            library.update { now ->
+                val (all, lacks) = syncMergeAdded(now.added, now.base, theirs)
+                send = lacks
+                now.copy(added = all, base = all.map { it.key })
+            }
+            if (send) syncJson.encodeToString(SyncAddedList.serializer(), SyncAddedList(suivis = library.state.value.added)) else null
+        }
+        part("rangs", { library.state.value.shelves.hashCode().toString() }) { there ->
+            val theirs = there?.let { syncJson.decodeFromString(SyncShelves.serializer(), it) } ?: SyncShelves()
+            library.update { it.copy(shelves = syncMergeShelves(it.shelves, theirs)) }
+            library.state.value.shelves.takeIf { it != theirs }?.let { syncJson.encodeToString(SyncShelves.serializer(), it) }
+        }
+        // They change with every song, and the space counts its uploads.
+        if (told || System.currentTimeMillis() - (memory.parts["ecoutes"]?.at ?: 0) >= LISTENS_EVERY_MS) part("ecoutes", { history.getRecentForSource(HERE, 1).firstOrNull()?.eventId.orEmpty() }, ::mergeListens)
+        return memory
+    }
+
+    /** Takes in the listens of the other devices, and gives back the shared copy with those of this TV when it lacks some. */
+    private suspend fun mergeListens(text: String?): String? {
+        val there = text?.let { syncJson.decodeFromString(SyncListens.serializer(), it) } ?: SyncListens()
+        if (there.vide > 0) history.deleteUntil(there.vide)
+        val covers = plays.getAll().associate { listeningTrackKey(it.title, it.artist) to it.artworkUrl?.takeIf { url -> url.startsWith("https:") } }
+        val mine = history.getAll().filter { it.source == HERE && !it.artist.equals("Podcast", true) }.map { row ->
+            val seconds = row.durationMs / 1000
+            Triple(row.listenedAtMillis, SyncTrack(row.title, row.artist, row.album.ifBlank { null }, seconds.takeIf { it > 0 }?.toDouble(), covers[row.trackKey]), if (seconds > 0) seconds else USUAL_SECONDS)
+        }
+        // Its own come back too; they are recognised as the same plays.
+        heardElsewhere += history.insertNewListens(there.songs.filter { it.first > there.vide }.map { (at, song, seconds) ->
+            scrobbleListen("wasaby", "", song.t, song.a, song.al.orEmpty(), at, (song.d?.takeIf { it > 0 } ?: seconds.toDouble()).times(1000).toLong())
+        })
+        return syncAddListens(there, mine)?.let { syncJson.encodeToString(SyncListens.serializer(), it) }
+    }
+
+    /** One part of the space. [merge] gets what is there, null when nothing is, and answers what to put in its place, null to leave it. */
+    private suspend fun syncPart(code: String, what: String, known: String, merge: suspend (String?) -> String?): String {
+        var version = known
+        repeat(4) {
+            val answer = call(code, "GET", version, what = what)
+            val there = when (answer.status) {
+                304 -> return version
+                204 -> null
+                200 -> unzip(answer.body)
+                else -> throw IOException("$what answered ${answer.status}")
+            }
+            val send = merge(there) ?: return answer.version
+            val sent = call(code, "PUT", answer.version, zip(send), what)
+            if (sent.status == 200) return sent.version
+            if (sent.status != 412) throw IOException("$what upload answered ${sent.status}")
+            version = ""
+        }
+        throw IOException("$what kept changing")
     }
 
     private class SyncRefused(message: String) : IOException(message)

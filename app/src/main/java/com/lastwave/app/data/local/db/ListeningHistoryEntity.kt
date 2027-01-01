@@ -122,6 +122,9 @@ interface ListeningHistoryDao {
     @Query("SELECT COUNT(*) FROM listening_history WHERE source = 'listenbrainz'")
     suspend fun importedCount(): Int
 
+    @Query("DELETE FROM listening_history WHERE listenedAtMillis <= :untilMillis")
+    suspend fun deleteUntil(untilMillis: Long)
+
     @Query("DELETE FROM listening_history")
     suspend fun clearAll()
 }

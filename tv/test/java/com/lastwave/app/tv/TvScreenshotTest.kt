@@ -2,6 +2,7 @@ package com.lastwave.app.tv
 
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import org.robolectric.android.controller.ActivityController
 import org.junit.After
 import org.robolectric.shadows.ShadowChoreographer
@@ -232,11 +233,18 @@ class TvScreenshotTest {
         page("16e-library-search-start", route = Screen.Playlist.route) { TvLibrarySearchPage("", {}, null, {}) { _, _ -> } }
     }
 
+    @Test fun shelves() {
+        var all by mutableStateOf(SyncShelves().create("Sport", 1)!!.first.all)
+        page("16f-shelves", route = Screen.Playlist.route) { TvShelvesPage(all, { all = it }) { name -> all = all.filter { it.n != name } } }
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        assertThat(all.first().hidden).isTrue()
+    }
+
     @Composable
     private fun LibraryPage() {
         TvLibraryLayout(
             tracks.map { TvBrowseCard(it.title, "50 titres", it.artworkUrl) {} }.let { cards ->
-                listOf(TvHomeRow("This Is", cards, "a"), TvHomeRow("Albums", cards.drop(4), "b"), TvHomeRow("Types de musique", listOf("Rap", "Pop", "R&B", "Afro", "Électro").map { TvBrowseCard(it, "143 titres") {} }, "c", TvRowStyle.TILES))
+                listOf(TvHomeRow("This Is", listOf(TvBrowseCard("Tout lire", "En aléatoire", icon = Icons.Rounded.Shuffle) {}) + cards, "a"), TvHomeRow("Albums", cards.drop(4), "b"), TvHomeRow("Types de musique", listOf("Rap", "Pop", "R&B", "Afro", "Électro").map { TvBrowseCard(it, "143 titres") {} }, "c", TvRowStyle.TILES))
             },
             tracks.mapIndexed { index, it -> TvLibraryCard("$index", it.title, "${index * 7 + 9} songs", it.artworkUrl, {}) {} }, null,
             listOf(TvPageAction("Downloads", Icons.Rounded.Download) {}, TvPageAction("Device music", Icons.Rounded.FolderOpen) {}, TvPageAction("New playlist", Icons.Rounded.Add) {}),
