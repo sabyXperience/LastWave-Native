@@ -88,6 +88,7 @@ Artistes préférés	Favorite artists	Artistas favoritos	Artisti preferiti	Artis
 Artistes similaires	Similar artists	Artistas similares	Artisti simili	Artistas semelhantes	Ähnliche Künstler
 Asie	Asia	Asia	Asia	Ásia	Asien
 Aucun réglage ne porte ce nom.	No setting has this name.	Ningún ajuste tiene este nombre.	Nessuna impostazione ha questo nome.	Nenhuma configuração tem este nome.	Keine Einstellung hat diesen Namen.
+Aucun résultat.	No results.	Sin resultados.	Nessun risultato.	Nenhum resultado.	Keine Ergebnisse.
 Aucun résultat pour « {0} »	No results for “{0}”	Sin resultados para «{0}»	Nessun risultato per «{0}»	Nenhum resultado para “{0}”	Keine Ergebnisse für „{0}“
 Aucun son entendu. Monte la musique et réessaie.	No sound heard. Turn up the music and try again.	No se oye nada. Sube la música e inténtalo de nuevo.	Nessun suono sentito. Alza la musica e riprova.	Nenhum som ouvido. Aumente a música e tente de novo.	Kein Ton zu hören. Mach die Musik lauter und versuche es erneut.
 Aucun titre de ce style dans ta bibliothèque	No songs of this style in your library	No hay canciones de este estilo en tu biblioteca	Nessun brano di questo stile nella tua libreria	Nenhuma música deste estilo na sua biblioteca	Keine Songs dieses Stils in deiner Bibliothek
@@ -109,6 +110,7 @@ Aucune nouveauté pour l'instant.	No new releases yet.	Aún no hay novedades.	An
 Aucune parole trouvée.	No lyrics found.	No se ha encontrado la letra.	Nessun testo trovato.	Letra não encontrada.	Kein Songtext gefunden.
 Aucune playlist dans ce compte.	No playlists in this account.	No hay playlists en esta cuenta.	Nessuna playlist in questo account.	Nenhuma playlist nesta conta.	Keine Playlists in diesem Konto.
 Aucune playlist pour cette ambiance	No playlists for this mood	No hay playlists para este estado de ánimo	Nessuna playlist per questa atmosfera	Nenhuma playlist para este clima	Keine Playlists für diese Stimmung
+Aucune playlist sur la télé.	No playlists on the TV.	No hay playlists en la tele.	Nessuna playlist sulla TV.	Nenhuma playlist na TV.	Keine Playlists auf dem Fernseher.
 Aujourd'hui	Today	Hoy	Oggi	Hoje	Heute
 Auto	Auto	Auto	Auto	Auto	Auto
 Automatique	Automatic	Automática	Automatica	Automática	Automatisch
@@ -125,6 +127,7 @@ Avancer de 10 s	Forward 10 s	Avanzar 10 s	Avanti di 10 s	Avançar 10 s	10 s vor
 Avancer de 10 secondes	Forward 10 seconds	Avanzar 10 segundos	Avanti di 10 secondi	Avançar 10 segundos	10 Sekunden vor
 Avec l'iPhone sur le même Wi-Fi que la télé, scanne ce code avec l'appareil photo.	With the iPhone on the same Wi-Fi as the TV, scan this code with the camera.	Con el iPhone en la misma wifi que la tele, escanea este código con la cámara.	Con l'iPhone sullo stesso Wi-Fi della TV, scansiona questo codice con la fotocamera.	Com o iPhone no mesmo Wi-Fi da TV, escaneie este código com a câmera.	Scanne diesen Code mit der Kamera, wenn das iPhone im selben WLAN wie der Fernseher ist.
 Avec paroles	With lyrics	Con letra	Con testo	Com letra	Mit Songtext
+Baisser le son	Volume down	Bajar el volumen	Abbassa il volume	Diminuir o volume	Leiser
 Balayages spectraux	Spectral sweeps	Barridos espectrales	Sweep spettrali	Varreduras espectrais	Spektral-Sweeps
 Basses	Bass	Graves	Bassi	Graves	Bässe
 Bibliothèque	Library	Biblioteca	Libreria	Biblioteca	Bibliothek
@@ -134,6 +137,7 @@ CD sans perte	Lossless CD	CD sin pérdida	CD senza perdita	CD sem perdas	CD verl
 Ce code est trop ancien.	This code is too old.	Este código es demasiado antiguo.	Questo codice è troppo vecchio.	Este código é antigo demais.	Dieser Code ist zu alt.
 Ce code n'est pas le bon.	This isn't the right code.	Este código no es correcto.	Questo codice non è quello giusto.	Este código não está certo.	Das ist nicht der richtige Code.
 Ce code n'est plus valable. Arrête la synchro, puis saisis le nouveau.	This code no longer works. Stop the sync, then enter the new one.	Este código ya no es válido. Detén la sincronización y escribe el nuevo.	Questo codice non è più valido. Interrompi la sincronizzazione, poi inserisci quello nuovo.	Este código não vale mais. Pare a sincronização e digite o novo.	Dieser Code gilt nicht mehr. Beende die Synchronisierung und gib den neuen ein.
+Ce code n'est plus valable. Sur la télé : Paramètres, Comptes, Choix de synchro et sauvegarde, puis Télécommande sur l'iPhone.	This code no longer works. On the TV: Settings, Accounts, Sync choices and backup, then Remote on the iPhone.	Este código ya no es válido. En la tele: Ajustes, Cuentas, Opciones de sincronización y copia de seguridad, y luego Mando en el iPhone.	Questo codice non è più valido. Sulla TV: Impostazioni, Account, Scelte di sincronizzazione e backup, poi Telecomando sull'iPhone.	Este código não vale mais. Na TV: Configurações, Contas, Opções de sincronização e backup e depois Controle remoto no iPhone.	Dieser Code gilt nicht mehr. Auf dem Fernseher: Einstellungen, Konten, Synchronisierungsauswahl und Sicherung, dann Fernbedienung auf dem iPhone.
 Ce mois-ci	This month	Este mes	Questo mese	Este mês	Dieser Monat
 Ce n'est pas un lien de playlist {0}.	This isn't a {0} playlist link.	Este no es un enlace de playlist de {0}.	Questo non è un link di una playlist di {0}.	Este não é um link de playlist do {0}.	Das ist kein {0}-Playlist-Link.
 Ce nom est déjà pris	This name is already taken	Este nombre ya está en uso	Questo nome è già in uso	Este nome já está em uso	Dieser Name ist schon vergeben
@@ -160,6 +164,7 @@ Changer l'adresse	Change the address	Cambiar la dirección	Cambia l'indirizzo	Mu
 Changer le code	Change the code	Cambiar el código	Cambia il codice	Mudar o código	Code ändern
 Changer le code déconnecte les téléphones déjà reliés.	Changing the code disconnects phones that are already linked.	Cambiar el código desconecta los móviles ya vinculados.	Cambiare il codice scollega i telefoni già collegati.	Mudar o código desconecta os celulares já ligados.	Ein neuer Code trennt bereits verbundene Handys.
 Chargement	Loading	Cargando	Caricamento	Carregando	Wird geladen
+Chargement…	Loading…	Cargando…	Caricamento…	Carregando…	Wird geladen…
 Chargement d'autres titres	Loading more songs	Cargando más canciones	Caricamento di altri brani	Carregando mais músicas	Weitere Songs werden geladen
 Chargement d'autres titres…	Loading more songs…	Cargando más canciones…	Caricamento di altri brani…	Carregando mais músicas…	Weitere Songs werden geladen…
 Chargement d'autres épisodes	Loading more episodes	Cargando más episodios	Caricamento di altri episodi	Carregando mais episódios	Weitere Folgen werden geladen
@@ -201,6 +206,7 @@ Choisir un clip vidéo	Choose a music video	Elegir un videoclip	Scegli un videoc
 Choisir un fichier de playlist	Choose a playlist file	Elegir un archivo de playlist	Scegli un file di playlist	Escolher um arquivo de playlist	Playlist-Datei wählen
 Choisis d'abord une ou plusieurs playlists.	Choose one or more playlists first.	Elige primero una o varias playlists.	Scegli prima una o più playlist.	Escolha primeiro uma ou mais playlists.	Wähle zuerst eine oder mehrere Playlists.
 Choisis la musique de la télé depuis ton téléphone.	Choose the TV's music from your phone.	Elige la música de la tele desde tu móvil.	Scegli la musica della TV dal telefono.	Escolha a música da TV pelo celular.	Wähle die Musik des Fernsehers vom Handy aus.
+Choisis une playlist	Choose a playlist	Elige una playlist	Scegli una playlist	Escolha uma playlist	Wähle eine Playlist
 Choix de synchro et sauvegarde	Sync choices and backup	Opciones de sincronización y copia de seguridad	Scelte di sincronizzazione e backup	Opções de sincronização e backup	Synchronisierungsauswahl und Sicherung
 Chronologie	Timeline	Cronología	Andamento	Linha do tempo	Zeitverlauf
 Clair	Light	Claro	Chiaro	Claro	Hell
@@ -237,6 +243,8 @@ Connexion…	Connecting…	Conectando…	Connessione…	Conectando…	Verbindung
 Continuer avec des titres similaires	Keep going with similar songs	Continuar con canciones similares	Continua con brani simili	Continuar com músicas parecidas	Mit ähnlichen Songs weitermachen
 Continuer sans compte	Continue without an account	Continuar sin cuenta	Continua senza account	Continuar sem conta	Ohne Konto fortfahren
 Cookies de session	Session cookies	Cookies de sesión	Cookie di sessione	Cookies da sessão	Sitzungs-Cookies
+Copie le lien ci-dessous	Copy the link below	Copia el enlace de abajo	Copia il link qui sotto	Copie o link abaixo	Kopiere den Link unten
+Copier le lien pour Wasaby	Copy the link for Wasaby	Copiar el enlace para Wasaby	Copia il link per Wasaby	Copiar o link para o Wasaby	Link für Wasaby kopieren
 Correction du casque venant de ton téléphone	Headphone correction from your phone	Corrección de auriculares desde tu móvil	Correzione delle cuffie dal tuo telefono	Correção do fone vinda do seu celular	Kopfhörerkorrektur von deinem Handy
 Country	Country	Country	Country	Country	Country
 Croissant	Ascending	Ascendente	Crescente	Crescente	Aufsteigend
@@ -413,6 +421,9 @@ Je suis connecté	I'm signed in	Ya he iniciado sesión	Ho effettuato l'accesso	J
 Jeudi	Thursday	Jueves	Giovedì	Quinta-feira	Donnerstag
 Jour le plus actif	Most active day	Día más activo	Giorno più attivo	Dia mais ativo	Aktivster Tag
 Jours actifs cette semaine	Active days this week	Días activos esta semana	Giorni attivi questa settimana	Dias ativos nesta semana	Aktive Tage diese Woche
+La télé n'a pas pu le faire.	The TV couldn't do it.	La tele no ha podido hacerlo.	La TV non è riuscita a farlo.	A TV não conseguiu fazer isso.	Der Fernseher konnte das nicht ausführen.
+La télé ne répond pas. Ouvre Wasaby sur la télé et vérifie que l'iPhone est sur le même Wi-Fi.	The TV isn't responding. Open Wasaby on the TV and check that the iPhone is on the same Wi-Fi.	La tele no responde. Abre Wasaby en la tele y comprueba que el iPhone está en la misma wifi.	La TV non risponde. Apri Wasaby sulla TV e controlla che l'iPhone sia sullo stesso Wi-Fi.	A TV não responde. Abra o Wasaby na TV e verifique se o iPhone está no mesmo Wi-Fi.	Der Fernseher antwortet nicht. Öffne Wasaby auf dem Fernseher und prüfe, ob das iPhone im selben WLAN ist.
+Lecture aléatoire	Shuffle	Reproducción aleatoria	Riproduzione casuale	Ordem aleatória	Zufällige Wiedergabe
 L'hôte contrôle la musique.	The host controls the music.	El anfitrión controla la música.	L'host controlla la musica.	O anfitrião controla a música.	Der Gastgeber steuert die Musik.
 L'écoute en ligne n'a besoin d'aucune d'elles. Autorise seulement ce que tu veux utiliser.	Online listening needs none of these. Allow only what you want to use.	Para escuchar en línea no hace falta ninguno. Autoriza solo lo que quieras usar.	L'ascolto online non ne richiede nessuna. Autorizza solo ciò che vuoi usare.	Ouvir online não precisa de nenhuma delas. Permita só o que você quer usar.	Zum Online-Hören ist keine davon nötig. Erlaube nur, was du nutzen willst.
 La capture du son interne n'est pas disponible sur cette télé.	Capturing internal sound isn't available on this TV.	La captura del sonido interno no está disponible en esta tele.	La cattura dell'audio interno non è disponibile su questa TV.	A captura do som interno não está disponível nesta TV.	Die Aufnahme des internen Tons ist auf diesem Fernseher nicht verfügbar.
@@ -438,7 +449,7 @@ Lancer un mix	Start a mix	Iniciar un mix	Avvia un mix	Iniciar um mix	Mix starten
 Lancer un mix avec ce titre	Start a mix with this song	Iniciar un mix con esta canción	Avvia un mix con questo brano	Iniciar um mix com esta música	Mix mit diesem Song starten
 Langue	Language	Idioma	Lingua	Idioma	Sprache
 Latino	Latin	Latino	Latino	Latino	Latin
-Le code a 8 lettres. Il est sur l'iPhone, dans Créer, puis Synchroniser iPhone, PC et télé.	The code has 8 letters. It is on the iPhone, in Créer, then Synchroniser iPhone, PC et télé.	El código tiene 8 letras. Está en el iPhone, en Créer y luego Synchroniser iPhone, PC et télé.	Il codice ha 8 lettere. È sull'iPhone, in Créer, poi Synchroniser iPhone, PC et télé.	O código tem 8 letras. Está no iPhone, em Créer e depois Synchroniser iPhone, PC et télé.	Der Code hat 8 Buchstaben. Er steht auf dem iPhone unter Créer, dann Synchroniser iPhone, PC et télé.
+Le code a 8 lettres. Il est sur l'iPhone, dans Créer, puis Synchroniser iPhone, PC et télé.	The code has 8 letters. It is on the iPhone, in Create, then Sync iPhone, PC and TV.	El código tiene 8 letras. Está en el iPhone, en Crear y luego Sincronizar iPhone, PC y tele.	Il codice ha 8 lettere. È sull'iPhone, in Crea, poi Sincronizza iPhone, PC e TV.	O código tem 8 letras. Está no iPhone, em Criar e depois Sincronizar iPhone, PC e TV.	Der Code hat 8 Buchstaben. Er steht auf dem iPhone unter Erstellen, dann iPhone, PC und Fernseher synchronisieren.
 Le fichier de musique sera supprimé de cette télé.	The music file will be deleted from this TV.	El archivo de música se eliminará de esta tele.	Il file musicale sarà eliminato da questa TV.	O arquivo de música será excluído desta TV.	Die Musikdatei wird von diesem Fernseher gelöscht.
 Le fichier reste sur cette télé, mais quitte cette liste.	The file stays on this TV but leaves this list.	El archivo se queda en esta tele, pero sale de esta lista.	Il file resta su questa TV, ma esce da questo elenco.	O arquivo fica nesta TV, mas sai desta lista.	Die Datei bleibt auf diesem Fernseher, verschwindet aber aus dieser Liste.
 Le mois dernier	Last month	El mes pasado	Il mese scorso	Mês passado	Letzter Monat
@@ -465,11 +476,14 @@ Les sorties ne répondent pas pour l'instant.	Releases aren't answering right no
 Les titres que tu ne veux plus voir recommandés apparaissent ici.	Songs you no longer want recommended show up here.	Las canciones que no quieres que se recomienden aparecen aquí.	I brani che non vuoi più vedere consigliati compaiono qui.	As músicas que você não quer mais ver recomendadas aparecem aqui.	Songs, die du nicht mehr empfohlen haben willst, erscheinen hier.
 Les titres que tu écoutes apparaissent ici.	The songs you play show up here.	Las canciones que escuchas aparecen aquí.	I brani che ascolti compaiono qui.	As músicas que você ouve aparecem aqui.	Songs, die du hörst, erscheinen hier.
 Les tubes, déjà prêts	The hits, ready to play	Los éxitos, ya listos	I successi, già pronti	Os sucessos, já prontos	Die Hits, schon bereit
+Lien copié	Link copied	Enlace copiado	Link copiato	Link copiado	Link kopiert
+Lien de la télécommande	Remote link	Enlace del mando	Link del telecomando	Link do controle remoto	Link der Fernbedienung
 Lien Spotify	Spotify link	Enlace de Spotify	Link di Spotify	Link do Spotify	Spotify-Link
 Lien YouTube ou identifiant de la vidéo	YouTube link or video ID	Enlace de YouTube o identificador del vídeo	Link di YouTube o ID del video	Link do YouTube ou ID do vídeo	YouTube-Link oder Video-ID
 Lien de la playlist YouTube Music	YouTube Music playlist link	Enlace de la playlist de YouTube Music	Link della playlist di YouTube Music	Link da playlist do YouTube Music	YouTube-Music-Playlist-Link
 Lien de la playlist {0}	{0} playlist link	Enlace de la playlist de {0}	Link della playlist di {0}	Link da playlist do {0}	{0}-Playlist-Link
 Lire	Play	Reproducir	Riproduci	Tocar	Abspielen
+Lire « {0} » juste après	Play “{0}” next	Reproducir «{0}» a continuación	Riproduci «{0}» subito dopo	Tocar “{0}” em seguida	„{0}“ als Nächstes abspielen
 Lire ce titre	Play this song	Reproducir esta canción	Riproduci questo brano	Tocar esta música	Diesen Song abspielen
 Lire ensuite	Play next	Reproducir a continuación	Riproduci dopo	Tocar em seguida	Als Nächstes abspielen
 Lire maintenant	Play now	Reproducir ahora	Riproduci ora	Tocar agora	Jetzt abspielen
@@ -507,6 +521,7 @@ Mois	Month	Mes	Mese	Mês	Monat
 Moment d'écoute favori	Favorite listening time	Momento de escucha favorito	Momento di ascolto preferito	Horário favorito para ouvir	Liebste Hörzeit
 Mon mix	My mix	Mi mix	Il mio mix	Meu mix	Mein Mix
 Monter	Move up	Subir	Sposta su	Mover para cima	Nach oben
+Monter le son	Volume up	Subir el volumen	Alza il volume	Aumentar o volume	Lauter
 Moyenne en semaine	Weekday average	Media entre semana	Media nei giorni feriali	Média nos dias de semana	Durchschnitt unter der Woche
 Moyenne le week-end	Weekend average	Media del fin de semana	Media nel weekend	Média no fim de semana	Durchschnitt am Wochenende
 Musique	Music	Música	Musica	Música	Musik
@@ -620,8 +635,10 @@ Podcasts	Podcasts	Pódcasts	Podcast	Podcasts	Podcasts
 Pop	Pop	Pop	Pop	Pop	Pop
 Populaires	Popular	Populares	Popolari	Populares	Beliebt
 Position, {0} sur {1}	Position, {0} of {1}	Posición, {0} de {1}	Posizione, {0} di {1}	Posição, {0} de {1}	Position, {0} von {1}
+Position dans le titre	Position in the song	Posición en la canción	Posizione nel brano	Posição na música	Position im Song
 Pour chaque moment	For every moment	Para cada momento	Per ogni momento	Para cada momento	Für jeden Moment
 Pour dormir et se détendre	Sleep and relax	Para dormir y relajarse	Per dormire e rilassarsi	Para dormir e relaxar	Zum Schlafen und Entspannen
+Pour la retrouver vite : bouton Partager, puis « Sur l'écran d'accueil ».	To find it again quickly: Share button, then “Add to Home Screen”.	Para encontrarlo rápido: botón Compartir y luego «Añadir a pantalla de inicio».	Per ritrovarlo in fretta: pulsante Condividi, poi «Aggiungi alla schermata Home».	Para encontrá-lo rápido: botão Compartilhar e depois “Adicionar à Tela de Início”.	Zum schnellen Wiederfinden: Teilen-Taste, dann „Zum Home-Bildschirm“.
 Pour toi	For you	Para ti	Per te	Para você	Für dich
 Profil thermique	Thermal profile	Perfil térmico	Profilo termico	Perfil térmico	Thermisches Profil
 Protection des voix : {0}	Voice protection: {0}	Protección de las voces: {0}	Protezione delle voci: {0}	Proteção das vozes: {0}	Stimmenschutz: {0}
@@ -689,6 +706,8 @@ Renommer la playlist	Rename playlist	Cambiar el nombre de la playlist	Rinomina l
 Renommer la playlist hors ligne	Rename offline playlist	Cambiar el nombre de la playlist sin conexión	Rinomina la playlist offline	Renomear a playlist offline	Offline-Playlist umbenennen
 Renommer le préréglage	Rename preset	Cambiar el nombre del preajuste	Rinomina la preimpostazione	Renomear a predefinição	Voreinstellung umbenennen
 Repartir de zéro	Start over	Empezar de cero	Ricomincia da zero	Recomeçar do zero	Von vorn anfangen
+Répéter	Repeat	Repetir	Ripeti	Repetir	Wiederholen
+Répéter ce titre	Repeat this song	Repetir esta canción	Ripeti questo brano	Repetir esta música	Diesen Song wiederholen
 Reprendre l'écoute	Jump back in	Seguir escuchando	Riprendi l'ascolto	Continuar ouvindo	Weiterhören
 Reprendre à {0} min	Resume at {0} min	Reanudar en el min {0}	Riprendi da {0} min	Continuar em {0} min	Weiter ab {0} Min.
 Reprises et remix	Covers and remixes	Versiones y remixes	Cover e remix	Covers e remixes	Cover und Remixe
@@ -711,6 +730,7 @@ Retour	Back	Atrás	Indietro	Voltar	Zurück
 Revenir	Go back	Volver	Torna indietro	Voltar	Zurückgehen
 Revenir au dossier Musique	Go back to the Music folder	Volver a la carpeta Música	Torna alla cartella Musica	Voltar para a pasta Música	Zurück zum Ordner „Musik“
 Revoir	Watch again	Volver a ver	Rivedi	Ver de novo	Noch einmal ansehen
+Rien à afficher pour l'instant.	Nothing to show for now.	Nada que mostrar por ahora.	Niente da mostrare per ora.	Nada para mostrar por enquanto.	Im Moment gibt es nichts anzuzeigen.
 Rien d'écouté pendant cette période. Choisis-en une autre, ou lance d'abord de la musique.	Nothing played in this period. Choose another, or play some music first.	No has escuchado nada en este periodo. Elige otro o pon primero algo de música.	Nessun ascolto in questo periodo. Scegline un altro o avvia prima della musica.	Nada tocado neste período. Escolha outro ou coloque uma música primeiro.	In diesem Zeitraum wurde nichts gehört. Wähle einen anderen oder spiele zuerst Musik ab.
 Rien de neuf pour l'instant	Nothing new yet	Nada nuevo por ahora	Ancora niente di nuovo	Nada de novo por enquanto	Noch nichts Neues
 Rien en lecture	Nothing playing	No suena nada	Niente in riproduzione	Nada tocando	Es läuft nichts
@@ -804,7 +824,7 @@ Supprimer toute la musique téléchargée ?	Delete all downloaded music?	¿Elimi
 Supprimer {0} ?	Delete {0}?	¿Eliminar {0}?	Eliminare {0}?	Excluir {0}?	{0} löschen?
 Supprimer « {0} » ?	Delete “{0}”?	¿Eliminar «{0}»?	Eliminare «{0}»?	Excluir “{0}”?	„{0}“ löschen?
 Sur cette télé	On this TV	En esta tele	Su questa TV	Nesta TV	Auf diesem Fernseher
-Sur l'iPhone : Créer, puis Synchroniser iPhone, PC et télé. Saisis ici le code de 8 lettres.	On the iPhone: Créer, then Synchroniser iPhone, PC et télé. Enter the 8-letter code here.	En el iPhone: Créer y luego Synchroniser iPhone, PC et télé. Escribe aquí el código de 8 letras.	Sull'iPhone: Créer, poi Synchroniser iPhone, PC et télé. Inserisci qui il codice di 8 lettere.	No iPhone: Créer e depois Synchroniser iPhone, PC et télé. Digite aqui o código de 8 letras.	Auf dem iPhone: Créer, dann Synchroniser iPhone, PC et télé. Gib hier den Code mit 8 Buchstaben ein.
+Sur l'iPhone : Créer, puis Synchroniser iPhone, PC et télé. Saisis ici le code de 8 lettres.	On the iPhone: Create, then Sync iPhone, PC and TV. Enter the 8-letter code here.	En el iPhone: Crear y luego Sincronizar iPhone, PC y tele. Escribe aquí el código de 8 letras.	Sull'iPhone: Crea, poi Sincronizza iPhone, PC e TV. Inserisci qui il codice di 8 lettere.	No iPhone: Criar e depois Sincronizar iPhone, PC e TV. Digite aqui o código de 8 letras.	Auf dem iPhone: Erstellen, dann iPhone, PC und Fernseher synchronisieren. Gib hier den Code mit 8 Buchstaben ein.
 Surprends-moi	Surprise me	Sorpréndeme	Sorprendimi	Me surpreenda	Überrasch mich
 Synchro et sauvegarde	Sync and backup	Sincronización y copia de seguridad	Sincronizzazione e backup	Sincronização e backup	Synchronisierung und Sicherung
 Synchronisation…	Syncing…	Sincronizando…	Sincronizzazione…	Sincronizando…	Wird synchronisiert…
@@ -822,6 +842,7 @@ Ta musique, sur grand écran.	Your music, on the big screen.	Tu música, en pant
 Ta plus longue série : {0} jours d'affilée.	Your longest streak: {0} days in a row.	Tu racha más larga: {0} días seguidos.	La tua serie più lunga: {0} giorni di fila.	Sua maior sequência: {0} dias seguidos.	Deine längste Serie: {0} Tage in Folge.
 Taille	Size	Tamaño	Dimensione	Tamanho	Größe
 Taille du fichier	File size	Tamaño del archivo	Dimensione del file	Tamanho do arquivo	Dateigröße
+Télécommande Wasaby	Wasaby remote	Mando Wasaby	Telecomando Wasaby	Controle remoto Wasaby	Wasaby-Fernbedienung
 Tempo : %.1f BPM	Tempo: %.1f BPM	Tempo: %.1f BPM	Tempo: %.1f BPM	Tempo: %.1f BPM	Tempo: %.1f BPM
 Temps d'écoute	Listening time	Tiempo de escucha	Tempo di ascolto	Tempo de escuta	Hörzeit
 Temps d'écoute total estimé · {0}	Estimated total listening time · {0}	Tiempo total de escucha estimado · {0}	Tempo totale di ascolto stimato · {0}	Tempo total de escuta estimado · {0}	Geschätzte gesamte Hörzeit · {0}
@@ -842,10 +863,14 @@ Thème	Theme	Tema	Tema	Tema	Design
 Titre	Title	Título	Titolo	Título	Titel
 Titre (A-Z)	Title (A-Z)	Título (A-Z)	Titolo (A-Z)	Título (A-Z)	Titel (A-Z)
 Titre inconnu	Unknown title	Título desconocido	Titolo sconosciuto	Título desconhecido	Unbekannter Titel
+Titre liké	Liked song	Canción favorita	Brano preferito	Música curtida	Lieblingssong
 Titre numéro un	Number one song	Canción número uno	Brano numero uno	Música número um	Song Nummer eins
+Titre ou artiste	Song or artist	Canción o artista	Brano o artista	Música ou artista	Song oder Künstler
 Titre partagé	Shared song	Canción compartida	Brano condiviso	Música compartilhada	Geteilter Song
+Titre précédent	Previous song	Canción anterior	Brano precedente	Música anterior	Vorheriger Song
 Titre reconnu	Recognized song	Canción reconocida	Brano riconosciuto	Música reconhecida	Erkannter Song
 Titre retiré de la playlist	Song removed from playlist	Canción quitada de la playlist	Brano rimosso dalla playlist	Música removida da playlist	Song aus der Playlist entfernt
+Titre suivant	Next song	Canción siguiente	Brano successivo	Próxima música	Nächster Song
 Titres	Songs	Canciones	Brani	Músicas	Songs
 Titres aimés	Liked songs	Canciones favoritas	Brani preferiti	Músicas curtidas	Lieblingssongs
 Titres de cette période	Songs of this period	Canciones de este periodo	Brani di questo periodo	Músicas deste período	Songs dieses Zeitraums
@@ -944,6 +969,7 @@ Vérification…	Checking…	Comprobando…	Verifica…	Verificando…	Wird gepr
 Vérifie l'orthographe et la connexion, ou essaie un autre onglet.	Check the spelling and the connection, or try another tab.	Comprueba la ortografía y la conexión, o prueba otra pestaña.	Controlla l'ortografia e la connessione, o prova un'altra scheda.	Verifique a ortografia e a conexão, ou tente outra aba.	Prüfe Schreibweise und Verbindung oder versuche einen anderen Tab.
 Wasaby n'a pas le droit d'utiliser le micro. Autorise-le dans les paramètres de la télé.	Wasaby isn't allowed to use the microphone. Allow it in the TV's settings.	Wasaby no tiene permiso para usar el micrófono. Autorízalo en los ajustes de la tele.	Wasaby non è autorizzato a usare il microfono. Autorizzalo nelle impostazioni della TV.	O Wasaby não tem permissão para usar o microfone. Permita nas configurações da TV.	Wasaby darf das Mikrofon nicht verwenden. Erlaube es in den Einstellungen des Fernsehers.
 Wasaby sur l'iPhone	Wasaby on the iPhone	Wasaby en el iPhone	Wasaby sull'iPhone	Wasaby no iPhone	Wasaby auf dem iPhone
+Wasaby télé	Wasaby TV	Wasaby tele	Wasaby TV	Wasaby TV	Wasaby TV
 YouTube Music ou fichier	YouTube Music or file	YouTube Music o archivo	YouTube Music o file	YouTube Music ou arquivo	YouTube Music oder Datei
 active	active	activa	attiva	ativa	aktiv
 album	album	álbum	album	álbum	Album

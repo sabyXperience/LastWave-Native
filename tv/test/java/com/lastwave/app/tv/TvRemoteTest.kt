@@ -30,6 +30,11 @@ class TvRemoteTest {
         return OkHttpClient().newCall(request).execute().use { it.code to it.body!!.string() }
     }
 
+    @Test fun `the page is filled without breaking its script`() {
+        assertThat(remotePage("<html lang=\"{{fr}}\">'{{La télé n’a pas pu le faire.}}' '{{Lire « {0} » juste après}}'"))
+            .isEqualTo("<html lang=\"fr\">'La télé n’a pas pu le faire.' 'Lire « {0} » juste après'")
+    }
+
     @Test fun `the page opens for anyone, the music only with the code`() {
         assertThat(call("/", code = null)).isEqualTo(200 to "<p>é</p>")
         assertThat(call("/api/etat", code = null).first).isEqualTo(401)

@@ -171,7 +171,7 @@ class TvRemote @Inject constructor(
         return "http://$address:$port/?c=${secret()}"
     }
 
-    private fun page(): String = context.resources.openRawResource(R.raw.telecommande).use { it.readBytes().decodeToString() }
+    private fun page(): String = remotePage(context.resources.openRawResource(R.raw.telecommande).use { it.readBytes().decodeToString() })
 
     private fun answer(path: String, query: Map<String, String>, body: JsonObject?): JsonElement? = runBlocking {
         withTimeout(WAIT_MS) {
@@ -264,6 +264,11 @@ class TvRemote @Inject constructor(
             true
         }
     }
+}
+
+/** The page's texts stand in {{…}}. A straight apostrophe would end the script's own strings, so they get curly ones. */
+internal fun remotePage(page: String): String = Regex("\\{\\{(.+?)\\}\\}(?!\\})").replace(page) {
+    if (it.groupValues[1] == "fr") tvLocale.language else tr(it.groupValues[1].replace('’', '\'')).replace('\'', '’')
 }
 
 /** The song the phone showed at [index]; found by its title when the playlist changed since. */

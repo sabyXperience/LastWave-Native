@@ -12,8 +12,10 @@ class TvWordsTest {
     @Test fun `every text has all its translations`() {
         val known = rows.map { it[0] }.toSet()
         val code = File("../tv/main/java/com/lastwave/app/tv").walk().filter { it.extension == "kt" }.joinToString("\n") { it.readText() }
+        val remote = Regex("\\{\\{(.+?)\\}\\}(?!\\})").findAll(File("../tv/main/res/raw/telecommande.html").readText())
+            .map { it.groupValues[1].replace('’', '\'') }.filter { it != "fr" }
         val shown = Regex("\\btr\\(\\s*\"((?:[^\"\\\\]|\\\\.)*)\"").findAll(code).map { it.groupValues[1] } +
-            Regex("\\btvCount\\([^\"\n]*, \"([^\"]+)\"\\)").findAll(code).flatMap { listOf(it.groupValues[1], it.groupValues[1] + "s") } + TV_FRENCH.values
+            Regex("\\btvCount\\([^\"\n]*, \"([^\"]+)\"\\)").findAll(code).flatMap { listOf(it.groupValues[1], it.groupValues[1] + "s") } + TV_FRENCH.values + remote
         val missing = shown.filter { it !in known }.toList()
         assertWithMessage("texts missing from tv_words.tsv").that(missing).isEmpty()
         assertWithMessage("rows with an empty or missing column").that(rows.filter { row -> row.size != rows[0].size || row.any(String::isBlank) }).isEmpty()
