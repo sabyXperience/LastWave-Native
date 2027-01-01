@@ -121,7 +121,7 @@ class TvPhoneSync @Inject constructor(
     }
 
     internal suspend fun link(text: String) {
-        val code = syncCodeOf(text) ?: return say(tr("Le code a 8 lettres. Il est sur l'iPhone, dans Créer, puis Synchroniser iPhone, PC et télé."))
+        val code = syncCodeOf(text) ?: return say(tr("Le code a 8 lettres. Il est sur l'iPhone : bouton + en haut de l'accueil, puis Synchroniser iPhone, PC et télé."))
         _ui.update { it.copy(busy = true, message = null) }
         val status = try { call(code, "GET").status } catch (cancel: CancellationException) { throw cancel } catch (_: Exception) { 0 }
         when (status) {

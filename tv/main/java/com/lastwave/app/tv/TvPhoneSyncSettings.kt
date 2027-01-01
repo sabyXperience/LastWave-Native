@@ -48,7 +48,7 @@ internal fun TvPhoneSyncSettings(viewModel: TvPhoneSyncViewModel = hiltViewModel
             TvPreferenceRow(tvLink(tr("Arrêter la synchro sur cette télé")) { stopping = true })
         } else {
             Text(
-                tr("Sur l'iPhone : Créer, puis Synchroniser iPhone, PC et télé. Saisis ici le code de 8 lettres."),
+                tr("Sur l'iPhone : bouton + en haut de l'accueil, puis Synchroniser iPhone, PC et télé. Saisis ici le code de 8 lettres."),
                 Modifier.padding(horizontal = 6.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             TvTextField(code, { code = it }, tr("Code de l'iPhone"), onDone = { if (!state.busy) viewModel.link(code) })
