@@ -43,6 +43,7 @@ fun TvSearchScreen(onNavigate: (String) -> Unit, viewModel: SearchViewModel = hi
         onSuggestion = { viewModel.executeSearch(it) },
         onForget = { viewModel.removeRecentSearch(it) },
         onForgetAll = { viewModel.clearRecentSearches() },
+        onOpen = onNavigate,
         onResult = { result ->
             when (state.tab) {
                 SearchTab.ARTISTS -> onNavigate(Screen.ArtistDetail.createRoute(result.name, result.entityId))

@@ -18,6 +18,7 @@ class TvWordsTest {
             Regex("\\btvCount\\([^\"\n]*, \"([^\"]+)\"\\)").findAll(code).flatMap { listOf(it.groupValues[1], it.groupValues[1] + "s") } + TV_FRENCH.values + remote
         val missing = shown.filter { it !in known }.toList()
         assertWithMessage("texts missing from tv_words.tsv").that(missing).isEmpty()
+        assertWithMessage("tiles missing from tv_words.tsv").that(tvTiles.map { it.title }.filter { it !in known }).isEmpty()
         assertWithMessage("rows with an empty or missing column").that(rows.filter { row -> row.size != rows[0].size || row.any(String::isBlank) }).isEmpty()
     }
 

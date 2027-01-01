@@ -7,21 +7,14 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Album
-import androidx.compose.material.icons.rounded.Bolt
-import androidx.compose.material.icons.rounded.Celebration
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.FitnessCenter
-import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Mic
-import androidx.compose.material.icons.rounded.NightsStay
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SearchOff
-import androidx.compose.material.icons.rounded.Star
-import androidx.compose.material.icons.rounded.WbSunny
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -49,18 +42,12 @@ internal class TvSearchActions(
     val onSuggestion: (String) -> Unit,
     val onForget: (String) -> Unit,
     val onForgetAll: () -> Unit,
+    val onOpen: (String) -> Unit,
     val onResult: (SearchResultItem) -> Unit,
 )
 
 /** The grid is ten narrow columns, so rows of two and covers of five share it and changing tabs rebuilds nothing. */
 private const val COLUMNS = 10
-
-/** Searches for anyone without an idea or the patience to type. */
-private val tvGenres = listOf(
-    "Pop" to Icons.Rounded.Star, "Rap français" to Icons.Rounded.Mic, "Électro" to Icons.Rounded.GraphicEq, "R&B" to Icons.Rounded.Favorite,
-    "Afro" to Icons.Rounded.WbSunny, "Soirée" to Icons.Rounded.Celebration, "Chill" to Icons.Rounded.NightsStay, "Rock" to Icons.Rounded.Bolt,
-    "Sport" to Icons.Rounded.FitnessCenter, "Années 2000" to Icons.Rounded.Album,
-)
 
 /** Songs come as two columns of rows; artists, albums and playlists as covers. */
 @Composable
@@ -97,26 +84,30 @@ internal fun TvSearchLayout(state: SearchUiState, message: String?, actions: TvS
             fun line(key: String, content: @Composable () -> Unit) =
                 item(key = key, span = { GridItemSpan(maxLineSpan) }, contentType = key) { Box(Modifier.padding(horizontal = 4.dp)) { content() } }
             if (blank) {
-                line("genres") { TvHeading(tr("Envie de quoi ?")) }
-                items(tvGenres.size, key = { "genre:$it" }, span = { GridItemSpan(2) }, contentType = { "genre" }) { index ->
-                    val (genre, icon) = tvGenres[index]
-                    TvColourTile(tr(genre), icon, index, { actions.onSuggestion(tr(genre)) }, Modifier.padding(4.dp).fillMaxWidth().height(92.dp))
+                if (state.recentSearches.isNotEmpty()) line("recent") {
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                            TvHeading(tr("Recherches récentes"))
+                            Text(tr("Maintiens OK sur une recherche pour la retirer"), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+                        }
+                        TvButtonRow {
+                            items(state.recentSearches, key = { it }) { query -> TvRecent(query, { actions.onSuggestion(query) }, { actions.onForget(query) }) }
+                            item(key = "clear") { TvButton(tr("Effacer l'historique"), actions.onForgetAll) }
+                        }
+                    }
                 }
+                line("tiles") { TvHeading(tr("Parcourir")) }
+                items(tvTiles.size, key = { "tile:$it" }, span = { GridItemSpan(2) }, contentType = { "tile" }) { index ->
+                    TvPictureTile(tvTiles[index], { actions.onOpen(tvTiles[index].route) }, Modifier.padding(4.dp).fillMaxWidth())
+                }
+                return@LazyVerticalGrid
             }
             // Only a few suggestions, so the results below them do not jump with every letter.
-            val suggestions = if (blank) state.recentSearches else if (state.isShowingSuggestions) state.suggestions.take(6) else emptyList()
-            if (suggestions.isNotEmpty()) line("heading") { TvHeading(if (blank) tr("Recherches récentes") else tr("Suggestions")) }
+            val suggestions = if (state.isShowingSuggestions) state.suggestions.take(6) else emptyList()
+            if (suggestions.isNotEmpty()) line("heading") { TvHeading(tr("Suggestions")) }
             items(suggestions.size, key = { "suggestion:$it" }, span = { GridItemSpan(COLUMNS / 2) }, contentType = { "suggestion" }) { index ->
-                val query = suggestions[index]
-                TvSuggestion(query, index, { actions.onSuggestion(query) }, if (blank) ({ actions.onForget(query) }) else null)
+                TvSuggestion(suggestions[index], index) { actions.onSuggestion(suggestions[index]) }
             }
-            if (blank && suggestions.isNotEmpty()) line("clear") {
-                Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    TvButton(tr("Effacer l'historique"), actions.onForgetAll)
-                    Text(tr("Maintiens OK sur une recherche pour la retirer"), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
-                }
-            }
-            if (blank) return@LazyVerticalGrid
             // While a new search runs, the last results stay until the new ones are here.
             if (state.results.isEmpty()) {
                 if (state.status == SearchStatus.LOADING) line("loading") { TvLoading(tr("Recherche en cours"), if (songs) TvLoadingShape.ROWS else TvLoadingShape.CARDS) }
@@ -144,12 +135,21 @@ internal fun TvSearchLayout(state: SearchUiState, message: String?, actions: TvS
 }
 
 @Composable
-private fun TvSuggestion(query: String, index: Int, onClick: () -> Unit, onHold: (() -> Unit)?) {
-    val colors = MaterialTheme.colorScheme
-    TvAction(query, onClick, Modifier.padding(horizontal = 4.dp).fillMaxWidth().height(52.dp), onHold, focusScale = 1.02f, color = colors.surfaceContainerLow) {
+private fun TvSuggestion(query: String, index: Int, onClick: () -> Unit) {
+    TvAction(query, onClick, Modifier.padding(horizontal = 4.dp).fillMaxWidth().height(52.dp), focusScale = 1.02f, color = MaterialTheme.colorScheme.surfaceContainerLow) {
         Row(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            TvVividIcon(if (onHold != null) Icons.Rounded.History else Icons.Rounded.Search, index)
+            TvVividIcon(Icons.Rounded.Search, index)
             Text(query, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+@Composable
+private fun TvRecent(query: String, onClick: () -> Unit, onForget: () -> Unit) {
+    TvAction(query, onClick, Modifier.height(48.dp), onForget, RoundedCornerShape(24.dp)) {
+        Row(Modifier.fillMaxHeight().padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Icon(Icons.Rounded.History, contentDescription = null, Modifier.size(20.dp))
+            Text(query, Modifier.widthIn(max = 260.dp), style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }

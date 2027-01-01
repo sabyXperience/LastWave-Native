@@ -238,13 +238,22 @@ class TvScreenshotTest {
     }
 
     @Test fun search() {
-        val actions = TvSearchActions({}, {}, {}, {}, {}, {}, {}, {}, {})
+        val actions = TvSearchActions({}, {}, {}, {}, {}, {}, {}, {}, { opened += it }, {})
         val route = Screen.Search.createRoute()
         page("13-search-recent", route = route) {
             TvSearchLayout(SearchUiState(recentSearches = listOf("nova reyes", "rain playlist", "lofi for work", "kite parade live")), null, actions)
         }
         val results = tracks.mapIndexed { index, it -> SearchResultItem(it.title, it.artist, "u$index", artworkUrl = it.artworkUrl) }
         page("13b-search-start", route = route) { TvSearchLayout(SearchUiState(), null, actions) }
+        press(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_DOWN)
+        save("13c-search-tiles")
+        opened.clear()
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        assertThat(opened.single()).startsWith("tv_")
+        assertWithMessage("each tile opens a list of its own").that(tvTiles.map { it.route }).containsNoDuplicates()
+        val stations = listOf("franceinfo" to "Infos", "France Inter" to "", "RTL" to "Infos", "NRJ" to "Hits", "Skyrock" to "Rap", "FIP" to "Jazz").map { (name, style) -> TvStation(name, name, "https://radio.test/$name", g = style) }
+        page("13d-radio", route = "tv_explore") { TvRadioLayout(TvRadioState(stations, stations[3], TvRadioSound.ON), {}, {}) }
+        page("13e-radio-none", route = "tv_explore") { TvRadioLayout(TvRadioState(emptyList()), {}, {}) }
         page("14-search-songs", route = route) { TvSearchLayout(SearchUiState("coast", SearchTab.TRACKS, SearchStatus.RESULTS, results), null, actions) }
         page("15-search-artists", route = route) { TvSearchLayout(SearchUiState("coast", SearchTab.ARTISTS, SearchStatus.RESULTS, results), null, actions) }
     }
@@ -543,7 +552,7 @@ class TvScreenshotTest {
     }
 
     @Test fun browsingStates() {
-        val actions = TvSearchActions({}, {}, {}, {}, {}, {}, {}, {}, {})
+        val actions = TvSearchActions({}, {}, {}, {}, {}, {}, {}, {}, { opened += it }, {})
         page("32-search-empty", route = Screen.Search.createRoute()) {
             TvSearchLayout(SearchUiState("zzzz", SearchTab.TRACKS, SearchStatus.EMPTY), null, actions)
         }
