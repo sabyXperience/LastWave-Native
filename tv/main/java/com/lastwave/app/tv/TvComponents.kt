@@ -98,7 +98,7 @@ internal class TvMenuState {
     /** The viewer is in the menu, so a loading page must not take the focus back. */
     val inUse: Boolean get() = focused && reached
 
-    /** A page the menu itself opens. Back there goes to the menu; elsewhere it goes to the page before. */
+    /** A page the menu itself opens. Back there goes to Home; elsewhere it goes to the page before. */
     var onMenuPage by mutableStateOf(false)
 
     /** The newest page. One that is still fading out no longer asks for the focus. */
@@ -109,7 +109,7 @@ internal class TvMenuState {
 
     val selected = FocusRequester()
 
-    /** Goes to Home, or null while Home is open. A finger has no focus to bring to the menu, so Back does this. */
+    /** Goes to Home, or null while Home is open. */
     var home: (() -> Unit)? = null
 
     /** In the player: what the song plays from, or empty when that is unknown. It stands where the song itself does elsewhere. */
@@ -120,11 +120,6 @@ internal class TvMenuState {
 
     /** Asking whether to leave the app. */
     var leaving by mutableStateOf(false)
-
-    fun open() {
-        reached = true
-        selected.requestFocus()
-    }
 }
 
 internal val LocalTvMenu = staticCompositionLocalOf { TvMenuState() }
@@ -164,13 +159,14 @@ internal fun TvFocusScope(fullScreen: Boolean = false, content: @Composable () -
     var hasFocus by remember { mutableStateOf(false) }
     // Declared before the page, so a page's own Back handling comes first.
     BackHandler(menu.onMenuPage || menu.inUse) {
+        val inMenu = menu.inUse
+        menu.reached = false
+        val home = menu.home
         when {
-            // On Home, Back asks before leaving, like the other TV apps.
-            !menu.inUse && menu.home == null -> menu.leaving = true
-            !menu.inUse && touch -> menu.home?.invoke()
-            !menu.inUse -> menu.open()
-            menu.onMenuPage -> menu.leaving = true
-            else -> menu.reached = false
+            inMenu && !menu.onMenuPage -> Unit
+            // From any other page of the menu Back goes to Home first, and only there asks before leaving.
+            home != null -> home()
+            else -> menu.leaving = true
         }
     }
     DisposableEffect(Unit) {

@@ -313,15 +313,24 @@ class TvScreenshotTest {
         assertThat(clicks to holds).isEqualTo(1 to 1)
     }
 
-    @Test fun `Back opens the menu and OK on the same page returns to it`() {
+    @Test fun `Back goes to Home, from the page and from the menu, and asks nothing on the way`() {
+        page(null, route = "tv_explore") { TvButton("Only button", {}) }
+        press(KeyEvent.KEYCODE_BACK)
+        assertThat(opened).containsExactly(Screen.MainShell.route)
+        press(KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_BACK)
+        assertThat(opened).containsExactly(Screen.MainShell.route, Screen.MainShell.route)
+        assertThat(ShadowDialog.getLatestDialog()?.isShowing ?: false).isFalse()
+    }
+
+    @Test fun `OK in the menu on the same page returns to it`() {
         var clicks = 0
         page(null, route = "tv_explore") { TvButton("Only button", { clicks++ }) }
-        press(KeyEvent.KEYCODE_BACK)
+        press(KeyEvent.KEYCODE_DPAD_UP)
         press(KeyEvent.KEYCODE_DPAD_CENTER)
         assertWithMessage("the page is already open").that(opened).isEmpty()
         press(KeyEvent.KEYCODE_DPAD_CENTER)
         assertThat(clicks).isEqualTo(1)
-        press(KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_CENTER)
+        press(KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_CENTER)
         assertThat(opened).hasSize(1)
     }
 
