@@ -96,7 +96,7 @@ internal fun TvShell(
         if (menu.leaving) {
             val context = LocalContext.current
             // The music keeps playing, as it does with the Home key.
-            TvConfirmDialog("Quitter Wasaby ?", if (playing != null) "La musique en cours continue." else null, "Quitter", { menu.leaving = false }) {
+            TvConfirmDialog("Quitter Wasaby ?", if (playing != null) "La musique en cours continue." else null, "Quitter", { menu.leaving = false }, cancel = "Rester") {
                 context.findActivity()?.moveTaskToBack(true)
             }
         }

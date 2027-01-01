@@ -69,7 +69,7 @@ internal fun tvColors(theme: ColorScheme): ColorScheme = remember(theme) {
     val ink = if (dark) Color.White else Color.Black
     val base = when {
         theme.background == Color.Black -> Color.Black
-        dark -> Color(0xFF121212)
+        dark -> TvNight
         else -> Color(0xFFF5F5F7)
     }
     fun glass(strength: Float) = ink.copy(alpha = strength)

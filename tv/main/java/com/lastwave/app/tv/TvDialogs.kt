@@ -3,8 +3,11 @@ package com.lastwave.app.tv
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -17,11 +20,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 
 @Composable
 internal fun TvNoticeDialog(message: String, onDismiss: () -> Unit) {
@@ -38,14 +45,24 @@ internal fun TvNoticeDialog(message: String, onDismiss: () -> Unit) {
     }
 }
 
-/** Asks before something that cannot be undone. The safe answer has the focus, so OK pressed twice does no harm. */
+/** Asks in the middle of the screen, before something that cannot be undone. The safe answer has the focus, so OK pressed twice does no harm. */
 @Composable
-internal fun TvConfirmDialog(question: String, detail: String?, action: String, onDismiss: () -> Unit, onConfirm: () -> Unit) =
-    TvPlayerDialog(question, onDismiss) {
-        if (detail != null) item { Text(detail, Modifier.padding(bottom = 8.dp), style = MaterialTheme.typography.bodyLarge) }
-        item { TvButton("Annuler", onDismiss, Modifier.fillMaxWidth()) }
-        item { TvButton(action, { onConfirm(); onDismiss() }, Modifier.fillMaxWidth()) }
+internal fun TvConfirmDialog(question: String, detail: String?, action: String, onDismiss: () -> Unit, cancel: String = "Annuler", onConfirm: () -> Unit) {
+    val stay = remember { FocusRequester() }
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(Modifier.widthIn(max = 640.dp).tvMediaKeys(), shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
+            Column(Modifier.padding(horizontal = 48.dp, vertical = 32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(question, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                if (detail != null) Text(detail, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+                Row(Modifier.padding(top = 24.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    TvButton(cancel, onDismiss, Modifier.focusRequester(stay))
+                    TvButton(action, { onConfirm(); onDismiss() })
+                }
+            }
+        }
+        LaunchedEffect(Unit) { stay.requestFocus() }
     }
+}
 
 /** What the page is busy with. [progress] runs from 0 to 1, or is null while the end is unknown. */
 @Composable

@@ -50,7 +50,7 @@ import kotlinx.coroutines.delay
 private class TvAsk(val question: String, val detail: String?, val action: String, val run: () -> Unit)
 
 @Composable
-private fun TvAskDialog(ask: TvAsk, onDismiss: () -> Unit) = TvConfirmDialog(ask.question, ask.detail, ask.action, onDismiss, ask.run)
+private fun TvAskDialog(ask: TvAsk, onDismiss: () -> Unit) = TvConfirmDialog(ask.question, ask.detail, ask.action, onDismiss, onConfirm = ask.run)
 
 private val TvPageRows = PaddingValues(start = 6.dp, end = 6.dp, bottom = 40.dp)
 

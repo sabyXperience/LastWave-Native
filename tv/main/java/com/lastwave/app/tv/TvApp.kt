@@ -84,7 +84,7 @@ fun TvApp(notice: String? = null, onNoticeRead: () -> Unit = {}) {
         LocalDensity provides LocalDensity.current.let { if (it.fontScale <= 1.3f) it else Density(it.density, 1.3f) },
     ) {
         MaterialTheme(colorScheme = tvColors(MaterialTheme.colorScheme), typography = tvTypography(), shapes = MaterialTheme.shapes) {
-            Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+            TvGround {
                 val playing by remember(player) { player.chromeState.map { it.current }.distinctUntilChanged() }
                     .collectAsStateWithLifecycle(player.chromeState.value.current)
                 var menuRoute by rememberSaveable { mutableStateOf(Screen.MainShell.route) }

@@ -203,6 +203,16 @@ class TvScreenshotTest {
         save("12-album-song")
     }
 
+    @Test fun leaving() {
+        page(null, fullScreen = true) { HomePage() }
+        press(KeyEvent.KEYCODE_BACK)
+        save("04b-leaving")
+        assertThat(ShadowDialog.getLatestDialog()?.isShowing).isTrue()
+        // OK pressed by mistake stays in the app.
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        assertThat(ShadowDialog.getLatestDialog()?.isShowing).isFalse()
+    }
+
     @Test fun search() {
         val actions = TvSearchActions({}, {}, {}, {}, {}, {}, {}, {}, {})
         val route = Screen.Search.createRoute()
@@ -672,7 +682,7 @@ class TvScreenshotTest {
             CompositionLocalProvider(LocalTvArtistPhotos provides { "https://art.test/photo" }) { LastWaveTheme(theme) {
                 MaterialTheme(tvColors(MaterialTheme.colorScheme), MaterialTheme.shapes, tvTypography()) {
                     val input = LocalInputModeManager.current
-                    Surface(Modifier.fillMaxSize().onFocusChanged { focusLog += "${android.os.SystemClock.uptimeMillis()} ${it.hasFocus} ${input.inputMode}" }, color = MaterialTheme.colorScheme.background, content = content)
+                    TvGround { androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().onFocusChanged { focusLog += "${android.os.SystemClock.uptimeMillis()} ${it.hasFocus} ${input.inputMode}" }) { content() } }
                 }
             } }
         }
@@ -742,7 +752,10 @@ class TvScreenshotTest {
         root.draw(canvas)
         if (topView() !== root) {
             canvas.drawColor(0x99000000.toInt())
-            topView().draw(canvas)
+            val top = topView()
+            // A dialog smaller than the screen stands in its middle.
+            canvas.translate((root.width - top.width) / 2f, (root.height - top.height) / 2f)
+            top.draw(canvas)
         }
         val file = File("build/tv-screenshots/$name.png").apply { parentFile!!.mkdirs() }
         file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }

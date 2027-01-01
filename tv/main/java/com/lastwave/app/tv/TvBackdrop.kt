@@ -9,10 +9,13 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -21,6 +24,7 @@ import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
@@ -47,9 +51,28 @@ private const val DRIFT_SECONDS = 80f
 /** Blurring greys a cover out; this gives its colours back. */
 private val vivid = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(1.4f) })
 
+/** What the menus and panels are tinted with in the dark theme: the middle of [TvGround]. */
+internal val TvNight = Color(0xFF0A0E26)
+
+/** The page under everything. In the dark theme it is XtrmPro's: night blue with a violet light at its top right. */
+@Composable
+internal fun TvGround(content: @Composable () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val ground = if (colors.background != TvNight) Modifier.background(colors.background) else Modifier.drawWithCache {
+        // Painted once: a TV's graphics chip is slow at filling the screen with gradients on every frame.
+        val image = ImageBitmap((size.width / 2).roundToInt().coerceAtLeast(1), (size.height / 2).roundToInt().coerceAtLeast(1), hasAlpha = false)
+        CanvasDrawScope().draw(this, layoutDirection, androidx.compose.ui.graphics.Canvas(image), Size(image.width.toFloat(), image.height.toFloat())) {
+            drawRect(Brush.linearGradient(listOf(Color(0xFF16103A), TvNight, Color(0xFF071A2A))))
+            drawRect(Brush.radialGradient(listOf(Color(0x40B07BFF), Color(0x14FF4FC3), Color.Transparent), Offset(size.width * 0.73f, size.height * 0.06f), size.width * 0.57f))
+        }
+        onDrawBehind { drawImage(image, dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt())) }
+    }
+    Surface(Modifier.fillMaxSize().then(ground), color = Color.Transparent, contentColor = colors.onBackground, content = content)
+}
+
 private class TvWash(val image: ImageBitmap, val brightness: Float)
 
-/** A soft wash of the cover behind a page, fading into the theme's background and from one cover to the next.
+/** A soft wash of the cover behind a page, fading into the page under it and from one cover to the next.
  *  With [ambient] two copies of it lie over each other, and while [drift] is on they wander slowly in opposite
  *  directions. [fadeAt] is how far down a still wash reaches. That costs two small pictures moved by the graphics chip; weak TVs get one, standing still. */
 @Composable
@@ -79,16 +102,19 @@ internal fun TvBackdrop(url: String?, modifier: Modifier = Modifier, strength: F
         }
     }
     val dark = background.luminance() < 0.5f
-    val scrim = remember(background, ambient, fadeAt) {
-        if (ambient) Brush.verticalGradient(listOf(0.3f, 0.4f, 0.9f).map { background.copy(alpha = it) })
-        else Brush.verticalGradient(0f to background.copy(alpha = 0.15f), fadeAt to background.copy(alpha = if (fadeAt < 1f) 1f else 0.9f))
-    }
+    val scrim = remember(background) { Brush.verticalGradient(listOf(0.3f, 0.4f, 0.9f).map { background.copy(alpha = it) }) }
+    // A still wash thins out instead, so the page shows through.
+    val fade = remember(fadeAt) { Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.85f), fadeAt to Color.Black.copy(alpha = if (fadeAt < 1f) 0f else 0.1f)) }
     Box(modifier.fillMaxSize().clipToBounds()) {
         Crossfade(wash, animationSpec = tween(if (ambient) 900 else 600), label = "tvBackdrop") { shown ->
             if (shown != null) {
                 val alpha = tvWashStrength(strength, if (dark) shown.brightness else 1f - shown.brightness)
-                Canvas(Modifier.fillMaxSize()) {
-                    if (!ambient || weak) return@Canvas drawWash(shown.image, alpha, zoom = 1f)
+                Canvas(Modifier.fillMaxSize().then(if (ambient) Modifier else Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen })) {
+                    if (!ambient || weak) {
+                        drawWash(shown.image, alpha, zoom = 1f)
+                        if (!ambient) drawRect(fade, blendMode = BlendMode.DstIn)
+                        return@Canvas
+                    }
                     val angle = turn.floatValue * 2f * PI.toFloat()
                     val x = cos(angle) * 0.12f
                     val y = sin(angle) * 0.12f
@@ -98,7 +124,7 @@ internal fun TvBackdrop(url: String?, modifier: Modifier = Modifier, strength: F
                 }
             }
         }
-        Box(Modifier.fillMaxSize().background(scrim))
+        if (ambient) Box(Modifier.fillMaxSize().background(scrim))
     }
 }
 
